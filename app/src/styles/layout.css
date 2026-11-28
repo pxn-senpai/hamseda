@@ -2733,3 +2733,96 @@ kbd {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* ---------- ava redesign pass (mockups approved 2026-11-28) ---------- */
+
+/* Channel tree: each channel gets a small icon tile; the selected one is tinted. */
+.channel .ch-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+}
+.channel.selected .ch-ic {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  color: var(--text);
+}
+.channel .count.full {
+  color: #ff7a7a;
+  background: rgba(255, 122, 122, 0.12);
+}
+/* Talking people: animated bars next to the name. */
+.channel-users .wave {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+.channel-users .wave i {
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--good);
+  animation: wave-bar 0.9s ease-in-out infinite;
+}
+.channel-users .wave i:nth-child(2) { animation-delay: 0.15s; }
+.channel-users .wave i:nth-child(3) { animation-delay: 0.3s; }
+.channel-users .wave i:nth-child(4) { animation-delay: 0.45s; }
+.channel-users .wave i:nth-child(5) { animation-delay: 0.6s; }
+@keyframes wave-bar {
+  0%, 100% { height: 3px; }
+  50% { height: 11px; }
+}
+
+/* Member list: section titles with a count pill. */
+.members h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.members h4 span {
+  margin-inline-start: auto;
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* Private chats: list rows get the same soft selection as the channel tree. */
+.pm-item.selected {
+  background: linear-gradient(90deg, rgba(124, 140, 255, 0.26), rgba(124, 140, 255, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(124, 140, 255, 0.35);
+}
+
+/* User panel: a rounded card at the bottom, leave button in red. */
+.user-panel {
+  margin: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.user-panel .icon-btn.leave {
+  background: linear-gradient(135deg, #ff7a7a, #c94b5d);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(255, 122, 122, 0.3);
+}
+
+/* Settings: each group is a card with its own title. */
+.form .field {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .channel-users .wave i {
+    animation: none;
+  }
+}

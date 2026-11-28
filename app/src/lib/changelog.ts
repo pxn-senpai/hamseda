@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.18': {
+    fa: [
+      'صفحه‌ی اصلی: کارت‌های سرور با نوار رنگی وضعیت، دکمه‌های رنگی و کارت خط‌چین برای افزودن سرور',
+      'درخت کانال: آیکون هر کانال، شمارنده‌ی قرمز برای کانال پر و نوار موج برای کسی که صحبت می‌کند',
+      'لیست اعضا و پنل کاربری: شمارنده‌ی بخش‌ها، کارت گرد پنل کاربری و دکمه‌ی خروج قرمز',
+      'تنظیمات: هر بخش داخل کارت جداگانه نمایش داده می‌شود',
+    ],
+    en: [
+      'Home: server cards with a status-coloured top, coloured buttons and a dashed add card',
+      'Channel tree: an icon for each channel, a red counter for full channels and a wave for whoever is talking',
+      'Member list and user panel: section counters, a rounded user panel and a red leave button',
+      'Settings: each group is shown in its own card',
+    ],
+  },
   '0.2.17': {
     fa: [
       'اگر کانال رمز دارد یا پر است، ورود انجام نمی‌شود و یک پیام کوتاه دلیلش را نشان می‌دهد',

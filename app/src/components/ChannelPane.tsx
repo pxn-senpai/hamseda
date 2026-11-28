@@ -175,11 +175,12 @@ export function ChannelPane({
                     onDoubleClick={() => onJoinChannel(ch.id)}
                     title={ch.topic ? `${ch.topic} · ${t('joinHint')}` : t('joinHint')}
                   >
-                    <Volume2 size={16} />
+                    <span className="ch-ic">
+                      {ch.password ? <Lock size={14} /> : <Volume2 size={15} />}
+                    </span>
                     <span className="channel-name">{ch.name}</span>
-                    {ch.password && <Lock size={12} />}
                     {ch.maxClients ? (
-                      <small className="count">
+                      <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
                         {users.length}/{ch.maxClients}
                       </small>
                     ) : null}
@@ -191,6 +192,15 @@ export function ChannelPane({
                           <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
                             <span className="u-name">{u.nickname}</span>
+                            {u.talking && (
+                              <span className="wave" aria-hidden="true">
+                                <i />
+                                <i />
+                                <i />
+                                <i />
+                                <i />
+                              </span>
+                            )}
                             {u.inputMuted && <MicOff size={13} aria-label={t('mute')} />}
                             {u.outputMuted && <Headphones size={13} aria-label={t('deafen')} />}
                             {u.away && <MoonStar size={13} aria-label={t('away')} />}
