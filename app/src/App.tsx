@@ -309,6 +309,26 @@ export function App() {
     ? Object.values(active.privateMessages ?? {}).filter((l) => l.length > 0).length
     : 0;
 
+  // Joining a channel: a password-protected or full channel is not joined; a short notice says why.
+  const tryJoin = (channelId: number) => {
+    if (!active || !canInteract) return;
+    const chan = active.snapshot?.channels.find((c) => c.id === channelId);
+    const clients = active.snapshot?.clients ?? [];
+    const inside = clients.some((c) => c.id === active.snapshot?.selfId && c.channelId === channelId);
+    if (chan && !inside) {
+      if (chan.password) {
+        showToast(t('joinLocked'));
+        return;
+      }
+      const count = clients.filter((c) => c.channelId === channelId).length;
+      if (chan.maxClients && count >= chan.maxClients) {
+        showToast(t('joinFull'));
+        return;
+      }
+    }
+    send({ type: 'joinChannel', connId: active.config.id, channelId });
+  };
+
   // Pictures of the active server's people. Anyone without one gets a fixed character.
   const avatarMap = useMemo(() => {
     const map: Record<number, string> = {};
@@ -449,7 +469,7 @@ export function App() {
               }}
               onJoinChannel={(id) => {
                 setSelectedChannel((s) => ({ ...s, [active.config.id]: id }));
-                if (canInteract) send({ type: 'joinChannel', connId: active.config.id, channelId: id });
+                tryJoin(id);
               }}
               onReconnect={() => connect(active.config)}
               onDisconnect={() => disconnect(active.config.id)}
@@ -512,9 +532,7 @@ export function App() {
                 channels={snap.channels}
                 privateMessages={active.privateMessages}
                 onMessage={(id) => setPmWith(id)}
-                onJoinChannel={(id) => {
-                  if (canInteract) send({ type: 'joinChannel', connId: active.config.id, channelId: id });
-                }}
+                onJoinChannel={(id) => tryJoin(id)}
               />}
           </>
         )}

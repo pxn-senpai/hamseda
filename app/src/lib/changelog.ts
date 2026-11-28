@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.17': {
+    fa: [
+      'اگر کانال رمز دارد یا پر است، ورود انجام نمی‌شود و یک پیام کوتاه دلیلش را نشان می‌دهد',
+    ],
+    en: [
+      'If a channel has a password or is full, joining is stopped and a short notice says why',
+    ],
+  },
   '0.2.16': {
     fa: [
       'لوگوی تازه‌ی اوا به‌عنوان آیکون برنامه و نسخه‌ی وب',
