@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Copy, ImagePlus, MessageCircle, MoreVertical, Plus, Search, Settings, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ImagePlus, MessageCircle, MoreVertical, Plus, Search, Settings, Sparkles, X } from 'lucide-react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useSettings } from '../settings';
 import type { UserStatus } from '../settings';
@@ -8,6 +8,7 @@ import { Avatar } from './Avatar';
 import { CHANGELOG } from '../lib/changelog';
 import { loadProfile, saveProfile, readPicture, readBanner } from '../lib/profile';
 import { BANNER_PRESETS, bannerCss } from '../lib/banners';
+import { avatarColor } from '../lib/util';
 import type { Profile } from '../lib/profile';
 
 type Filter = 'all' | 'online' | 'offline';
@@ -109,7 +110,7 @@ function UpdateBanner() {
   );
 }
 
-/** Full profile page: status, voice mode, copy name and settings. */
+/** Full profile page: name, bio, background, status and settings. */
 function ProfilePage({
   nickname,
   onRename,
@@ -124,7 +125,6 @@ function ProfilePage({
   onSettings: () => void;
 }) {
   const { t, status, setStatus } = useSettings();
-  const [copied, setCopied] = useState(false);
   const [profile, setProfile] = useState<Profile>(() => loadProfile());
   const [draftName, setDraftName] = useState(nickname);
   const [picError, setPicError] = useState(false);
@@ -173,15 +173,6 @@ function ProfilePage({
     { id: 'invisible', label: t('statusInvisible'), color: '#9aa1b2' },
   ];
   const current = statuses.find((s) => s.id === status) ?? statuses[0];
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(nickname);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard blocked */
-    }
-  };
 
   return (
     <main className="srv-home srv-page">
@@ -218,9 +209,6 @@ function ProfilePage({
                 <X size={15} /> {t('profRemovePicture')}
               </button>
             )}
-            <button type="button" className="srv-tool" onClick={copy}>
-              <Copy size={15} /> {copied ? t('copied') : t('copyName')}
-            </button>
             <button type="button" className="srv-tool" onClick={onSettings}>
               <Settings size={15} /> {t('settings')}
             </button>
@@ -272,7 +260,7 @@ function ProfilePage({
           <span className="srv-profile-label">{t('bannerTitle')}</span>
           <div
             className="srv-banner-preview"
-            style={{ background: bannerCss(profile.banner) ?? 'var(--panel-2, #1d2230)' }}
+            style={{ background: bannerCss(profile.banner) ?? `linear-gradient(135deg, ${avatarColor(nickname)}, var(--accent))` }}
           />
           <div className="srv-banner-grid" role="radiogroup" aria-label={t('bannerTitle')}>
             {BANNER_PRESETS.map((b, i) => (
