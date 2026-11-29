@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.20': {
+    fa: [
+      'صفحه‌ی چت: حباب پیام‌های خودتان، نوار ورودی شناور و واکنش‌های نرم‌تر',
+      'هر کاربر یک شماره‌ی ID عددی ثابت دارد که از هویت TeamSpeak او ساخته می‌شود و روی همه‌ی سرورها یکسان است',
+      'پس‌زمینه‌ی پروفایل: می‌توانید یکی از پس‌زمینه‌های آماده را انتخاب کنید یا تصویر دلخواه بگذارید',
+    ],
+    en: [
+      'Chat page: your own message bubbles, a floating composer and softer reactions',
+      'Each person has a stable numeric ID taken from their TeamSpeak identity, the same on every server',
+      'Profile background: pick a ready-made background or upload your own picture',
+    ],
+  },
   '0.2.19': {
     fa: [
       'بات‌های موزیک که داخل کانال‌های جداکننده (اسپیسر) هستند حالا در درخت کانال دیده می‌شوند و می‌شود وارد آن‌ها شد',
