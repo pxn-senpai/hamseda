@@ -430,6 +430,12 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			}
 			update.send(con)?;
 		}
+		Action::SetClientVolume { client_id, volume, muted } => {
+			if let Ok(mut p) = audio.playback.lock() {
+				let gain = crate::audio::ClientGain { volume: volume.clamp(0.0, 2.0), muted };
+				p.gains.insert(client_id, gain);
+			}
+		}
 		Action::SetAudioDevices { .. } => {}
 		Action::Ptt { down } => audio.sender.set_ptt(down),
 		Action::SetTransmit { mode } => audio.sender.set_mode(match mode {

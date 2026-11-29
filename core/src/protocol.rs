@@ -197,6 +197,13 @@ pub enum Action {
 	SetAvatar {
 		data: String,
 	},
+	/// Set how loud one speaker is for us, or mute them for us only (nobody else notices).
+	SetClientVolume {
+		client_id: u16,
+		volume: f32,
+		#[serde(default)]
+		muted: bool,
+	},
 	/// Choose the microphone and speaker by name. `None` means the system default.
 	SetAudioDevices {
 		#[serde(default)]

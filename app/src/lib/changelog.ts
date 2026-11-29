@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.21': {
+    fa: [
+      'کلیک روی یک نفر در درخت کانال، کارت صدای او را باز می‌کند: می‌توانید صدایش را بین ۰ تا ۲۰۰٪ تنظیم کنید یا فقط برای خودتان بی‌صدایش کنید',
+      'این تنظیم فقط روی دستگاه شما اثر دارد و نفر مقابل متوجه نمی‌شود',
+    ],
+    en: [
+      'Click a person in the channel tree to set their volume (0 to 200%) or mute them for you only',
+      'The change is only on your computer; the other person does not notice',
+    ],
+  },
   '0.2.20': {
     fa: [
       'صفحه‌ی چت: حباب پیام‌های خودتان، نوار ورودی شناور و واکنش‌های نرم‌تر',

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ChevronDown,
@@ -9,14 +9,19 @@ import {
   MoonStar,
   MoreVertical,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, ServerState } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 
+import { ClientVolume } from './ClientVolume';
+
 interface Props {
   server: ServerState;
+  /** Sends this person's volume or mute to the core (desktop audio). */
+  onClientVolume?: (clientId: number, volume: number, muted: boolean) => void;
   selectedChannelId: number | null;
   onSelectChannel: (id: number) => void;
   onJoinChannel: (id: number) => void;
@@ -35,9 +40,23 @@ export function ChannelPane({
   onDisconnect,
   onEdit,
   onRemove,
+  onClientVolume,
 }: Props) {
   const { t } = useSettings();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Per-person volume set in this session. The core keeps it per connection, so reset on disconnect.
+  const [gains, setGains] = useState<Record<number, { volume: number; muted: boolean }>>({});
+  const [volOpen, setVolOpen] = useState<{ clientId: number; anchor: DOMRect } | null>(null);
+  useEffect(() => {
+    if (server.status !== 'connected') {
+      setGains({});
+      setVolOpen(null);
+    }
+  }, [server.status]);
+  const setGain = (clientId: number, next: { volume: number; muted: boolean }) => {
+    setGains((g) => ({ ...g, [clientId]: next }));
+    onClientVolume?.(clientId, next.volume, next.muted);
+  };
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const snap = server.snapshot;
 
@@ -192,7 +211,14 @@ export function ChannelPane({
                   {users.length > 0 && (
                     <ul className="channel-users" style={{ paddingInlineStart: 28 + row.depth * 16 }}>
                       {users.map((u) => (
-                        <li key={u.id} className={u.away ? 'away' : ''}>
+                        <li
+                          key={u.id}
+                          className={`${u.away ? 'away' : ''}${!u.isSelf ? ' can-adjust' : ''}`}
+                          onClick={(e) => {
+                            if (u.isSelf) return;
+                            setVolOpen({ clientId: u.id, anchor: e.currentTarget.getBoundingClientRect() });
+                          }}
+                        >
                           <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
                             <span className="u-name">{u.nickname}</span>
@@ -208,6 +234,10 @@ export function ChannelPane({
                             {u.inputMuted && <MicOff size={13} aria-label={t('mute')} />}
                             {u.outputMuted && <Headphones size={13} aria-label={t('deafen')} />}
                             {u.away && <MoonStar size={13} aria-label={t('away')} />}
+                            {gains[u.id]?.muted && <VolumeX size={13} className="vol-flag" aria-label={t('volMuted')} />}
+                            {!gains[u.id]?.muted && gains[u.id] && gains[u.id].volume !== 1 && (
+                              <small className="vol-flag">{Math.round(gains[u.id].volume * 100)}%</small>
+                            )}
                           </span>
                         </li>
                       ))}
@@ -219,6 +249,22 @@ export function ChannelPane({
           </ul>
         )}
       </div>
+      {volOpen && (() => {
+        const person = snap?.clients.find((c) => c.id === volOpen.clientId);
+        if (!person) return null;
+        const g = gains[person.id] ?? { volume: 1, muted: false };
+        return (
+          <ClientVolume
+            clientId={person.id}
+            nickname={person.nickname}
+            volume={g.volume}
+            muted={g.muted}
+            anchor={volOpen.anchor}
+            onChange={(next) => setGain(person.id, next)}
+            onClose={() => setVolOpen(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

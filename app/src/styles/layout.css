@@ -2901,3 +2901,37 @@ kbd {
 .srv-banner-hint { color: var(--muted, #8a91a6); font-size: 12px; }
 .srv-banner-grid .srv-banner-upload { min-width: 0; }
 @media (max-width: 420px) { .srv-banner-preview { height: 56px; } }
+
+/* per-person volume card (opens from a row in the channel tree) */
+.channel-users li.can-adjust { cursor: pointer; }
+.channel-users li.can-adjust:hover { background: var(--bg-hover); border-radius: 8px; }
+.vol-flag { color: var(--text-muted); margin-inline-start: 4px; }
+.vol-flag[class] { color: var(--bad); }
+.vol-card {
+  position: fixed;
+  z-index: 60;
+  width: 260px;
+  padding: 14px;
+  background: var(--bg-modal);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  animation: profile-in 0.16s var(--ease);
+}
+.vol-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.vol-head b { display: block; font-size: 14px; }
+.vol-head small { color: var(--text-muted); font-size: 11px; }
+.vol-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.vol-label strong { color: var(--text); font-size: 13px; }
+.vol-range { width: 100%; accent-color: var(--accent); }
+.vol-range:disabled { opacity: 0.4; }
+.vol-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-faint); margin-top: 2px; }
+.vol-row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; }
+.vol-row span { display: inline-flex; align-items: center; gap: 6px; }
+.vol-switch { width: 42px; height: 24px; border-radius: 14px; background: var(--bg-active); position: relative; transition: background 0.2s; }
+.vol-switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.2s; }
+.vol-switch.on { background: var(--bad); }
+.vol-switch.on::after { inset-inline-start: 21px; }
+.vol-reset { margin-top: 12px; width: 100%; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-hover); font-size: 12px; text-align: center; }
+.vol-note { margin: 10px 0 0; font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .vol-card { animation: none; } }

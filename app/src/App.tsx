@@ -475,6 +475,9 @@ export function App() {
               onDisconnect={() => disconnect(active.config.id)}
               onEdit={() => setDialog({ kind: 'connect', editing: active.config })}
               onRemove={() => remove(active.config.id)}
+              onClientVolume={(clientId, volume, muted) =>
+                send({ type: 'setClientVolume', connId: active.config.id, clientId, volume, muted })
+              }
               />
               <UserPanel
                 nickname={active.config.nickname}

@@ -196,6 +196,21 @@ pub struct Playback {
 	inbox: std::sync::mpsc::Receiver<InAudioBuf>,
 	/// When true we are deafened: nothing is played.
 	pub muted: bool,
+	/// Our own volume and mute for single speakers, by client id. Only this computer hears it.
+	pub gains: std::collections::HashMap<u16, ClientGain>,
+}
+
+/// How loud one speaker is for us: `volume` 1.0 is normal, 2.0 is double. `muted` silences them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClientGain {
+	pub volume: f32,
+	pub muted: bool,
+}
+
+impl Default for ClientGain {
+	fn default() -> Self {
+		Self { volume: 1.0, muted: false }
+	}
 }
 
 impl Playback {
@@ -206,6 +221,7 @@ impl Playback {
 			handler: AudioHandler::new(slog::Logger::root(slog::Discard, slog::o!())),
 			inbox: rx,
 			muted: false,
+			gains: std::collections::HashMap::new(),
 		};
 		(playback, tx)
 	}
@@ -219,6 +235,11 @@ impl Playback {
 				_ => continue,
 			};
 			let _ = self.handler.handle_packet(from, packet);
+		}
+		// Apply each speaker's own volume (queues are created on their first packet).
+		for (id, queue) in self.handler.get_mut_queues().iter_mut() {
+			let gain = self.gains.get(id).copied().unwrap_or_default();
+			queue.volume = if gain.muted { 0.0 } else { gain.volume };
 		}
 		out.iter_mut().for_each(|s| *s = 0.0);
 		if !self.muted {

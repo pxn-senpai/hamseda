@@ -422,6 +422,13 @@ function toCoreAction(msg: Record<string, unknown>): Record<string, unknown> | n
       return { type: 'setAudioDevices', input: msg.input ?? null, output: msg.output ?? null };
     case 'setTransmit':
       return { type: 'setTransmit', mode: msg.mode };
+    case 'setClientVolume':
+      return {
+        type: 'setClientVolume',
+        clientId: msg.clientId,
+        volume: msg.volume,
+        muted: msg.muted ?? false,
+      };
     case 'sendPrivate':
       return { type: 'chat', target: { kind: 'client', clientId: msg.clientId }, text: msg.text };
     case 'setAvatar':
