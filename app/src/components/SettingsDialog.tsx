@@ -58,7 +58,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   ];
 
   return (
-    <Modal title={t('settings')} onClose={onClose}>
+    <Modal title={t('settings')} onClose={onClose} wide>
       <div className="st-wrap">
         <nav className="st-nav" aria-label={t('settings')}>
           {sections.map((x) => (
