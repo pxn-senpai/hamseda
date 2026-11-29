@@ -2848,3 +2848,45 @@ kbd {
     animation: none;
   }
 }
+
+/* ---------- chat page polish (approved mockup): own bubbles, floating composer, soft reactions ---------- */
+.msg.mine .msg-main > :not(header):not(.reactions):not(.msg-gif) {
+  display: inline-block;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.msg.mine .reactions {
+  justify-content: flex-start;
+}
+.reaction {
+  transition: transform 0.15s var(--ease);
+}
+.reaction:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+.composer {
+  margin: 14px 20px 18px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-input);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+.composer .send {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(120deg, var(--accent), #9d7cff);
+  color: #fff;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.composer .send:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.chat-head {
+  backdrop-filter: blur(10px);
+}
