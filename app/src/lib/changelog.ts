@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.25': {
+    fa: [
+      'پیام‌های خصوصی را می‌توانید حذف کنید: یک گفتگو از لیست، یک پیام داخل گفتگو، یا همه‌ی پیام‌های خصوصی از بخش پیشرفته‌ی تنظیمات',
+      'حذف پیام‌ها فقط روی همین کامپیوتر انجام می‌شود و از کامپیوتر طرف مقابل پاک نمی‌شود',
+    ],
+    en: [
+      'You can now delete private messages: a whole conversation from the list, a single message inside a conversation, or all private messages from Settings → Advanced',
+      'Deleting only happens on this computer; the other person’s copy is not removed',
+    ],
+  },
   '0.2.24': {
     fa: [
       'پنل کاربر پایین صفحه مرتب‌تر شد: دکمه‌ی خروج از سرور جدا و با حاشیه‌ی قرمز نمایش داده می‌شود تا به‌اشتباه زده نشود',
