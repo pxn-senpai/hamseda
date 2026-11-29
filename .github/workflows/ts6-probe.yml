@@ -45,7 +45,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install audio libraries (ALSA for cpal, libopus for audiopus)
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libopus-dev tcpdump
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libopus-dev
 
       - name: Build the probe
         working-directory: core
@@ -54,13 +54,7 @@ jobs:
       - name: Connect the probe to the TS6 server
         working-directory: core
         run: |
-          # Record the voice packets of this one connection (they hold the handshake only).
-          sudo tcpdump -U -i any -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > /dev/null 2>&1 &
-          sleep 2
           timeout 90 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
-          sudo pkill -INT tcpdump || true
-          sleep 3
-          ls -la ../ts6-artifacts/
           echo "--- status and notices ---"
           grep -E "^\[(status|notice|probe)\]" ../ts6-artifacts/probe.err || true
           echo "--- channel tree ---"
@@ -70,15 +64,6 @@ jobs:
           else
             echo "RESULT: not connected" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-
-      - name: Summarise the handshake packets (sizes and first bytes only)
-        if: always()
-        run: |
-          sudo apt-get install -y tshark > /dev/null 2>&1 || true
-          # Only packet number, direction, size and the first 24 bytes are printed.
-          tshark -r ts6-artifacts/ts6-handshake.pcap -T fields -e frame.number -e udp.srcport -e udp.dstport -e udp.length -e udp.payload 2>/dev/null \
-            | awk -F'\t' '{ printf "%s %s->%s len=%s head=%s\n", $1, $2, $3, $4, substr($5,1,48) }' \
-            | head -n 40 | tee ts6-artifacts/handshake-summary.txt || true
 
       - name: Upload the logs
         if: always()
