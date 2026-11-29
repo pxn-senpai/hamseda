@@ -7,10 +7,10 @@ export type Row =
 
 /**
  * Turns the flat TeamSpeak channel list into the rows a Discord-like sidebar shows.
- * - A spacer channel ("[cspacer]Title") becomes a category header.
+ * - A spacer channel ("[cspacer]Title") becomes a category header, unless people are in it.
  * - Every other channel is a room. Sub-channels are indented under their parent.
  */
-export function buildRows(channels: Channel[]): Row[] {
+export function buildRows(channels: Channel[], occupied?: Set<number>): Row[] {
   const byParent = new Map<number, Channel[]>();
   for (const c of channels) {
     const list = byParent.get(c.parentId) ?? [];
@@ -24,7 +24,8 @@ export function buildRows(channels: Channel[]): Row[] {
 
   const walk = (list: Channel[], depth: number) => {
     for (const ch of list) {
-      if (ch.isSpacer && depth === 0) {
+      // A spacer with people in it is shown as a room too, so those people can be seen and joined.
+      if (ch.isSpacer && depth === 0 && !occupied?.has(ch.id)) {
         category = `cat-${ch.id}`;
         rows.push({ kind: 'category', key: category, label: spacerLabel(ch.name) });
         continue;

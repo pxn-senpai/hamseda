@@ -41,7 +41,11 @@ export function ChannelPane({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const snap = server.snapshot;
 
-  const rows = useMemo(() => (snap ? buildRows(snap.channels) : []), [snap]);
+  const rows = useMemo(() => {
+    if (!snap) return [];
+    const occupied = new Set(snap.clients.map((c) => c.channelId));
+    return buildRows(snap.channels, occupied);
+  }, [snap]);
   const clientsByChannel = useMemo(() => {
     const map = new Map<number, Client[]>();
     for (const c of snap?.clients ?? []) {
