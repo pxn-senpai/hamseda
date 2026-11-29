@@ -2935,3 +2935,16 @@ kbd {
 .vol-reset { margin-top: 12px; width: 100%; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-hover); font-size: 12px; text-align: center; }
 .vol-note { margin: 10px 0 0; font-size: 11px; color: var(--text-muted); line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .vol-card { animation: none; } }
+
+/* settings: sections nav (approved layout) */
+.st-wrap { display: flex; gap: 14px; min-height: 340px; }
+.st-nav { display: flex; flex-direction: column; gap: 2px; width: 170px; flex: none; padding-inline-end: 12px; border-inline-end: 1px solid var(--border); }
+.st-nav button { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; color: var(--text-muted); font-size: 13px; text-align: start; }
+.st-nav button:hover { background: var(--bg-hover); color: var(--text); }
+.st-nav button.on { background: var(--accent-soft); color: var(--text); }
+.st-nav button.on svg { color: var(--accent); }
+.st-body { flex: 1; min-width: 0; }
+@media (max-width: 560px) {
+  .st-wrap { flex-direction: column; }
+  .st-nav { flex-direction: row; flex-wrap: wrap; width: auto; border-inline-end: 0; border-bottom: 1px solid var(--border); padding: 0 0 8px; }
+}
