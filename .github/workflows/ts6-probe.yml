@@ -55,12 +55,12 @@ jobs:
         working-directory: core
         run: |
           # Record the voice packets of this one connection (they hold the handshake only).
-          sudo tcpdump -i lo -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > /dev/null 2>&1 &
-          TCPDUMP_PID=$!
+          sudo tcpdump -U -i lo -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > /dev/null 2>&1 &
           sleep 2
           timeout 90 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
-          sudo kill $TCPDUMP_PID || true
-          sleep 2
+          sudo pkill -INT tcpdump || true
+          sleep 3
+          ls -la ../ts6-artifacts/
           echo "--- status and notices ---"
           grep -E "^\[(status|notice|probe)\]" ../ts6-artifacts/probe.err || true
           echo "--- channel tree ---"
@@ -76,7 +76,7 @@ jobs:
         run: |
           sudo apt-get install -y tshark > /dev/null 2>&1 || true
           # Only packet number, direction, size and the first 24 bytes are printed.
-          tshark -r ts6-artifacts/ts6-handshake.pcap -T fields -e frame.number -e udp.srcport -e udp.dstport -e udp.length -e data.data 2>/dev/null \
+          tshark -r ts6-artifacts/ts6-handshake.pcap -T fields -e frame.number -e udp.srcport -e udp.dstport -e udp.length -e udp.payload 2>/dev/null \
             | awk -F'\t' '{ printf "%s %s->%s len=%s head=%s\n", $1, $2, $3, $4, substr($5,1,48) }' \
             | head -n 40 | tee ts6-artifacts/handshake-summary.txt || true
 
