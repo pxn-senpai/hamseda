@@ -55,7 +55,7 @@ jobs:
         working-directory: core
         run: |
           # Record the voice packets of this one connection (they hold the handshake only).
-          sudo tcpdump -U -i lo -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > /dev/null 2>&1 &
+          sudo tcpdump -U -i any -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > /dev/null 2>&1 &
           sleep 2
           timeout 90 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
           sudo pkill -INT tcpdump || true
