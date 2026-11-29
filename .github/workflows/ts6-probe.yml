@@ -54,7 +54,14 @@ jobs:
       - name: Connect the probe to the TS6 server
         working-directory: core
         run: |
-          timeout 90 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
+          sudo timeout 80 tcpdump -U -n -i any -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > ../ts6-artifacts/tcpdump.txt 2>&1 &
+          sleep 4
+          timeout 60 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
+          sleep 3
+          sudo pkill -INT tcpdump || true
+          sleep 3
+          echo "--- capture ---"
+          tcpdump -n -r ../ts6-artifacts/ts6-handshake.pcap 2>/dev/null | head -n 20 || true
           echo "--- status and notices ---"
           grep -E "^\[(status|notice|probe)\]" ../ts6-artifacts/probe.err || true
           echo "--- channel tree ---"
