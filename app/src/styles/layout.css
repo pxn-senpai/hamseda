@@ -2824,15 +2824,21 @@ kbd {
 /* User panel: a rounded card at the bottom, leave button in red. */
 .user-panel {
   margin: 8px;
-  padding: 10px;
+  padding: 10px 8px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
+.user-panel .user-actions { gap: 2px; }
 .user-panel .icon-btn.leave {
-  background: linear-gradient(135deg, #ff7a7a, #c94b5d);
+  margin-inline-start: 4px;
+  color: var(--bad);
+  box-shadow: inset 0 0 0 1px rgba(240, 96, 93, 0.35);
+}
+.user-panel .icon-btn.leave:hover:not(:disabled) {
+  background: var(--bad);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(255, 122, 122, 0.3);
+  box-shadow: none;
 }
 
 /* Settings: each group is a card with its own title. */

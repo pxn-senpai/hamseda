@@ -302,7 +302,7 @@ const fa: Record<Key, string> = {
   send: 'ارسال',
   mute: 'قطع میکروفون',
   unmute: 'وصل میکروفون',
-  deafen: 'قطع صدا (Deafen)',
+  deafen: 'قطع صدا',
   undeafen: 'وصل صدا',
   noSelf: 'در حالت فقط‌مشاهده در دسترس نیست',
   settings: 'تنظیمات',

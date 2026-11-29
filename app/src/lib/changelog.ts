@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.24': {
+    fa: [
+      'پنل کاربر پایین صفحه مرتب‌تر شد: دکمه‌ی خروج از سرور جدا و با حاشیه‌ی قرمز نمایش داده می‌شود تا به‌اشتباه زده نشود',
+      'نام کانال فعلی در پنل کاربر دیگر بریده نمی‌شود و برچسب قطع صدا فارسی شد',
+    ],
+    en: [
+      'The user panel is tidier: the leave button is separate and outlined in red so it is not hit by accident',
+      'The current channel name in the user panel is no longer cut off, and the deafen label is fully in Persian',
+    ],
+  },
   '0.2.23': {
     fa: [
       'بخش تنظیمات مرتب‌تر شد: عنوان‌های تکراری و کارت‌های داخل کارت حذف شدند و متن‌های بلند دیگر بیرون نمی‌زنند',
