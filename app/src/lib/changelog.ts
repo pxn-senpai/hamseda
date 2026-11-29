@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.23': {
+    fa: [
+      'بخش تنظیمات مرتب‌تر شد: عنوان‌های تکراری و کارت‌های داخل کارت حذف شدند و متن‌های بلند دیگر بیرون نمی‌زنند',
+      'ارتفاع پنجره‌ی تنظیمات بین بخش‌ها ثابت است و دیگر نمی‌پرد',
+    ],
+    en: [
+      'Settings look tidier: duplicate headings and nested cards are gone, and long labels wrap instead of overflowing',
+      'The settings window keeps the same height between sections',
+    ],
+  },
   '0.2.22': {
     fa: [
       'تنظیمات به بخش‌های مرتب تقسیم شد: برنامه، میکروفون، بلندگو، میانبرها، اعلان‌ها و به‌روزرسانی',
