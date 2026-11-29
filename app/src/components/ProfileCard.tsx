@@ -26,6 +26,20 @@ interface Props {
 }
 
 const WIDTH = 300;
+
+/** A stable number for a person, from their TeamSpeak identity (the same on every server).
+ *  Clients without an identity (for example ServerQuery) show their session id instead. */
+function userNumber(client: Client): string {
+  // The key is the TeamSpeak uid written as letters a-p (two letters per byte).
+  const key = client.avatarKey ?? '';
+  if (!/^[a-p]{10,}$/.test(key)) return String(client.id);
+  let n = 0n;
+  for (let i = 0; i + 1 < key.length && i < 10; i += 2) {
+    n = n * 256n + BigInt((key.charCodeAt(i) - 97) * 16 + (key.charCodeAt(i + 1) - 97));
+  }
+  return (n % 10_000_000_000n).toString().padStart(10, '0');
+}
+
 const GAP = 10;
 const EDGE = 8;
 
@@ -163,7 +177,7 @@ export function ProfileCard({
             <span className="profile-label">ID</span>
             <span className="profile-value">
               <Hash size={14} />
-              {client.id}
+              {userNumber(client)}
             </span>
           </div>
         </div>
