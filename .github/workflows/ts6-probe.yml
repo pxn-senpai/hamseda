@@ -1,0 +1,67 @@
+# TeamSpeak 6 probe: starts the official TeamSpeak 6 beta server with Docker on a GitHub runner,
+# then tries to connect the Hamseda probe to it. Testing only; nothing from this run is shipped.
+# Logs are cleaned of anything that looks like a token, password or key before they are saved.
+# Run it from the Actions tab with "Run workflow".
+
+name: TS6 probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ts6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Start the TeamSpeak 6 beta server
+        run: |
+          docker run -d --name ts6 -p 9987:9987/udp -e TSSERVER_LICENSE_ACCEPTED=accept teamspeaksystems/teamspeak6-server:latest
+          sleep 25
+          docker ps -a --filter name=ts6
+          ss -uln | grep 9987 || echo "WARNING: voice port 9987 is not listening yet"
+
+      - name: Save the server log (cleaned)
+        if: always()
+        run: |
+          mkdir -p ts6-artifacts
+          docker logs ts6 2>&1 | sed -E 's/(token|passw(or)?d|key|secret|privilege)[^[:space:]]*/\1=[removed]/Ig' > ts6-artifacts/ts6-server.log || true
+          echo "--- server log (cleaned, last 80 lines) ---"
+          tail -n 80 ts6-artifacts/ts6-server.log || true
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install audio libraries (ALSA for cpal, libopus for audiopus)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libopus-dev
+
+      - name: Build the probe
+        working-directory: core
+        run: cargo build --bin hamseda-probe
+
+      - name: Connect the probe to the TS6 server
+        working-directory: core
+        run: |
+          timeout 90 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
+          echo "--- status and notices ---"
+          grep -E "^\[(status|notice|probe)\]" ../ts6-artifacts/probe.err || true
+          echo "--- channel tree ---"
+          grep -E "^---|#[0-9]+ " ../ts6-artifacts/probe.err | head -n 60 || true
+          if grep -q "\[status\] Connected" ../ts6-artifacts/probe.err; then
+            echo "RESULT: connected" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "RESULT: not connected" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ts6-probe-logs
+          path: ts6-artifacts/
+          retention-days: 14
