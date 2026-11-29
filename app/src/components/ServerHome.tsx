@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Copy, ImagePlus, MessageCircle, MoreVertical, Plus, Search, Settings, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Copy, ImagePlus, MoreVertical, Plus, Search, Settings, Sparkles, X } from 'lucide-react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useSettings } from '../settings';
 import type { UserStatus } from '../settings';
@@ -22,8 +22,6 @@ interface Props {
   nickname: string;
   onSettings: () => void;
   onRename: (name: string) => void;
-  onOpenPrivate: () => void;
-  pmUnread: number;
   /** Our own picture changed (undefined = removed). */
   onPictureChange: (picture?: string) => void;
 }
@@ -345,8 +343,6 @@ export function ServerHome({
   nickname,
   onSettings,
   onRename,
-  onOpenPrivate,
-  pmUnread,
   onPictureChange,
 }: Props) {
   const { t } = useSettings();
@@ -429,10 +425,6 @@ export function ServerHome({
             <button type="button" className="srv-profile-btn" onClick={() => setPage('profile')}>
               <Avatar name={nickname} size={30} />
               <span>{t('srvProfile')}</span>
-            </button>
-            <button type="button" className="srv-icon-btn" onClick={onOpenPrivate} aria-label={t('privateChats')} title={t('privateChats')}>
-              <MessageCircle size={17} />
-              {pmUnread > 0 && <span className="srv-icon-badge">{pmUnread}</span>}
             </button>
             <button type="button" className="srv-icon-btn" onClick={onSettings} aria-label={t('settings')} title={t('settings')}>
               <Settings size={17} />

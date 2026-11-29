@@ -377,6 +377,12 @@ export function App() {
           onAdd={() => setDialog({ kind: 'connect' })}
           dms={dms.filter((d) => d.unread > 0)}
           onOpenDm={openDm}
+          pmUnread={dms.reduce((sum, d) => sum + d.unread, 0)}
+          onOpenPrivate={() => {
+            // Open the most recent private chat; with none yet, say so.
+            if (dms.length > 0) openDm(dms[0].connId, dms[0].clientId);
+            else showToast(t('noPrivate'));
+          }}
         />
 
         {!active && (
@@ -389,12 +395,6 @@ export function App() {
             onSettings={() => setDialog({ kind: 'settings' })}
             onEdit={(config) => setDialog({ kind: 'connect', editing: config })}
             onRemove={(id) => remove(id)}
-            pmUnread={dms.reduce((sum, d) => sum + d.unread, 0)}
-            onOpenPrivate={() => {
-              // Open the most recent private chat; with none yet, say so.
-              if (dms.length > 0) openDm(dms[0].connId, dms[0].clientId);
-              else showToast(t('noPrivate'));
-            }}
             onPictureChange={(picture) => {
               if (!picture) return; // removing it here only; the server keeps the last picture
               list.filter((s) => s.status === 'connected').forEach((s) => sendPicture(s.config.id, picture));
