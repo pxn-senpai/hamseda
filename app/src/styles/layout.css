@@ -620,7 +620,29 @@ h1, h2, h3, h4, p {
 }
 
 .chat-start {
-  padding: 8px 16px 16px;
+  padding: 26px 16px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  background: radial-gradient(420px 200px at 50% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%);
+}
+.chat-start.private {
+  background: radial-gradient(420px 200px at 50% 0%, rgba(56, 211, 154, 0.16), transparent 70%);
+}
+.chat-start .cs-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), #9d7cff);
+  box-shadow: 0 14px 30px rgba(124, 140, 255, 0.35);
+}
+.chat-start h3 {
+  margin: 2px 0 0;
 }
 .chat-start h3 {
   font-size: 24px;

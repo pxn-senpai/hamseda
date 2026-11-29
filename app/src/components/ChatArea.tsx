@@ -5,6 +5,7 @@ import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
 import type { Channel, ChatMessage } from '../types';
 import { ClientAvatar } from './ClientAvatar';
+import { Avatar } from './Avatar';
 import { EmojiPicker } from './EmojiPicker';
 import { GifPicker } from './GifPicker';
 
@@ -198,12 +199,23 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
       </header>
 
       <div className="chat-scroll">
-        <div className="chat-start">
-          <h3>{privateWith ?? channel?.name}</h3>
-          <p>{privateWith ? t('privateBeginning') : t('beginning')}</p>
-        </div>
+        {privateWith ? (
+          <div className="chat-start private">
+            <Avatar name={privateWith} size={76} />
+            <h3>{privateWith}</h3>
+            <p>{t('privateBeginning')}</p>
+          </div>
+        ) : (
+          <div className="chat-start">
+            <div className="cs-icon">
+              <Hash size={28} />
+            </div>
+            <h3>{channel?.name}</h3>
+            <p>{t('beginning')}</p>
+          </div>
+        )}
 
-        {messages.length === 0 && <p className="chat-none">{t('noMessages')}</p>}
+        {messages.length === 0 && !privateWith && <p className="chat-none">{t('noMessages')}</p>}
         {messages.length > 0 && shown.length === 0 && <p className="chat-none">{t('noSearchResults')}</p>}
 
         {shown.map((m, i) => {
