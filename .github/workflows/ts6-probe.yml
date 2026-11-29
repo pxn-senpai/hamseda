@@ -71,6 +71,15 @@ jobs:
             echo "RESULT: not connected" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Summarise the handshake packets (sizes and first bytes only)
+        if: always()
+        run: |
+          sudo apt-get install -y tshark > /dev/null 2>&1 || true
+          # Only packet number, direction, size and the first 24 bytes are printed.
+          tshark -r ts6-artifacts/ts6-handshake.pcap -T fields -e frame.number -e udp.srcport -e udp.dstport -e udp.length -e data.data 2>/dev/null \
+            | awk -F'\t' '{ printf "%s %s->%s len=%s head=%s\n", $1, $2, $3, $4, substr($5,1,48) }' \
+            | head -n 40 | tee ts6-artifacts/handshake-summary.txt || true
+
       - name: Upload the logs
         if: always()
         uses: actions/upload-artifact@v4
