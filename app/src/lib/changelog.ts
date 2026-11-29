@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.22': {
+    fa: [
+      'تنظیمات به بخش‌های مرتب تقسیم شد: برنامه، میکروفون، بلندگو، میانبرها، اعلان‌ها و به‌روزرسانی',
+      'صدای ورود و خروج را از بخش اعلان‌ها می‌توانید روشن یا خاموش کنید',
+    ],
+    en: [
+      'Settings are now split into sections: App, Microphone, Speaker, Shortcuts, Notifications and Updates',
+      'Join and leave sounds can be turned on or off from the Notifications section',
+    ],
+  },
   '0.2.21': {
     fa: [
       'کلیک روی یک نفر در درخت کانال، کارت صدای او را باز می‌کند: می‌توانید صدایش را بین ۰ تا ۲۰۰٪ تنظیم کنید یا فقط برای خودتان بی‌صدایش کنید',
