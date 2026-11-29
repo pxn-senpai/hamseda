@@ -17,6 +17,8 @@ type Servers = Record<string, ServerState>;
 
 type Action =
   | { type: 'privateSent'; connId: string; peerId: number; text: string }
+  | { type: 'privateRemove'; connId: string; peerId: number; msgId?: string }
+  | { type: 'privateClearAll' }
   | { type: 'upsert'; config: ServerConfig }
   | { type: 'remove'; id: string }
   | { type: 'bridgeDown' }
@@ -43,6 +45,25 @@ function reducer(state: Servers, action: Action): Servers {
           privateMessages: { ...(s.privateMessages ?? {}), [action.peerId]: [...list, message].slice(-200) },
         },
       };
+    }
+    case 'privateRemove': {
+      // Local only: the other person's copy is not touched (TeamSpeak has no remote delete for private messages).
+      const s = state[action.connId];
+      if (!s || !s.privateMessages) return state;
+      const pm = { ...s.privateMessages };
+      if (action.msgId === undefined) {
+        delete pm[action.peerId];
+      } else {
+        const left = (pm[action.peerId] ?? []).filter((m) => m.id !== action.msgId);
+        if (left.length === 0) delete pm[action.peerId];
+        else pm[action.peerId] = left;
+      }
+      return { ...state, [action.connId]: { ...s, privateMessages: pm } };
+    }
+    case 'privateClearAll': {
+      const next: Servers = {};
+      for (const [id, s] of Object.entries(state)) next[id] = { ...s, privateMessages: {} };
+      return next;
     }
     case 'upsert': {
       const old = state[action.config.id];
@@ -397,7 +418,15 @@ export function useBridge(onNotice: (message: string) => void) {
     [],
   );
 
-  return { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate };
+  const removePrivate = useCallback(
+    (connId: string, peerId: number, msgId?: string) =>
+      dispatch({ type: 'privateRemove', connId, peerId, msgId }),
+    [],
+  );
+
+  const clearAllPrivate = useCallback(() => dispatch({ type: 'privateClearAll' }), []);
+
+  return { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate };
 }
 
 /**

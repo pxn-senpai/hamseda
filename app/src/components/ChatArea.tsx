@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, X } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
 import type { Channel, ChatMessage } from '../types';
@@ -65,9 +65,11 @@ interface Props {
   onSend: (text: string) => void;
   /** Name of the person in a private conversation. When set, `channel` is null. */
   privateWith?: string;
+  /** Removes one message of a private conversation from this computer. */
+  onDeleteMessage?: (msgId: string) => void;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage }: Props) {
   const { t, lang } = useSettings();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -82,11 +84,14 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  // Two clicks on the trash icon delete a message (the first click arms it).
+  const [armedMsg, setArmedMsg] = useState<string | null>(null);
 
   // A new room or person starts with a clean search.
   useEffect(() => {
     setQuery('');
     setSearchOpen(false);
+    setArmedMsg(null);
   }, [channel?.id, privateWith]);
 
   // Keep the newest message in view.
@@ -275,6 +280,25 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   >
                     <SmilePlus size={16} />
                   </button>
+                  {privateWith && onDeleteMessage && (
+                    <button
+                      type="button"
+                      className={`icon-btn msg-del${armedMsg === m.id ? ' armed' : ''}`}
+                      aria-label={armedMsg === m.id ? t('deleteConfirm') : t('deleteMsg')}
+                      title={armedMsg === m.id ? t('deleteConfirm') : t('deleteMsg')}
+                      onClick={() => {
+                        if (armedMsg === m.id) {
+                          setArmedMsg(null);
+                          onDeleteMessage(m.id);
+                        } else {
+                          setArmedMsg(m.id);
+                        }
+                      }}
+                      onBlur={() => setArmedMsg((cur) => (cur === m.id ? null : cur))}
+                    >
+                      {armedMsg === m.id ? t('deleteConfirm') : <Trash2 size={15} />}
+                    </button>
+                  )}
                 </div>
                 {reactFor === m.id && (
                   <div className="react-anchor">

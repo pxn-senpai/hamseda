@@ -9,7 +9,9 @@ import type { Lang } from '../i18n';
 import { Modal } from './Modal';
 import { UpdateSection } from './UpdateSection';
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => void; onClearPrivate?: () => void }) {
+  // Two clicks needed to delete all private messages.
+  const [clearArmed, setClearArmed] = useState(false);
   const {
     t,
     lang,
@@ -215,6 +217,27 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
           {section === 'advanced' && (
             <div className="st-plain">
+              {onClearPrivate && (
+                <div className="field">
+                  <span>{t('privateData')}</span>
+                  <button
+                    type="button"
+                    className={`btn${clearArmed ? ' armed-danger' : ''}`}
+                    onClick={() => {
+                      if (clearArmed) {
+                        setClearArmed(false);
+                        onClearPrivate();
+                      } else {
+                        setClearArmed(true);
+                      }
+                    }}
+                    onBlur={() => setClearArmed(false)}
+                  >
+                    {clearArmed ? t('deleteConfirm') : t('clearAllPrivate')}
+                  </button>
+                  <p className="hint">{t('clearAllPrivateHint')}</p>
+                </div>
+              )}
               <UpdateSection />
             </div>
           )}

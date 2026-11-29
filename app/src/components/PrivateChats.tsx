@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client, ServerState } from '../types';
 import { ClientAvatar } from './ClientAvatar';
@@ -8,14 +8,18 @@ interface Props {
   server: ServerState;
   selectedId: number | null;
   onOpen: (clientId: number) => void;
+  /** Removes this conversation from this computer. */
+  onDelete?: (clientId: number) => void;
   /** How many messages in this chat are not read yet. */
   unreadOf: (clientId: number) => number;
 }
 
 /** Private conversations with other people: search, last message and unread count. */
-export function PrivateChats({ server, selectedId, onOpen, unreadOf }: Props) {
+export function PrivateChats({ server, selectedId, onOpen, onDelete, unreadOf }: Props) {
   const { t } = useSettings();
   const [query, setQuery] = useState('');
+  // First click on the trash icon asks for a second click; this avoids deleting by accident.
+  const [armed, setArmed] = useState<number | null>(null);
 
   const chats = useMemo(
     () =>
@@ -55,7 +59,7 @@ export function PrivateChats({ server, selectedId, onOpen, unreadOf }: Props) {
         {shown.map((c) => {
           const unread = unreadOf(c.clientId);
           return (
-            <li key={c.clientId}>
+            <li key={c.clientId} className={onDelete ? 'pm-row' : undefined}>
               <button
                 type="button"
                 className={`pm-item${selectedId === c.clientId ? ' selected' : ''}`}
@@ -68,6 +72,26 @@ export function PrivateChats({ server, selectedId, onOpen, unreadOf }: Props) {
                 </span>
                 {unread > 0 && <b className="pm-unread">{unread}</b>}
               </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  className={`pm-del${armed === c.clientId ? ' armed' : ''}`}
+                  title={armed === c.clientId ? t('deleteConfirm') : t('deleteConv')}
+                  aria-label={armed === c.clientId ? t('deleteConfirm') : t('deleteConv')}
+                  onClick={() => {
+                    if (armed === c.clientId) {
+                      setArmed(null);
+                      onDelete(c.clientId);
+                    } else {
+                      setArmed(c.clientId);
+                    }
+                  }}
+                  onMouseLeave={() => setArmed((cur) => (cur === c.clientId ? null : cur))}
+                  onBlur={() => setArmed((cur) => (cur === c.clientId ? null : cur))}
+                >
+                  {armed === c.clientId ? t('deleteConfirm') : <Trash2 size={15} />}
+                </button>
+              )}
             </li>
           );
         })}

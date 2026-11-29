@@ -2960,3 +2960,48 @@ kbd {
 /* profile page: keep the banner section inside the card on phones too */
 .srv-profile-banner-edit .srv-profile-label { font-weight: 600; }
 .srv-banner-grid > button[role='radio'] { flex: none; }
+
+/* ---------- delete private messages ---------- */
+.pm-row { position: relative; }
+.pm-row .pm-item { padding-inline-end: 40px; }
+.pm-del {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 8px;
+  transform: translateY(-50%);
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-modal);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s var(--ease);
+}
+.pm-row:hover .pm-del,
+.pm-del:focus-visible,
+.pm-del.armed { opacity: 1; }
+.pm-del:hover { color: var(--bad); }
+.pm-del.armed {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+  white-space: nowrap;
+  width: auto;
+}
+.msg-del.armed {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+  width: auto;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.btn.armed-danger { color: var(--bad); border-color: var(--bad); }

@@ -44,7 +44,7 @@ export function App() {
     toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
-  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate } = useBridge(showToast);
+  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(showToast);
   useVoiceSounds(servers);
   // The private conversation on screen (a client id), or null for the channel.
   const [pmWith, setPmWith] = useState<number | null>(null);
@@ -436,6 +436,10 @@ export function App() {
                   server={active}
                   selectedId={pmWith}
                   onOpen={(id) => setPmWith(id)}
+                  onDelete={(id) => {
+                    removePrivate(active.config.id, id);
+                    if (pmWith === id) setPmWith(null);
+                  }}
                   unreadOf={(id) => dms.find((d) => d.connId === active.config.id && d.clientId === id)?.unread ?? 0}
                 />
                 {pmCount === 0 && <p className="pm-empty">{t('noPrivate')}</p>}
@@ -447,6 +451,7 @@ export function App() {
                   privateWith={personName(active, pmWith)}
                   messages={active.privateMessages?.[pmWith] ?? []}
                   selfId={snap?.selfId ?? 0}
+                  onDeleteMessage={(msgId) => removePrivate(active.config.id, pmWith, msgId)}
                   canSend={canInteract}
                   onSend={(text) => {
                     send({ type: 'sendPrivate', connId: active.config.id, clientId: pmWith, text });
@@ -557,7 +562,9 @@ export function App() {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === 'settings' && <SettingsDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'settings' && (
+        <SettingsDialog onClose={() => setDialog(null)} onClearPrivate={clearAllPrivate} />
+      )}
 
       {toast && (
         <div className="toast" role="status" dir="auto">
