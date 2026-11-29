@@ -1,6 +1,7 @@
 # TeamSpeak 6 probe: starts the official TeamSpeak 6 beta server with Docker on a GitHub runner,
 # then tries to connect the Hamseda probe to it. Testing only; nothing from this run is shipped.
-# Logs are cleaned of anything that looks like a token, password or key before they are saved.
+# Only a short summary of the server log is kept: the server prints its admin login and API key,
+# and those must never be shown or saved.
 # Run it from the Actions tab with "Run workflow".
 
 name: TS6 probe
@@ -26,13 +27,19 @@ jobs:
           docker ps -a --filter name=ts6
           ss -uln | grep 9987 || echo "WARNING: voice port 9987 is not listening yet"
 
-      - name: Save the server log (cleaned)
+      - name: Save a short server summary (no credentials)
         if: always()
         run: |
+          # The server log prints the admin login and API key. Those must never reach the job log
+          # or an artifact, so only the version line and error or warning lines are kept, and
+          # any line that mentions a login, key, token, password or secret is dropped.
           mkdir -p ts6-artifacts
-          docker logs ts6 2>&1 | sed -E 's/(token|passw(or)?d|key|secret|privilege)[^[:space:]]*/\1=[removed]/Ig' > ts6-artifacts/ts6-server.log || true
-          echo "--- server log (cleaned, last 80 lines) ---"
-          tail -n 80 ts6-artifacts/ts6-server.log || true
+          docker logs ts6 2>&1 \
+            | grep -E "TeamSpeak Server|ERROR|WARNING" \
+            | grep -v -i -E "loginname|apikey|api key|passw|token|secret|key|privilege" \
+            > ts6-artifacts/ts6-summary.log || true
+          echo "--- server summary ---"
+          cat ts6-artifacts/ts6-summary.log || true
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
