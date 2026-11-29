@@ -4,6 +4,8 @@
 export interface Profile {
   bio: string;
   picture?: string; // small square image as a data URL
+  /** Background behind the profile card: a preset id ("p0".."p6") or a data URL. */
+  banner?: string;
 }
 
 const KEY = 'hamseda.profile';
@@ -11,7 +13,11 @@ const KEY = 'hamseda.profile';
 export function loadProfile(): Profile {
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { bio: typeof parsed.bio === 'string' ? parsed.bio : '', picture: parsed.picture };
+    return {
+      bio: typeof parsed.bio === 'string' ? parsed.bio : '',
+      picture: parsed.picture,
+      banner: typeof parsed.banner === 'string' ? parsed.banner : undefined,
+    };
   } catch {
     return { bio: '' };
   }
@@ -44,6 +50,42 @@ export function readPicture(file: File): Promise<string> {
       ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
       URL.revokeObjectURL(url);
       resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('bad image'));
+    };
+    img.src = url;
+  });
+}
+
+/** Reads an image and returns a 640x200 data URL for the profile background (JPEG, about 100 KB at most). */
+export function readBanner(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (file.size > 8 * 1024 * 1024) {
+      reject(new Error('too big'));
+      return;
+    }
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const w = 640;
+      const h = 200;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('no canvas'));
+        return;
+      }
+      // Cover the banner: crop the middle of the picture to the banner's shape.
+      const scale = Math.max(w / img.width, h / img.height);
+      const sw = w / scale;
+      const sh = h / scale;
+      ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

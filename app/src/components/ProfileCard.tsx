@@ -5,6 +5,8 @@ import { avatarColor } from '../lib/util';
 import type { Client, Group } from '../types';
 import { roleColor } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
+import { loadProfile } from '../lib/profile';
+import { bannerCss } from '../lib/banners';
 
 interface Props {
   client: Client;
@@ -103,7 +105,14 @@ export function ProfileCard({
       ref={ref}
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, visibility: pos ? 'visible' : 'hidden' }}
     >
-      <div className="profile-banner" style={{ background: `linear-gradient(135deg, ${avatarColor(client.nickname)}, var(--accent))` }} />
+      <div
+        className="profile-banner"
+        style={{
+          background:
+            (isSelf && bannerCss(loadProfile().banner)) ||
+            `linear-gradient(135deg, ${avatarColor(client.nickname)}, var(--accent))`,
+        }}
+      />
       <div className="profile-avatar">
         <ClientAvatar clientId={client.id} name={client.nickname} size={68} talking={client.talking} dim={client.away} />
         <span className={`profile-status ${status}`} aria-label={t(status === 'away' ? 'away' : 'online')} />

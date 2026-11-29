@@ -6,7 +6,8 @@ import type { UserStatus } from '../settings';
 import type { ServerConfig, ServerState } from '../types';
 import { Avatar } from './Avatar';
 import { CHANGELOG } from '../lib/changelog';
-import { loadProfile, saveProfile, readPicture } from '../lib/profile';
+import { loadProfile, saveProfile, readPicture, readBanner } from '../lib/profile';
+import { BANNER_PRESETS, bannerCss } from '../lib/banners';
 import type { Profile } from '../lib/profile';
 
 type Filter = 'all' | 'online' | 'offline';
@@ -128,11 +129,23 @@ function ProfilePage({
   const [draftName, setDraftName] = useState(nickname);
   const [picError, setPicError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bannerRef = useRef<HTMLInputElement>(null);
+  const [bannerError, setBannerError] = useState(false);
   const bioLeft = 160 - profile.bio.length;
 
   const updateProfile = (next: Profile) => {
     setProfile(next);
     saveProfile(next);
+  };
+  const pickBanner = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const banner = await readBanner(file);
+      setBannerError(false);
+      updateProfile({ ...profile, banner });
+    } catch {
+      setBannerError(true);
+    }
   };
   const saveName = () => {
     const name = draftName.trim();
@@ -253,6 +266,48 @@ function ProfilePage({
             />
           </label>
 
+        </div>
+
+        <div className="srv-profile-banner-edit">
+          <span className="srv-profile-label">{t('bannerTitle')}</span>
+          <div
+            className="srv-banner-preview"
+            style={{ background: bannerCss(profile.banner) ?? 'var(--panel-2, #1d2230)' }}
+          />
+          <div className="srv-banner-grid" role="radiogroup" aria-label={t('bannerTitle')}>
+            {BANNER_PRESETS.map((b, i) => (
+              <button
+                key={b.id}
+                type="button"
+                role="radio"
+                aria-checked={profile.banner === b.id}
+                className={profile.banner === b.id ? 'on' : ''}
+                style={{ background: b.css }}
+                title={String(i + 1)}
+                onClick={() => updateProfile({ ...profile, banner: b.id })}
+              />
+            ))}
+            <button type="button" className="srv-banner-upload" onClick={() => bannerRef.current?.click()}>
+              <ImagePlus size={15} /> {t('bannerUpload')}
+            </button>
+            <input
+              ref={bannerRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                pickBanner(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </div>
+          <small className="srv-banner-hint">{t('bannerHint')}</small>
+          {profile.banner && (
+            <button type="button" className="srv-tool" onClick={() => updateProfile({ ...profile, banner: undefined })}>
+              <X size={15} /> {t('bannerRemove')}
+            </button>
+          )}
+          {bannerError && <small className="srv-field-error">{t('profPictureError')}</small>}
         </div>
 
         <div className="srv-profile-row">
