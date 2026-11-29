@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bot, Check, Copy, Headphones, Hash, MessageCircle, MicOff, MoonStar, Volume2 } from 'lucide-react';
+import { Bot, Headphones, Hash, MessageCircle, MicOff, MoonStar, Volume2 } from 'lucide-react';
 import { useSettings } from '../settings';
 import { avatarColor } from '../lib/util';
 import type { Client, Group } from '../types';
@@ -60,7 +60,6 @@ export function ProfileCard({
   const { t } = useSettings();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   // Open to the side of the row that has room, then keep the card inside the window.
   useLayoutEffect(() => {
@@ -89,16 +88,6 @@ export function ProfileCard({
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
-
-  const copyName = async () => {
-    try {
-      await navigator.clipboard.writeText(client.nickname);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // The clipboard can be blocked; the name is still on screen.
-    }
-  };
 
   const status = client.away ? 'away' : 'online';
   const isSelf = client.isSelf;
@@ -205,9 +194,6 @@ export function ProfileCard({
               <Bot size={14} /> {isBot ? t('unmarkBot') : t('markBot')}
             </button>
           )}
-          <button type="button" className="btn small" onClick={copyName}>
-            {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('copied') : t('copyName')}
-          </button>
         </div>
       </div>
     </div>
