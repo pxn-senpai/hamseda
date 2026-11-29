@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.19': {
+    fa: [
+      'بات‌های موزیک که داخل کانال‌های جداکننده (اسپیسر) هستند حالا در درخت کانال دیده می‌شوند و می‌شود وارد آن‌ها شد',
+      'بالای هر کانال و پیام خصوصی یک کارت خوش‌آمد زیباتر نشان داده می‌شود',
+    ],
+    en: [
+      'Music bots parked in spacer channels now show in the channel tree and can be joined',
+      'A nicer welcome block is shown at the top of every channel and private chat',
+    ],
+  },
   '0.2.18': {
     fa: [
       'صفحه‌ی اصلی: کارت‌های سرور با نوار رنگی وضعیت، دکمه‌های رنگی و کارت خط‌چین برای افزودن سرور',
