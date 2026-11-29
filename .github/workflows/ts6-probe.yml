@@ -45,7 +45,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install audio libraries (ALSA for cpal, libopus for audiopus)
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libopus-dev
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libopus-dev tcpdump
 
       - name: Build the probe
         working-directory: core
@@ -54,7 +54,13 @@ jobs:
       - name: Connect the probe to the TS6 server
         working-directory: core
         run: |
+          # Record the voice packets of this one connection (they hold the handshake only).
+          sudo tcpdump -i lo -w ../ts6-artifacts/ts6-handshake.pcap udp port 9987 > /dev/null 2>&1 &
+          TCPDUMP_PID=$!
+          sleep 2
           timeout 90 ./target/debug/hamseda-probe 127.0.0.1 9987 "Hamseda Probe" > ../ts6-artifacts/probe.out 2> ../ts6-artifacts/probe.err || true
+          sudo kill $TCPDUMP_PID || true
+          sleep 2
           echo "--- status and notices ---"
           grep -E "^\[(status|notice|probe)\]" ../ts6-artifacts/probe.err || true
           echo "--- channel tree ---"
