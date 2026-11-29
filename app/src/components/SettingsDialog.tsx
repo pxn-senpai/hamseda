@@ -149,7 +149,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
                 </select>
               </label>
               <span>{t('transmitMode')}</span>
-              <div className="segmented" role="radiogroup" aria-label={t('transmitMode')}>
+              <div className="segmented wrap" role="radiogroup" aria-label={t('transmitMode')}>
                 {(['voice', 'ptt'] as TransmitSetting[]).map((m) => (
                   <button
                     key={m}
@@ -169,7 +169,6 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
           {section === 'output' && (
             <div className="field">
-              <span>{t('speaker')}</span>
               <label className="select-row">
                 {t('speaker')}
                 <select value={audioOutput} onChange={(e) => setAudioOutput(e.target.value)}>
@@ -206,7 +205,6 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
           {section === 'notify' && (
             <div className="field">
-              <span>{t('setSecNotify')}</span>
               <label className="select-row">
                 {t('soundsLabel')}
                 <input type="checkbox" checked={sounds} onChange={(e) => setSounds(e.target.checked)} />
@@ -216,8 +214,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           )}
 
           {section === 'advanced' && (
-            <div className="field">
-              <span>{t('setSecAdvanced')}</span>
+            <div className="st-plain">
               <UpdateSection />
             </div>
           )}
