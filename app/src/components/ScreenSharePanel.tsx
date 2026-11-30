@@ -271,7 +271,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
       setLocalCaptureActive(true);
       media.getVideoTracks()[0]?.addEventListener('ended', stop, { once: true });
       shareToken.current = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
-      const peer = new Peer(undefined, { config: { iceServers: ICE_SERVERS } });
+      const peer = new Peer(undefined as unknown as string, { config: { iceServers: ICE_SERVERS } });
       webPeer.current = peer;
       peer.on('open', (peerId) => {
         const url = new URL(VIEWER_BASE);

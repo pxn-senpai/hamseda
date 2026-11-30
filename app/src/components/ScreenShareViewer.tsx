@@ -23,7 +23,7 @@ export function ScreenShareViewer({ peerId, token }: Props) {
       return;
     }
 
-    const peer = new Peer(undefined, { config: { iceServers: ICE_SERVERS } });
+    const peer = new Peer(undefined as unknown as string, { config: { iceServers: ICE_SERVERS } });
     peer.on('open', () => {
       const connection = peer.connect(peerId, { reliable: true, metadata: { token } });
       connection.on('open', () => setStatus(translate.current('viewerWaiting')));
