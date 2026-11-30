@@ -61,6 +61,7 @@ pub struct Group {
 pub struct ServerInfo {
 	pub name: String,
 	pub welcome: String,
+	pub version: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -107,6 +108,12 @@ pub enum Event {
 		#[serde(skip_serializing_if = "Option::is_none")]
 		pm_with: Option<u16>,
 		message: ChatMessage,
+	},
+	/// A TeamSpeak 6 stream-signalling event, passed through with decoded fields.
+	StreamCommand {
+		conn_id: String,
+		command: String,
+		arguments: Vec<(String, String)>,
 	},
 }
 
@@ -197,6 +204,11 @@ pub enum Action {
 	SetAvatar {
 		data: String,
 	},
+	/// Send one allowlisted TeamSpeak 6 stream-signalling command.
+	StreamRequest {
+		command: String,
+		arguments: Vec<(String, String)>,
+	},
 	/// Set how loud one speaker is for us, or mute them for us only (nobody else notices).
 	SetClientVolume {
 		client_id: u16,
@@ -246,7 +258,7 @@ mod tests {
 			conn_id: "a".into(),
 			snapshot: Snapshot {
 				self_id: 3,
-				server: ServerInfo { name: "s".into(), welcome: String::new() },
+				server: ServerInfo { name: "s".into(), welcome: String::new(), version: String::new() },
 				groups: vec![],
 				channels: vec![],
 				clients: vec![],
