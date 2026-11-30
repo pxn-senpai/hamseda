@@ -14,6 +14,7 @@ type Share = { id: string; clientId: number; name: string };
 type PendingJoin = { id: string; clientId: number; name: string };
 type PeerState = {
   pc: RTCPeerConnection;
+  streamId: string;
   clientId: number;
   kind: 'publisher' | 'viewer';
   remoteReady: boolean;
@@ -38,6 +39,8 @@ function iceArgs(candidate: RTCIceCandidate): string {
   });
 }
 
+const peerKey = (streamId: string, clientId: number) => `${streamId}:${clientId}`;
+
 /** TS6 in-channel screen sharing. TS3 servers reject these commands. */
 export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) {
   const { t } = useSettings();
@@ -57,17 +60,21 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
   useEffect(() => { onRequestRef.current = onRequest; }, [onRequest]);
   const requestedInfo = useRef(false);
 
-  const closePeer = (id: string) => {
-    const entry = peers.current.get(id);
-    if (entry) {
+  const closePeer = (streamId: string, clientId?: number) => {
+    let closedViewer = false;
+    for (const [key, entry] of peers.current) {
+      if (entry.streamId !== streamId || (clientId !== undefined && entry.clientId !== clientId)) continue;
       entry.pc.close();
-      peers.current.delete(id);
+      peers.current.delete(key);
+      if (entry.kind === 'viewer') closedViewer = true;
     }
-    setViewing((current) => {
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
+    if (closedViewer) {
+      setViewing((current) => {
+        const next = { ...current };
+        delete next[streamId];
+        return next;
+      });
+    }
   };
 
   useEffect(() => {
@@ -99,18 +106,36 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
           const share = { id, clientId, name: p.name || 'Screen share' };
           setShares((current) => current.some((s) => s.id === id) ? current : [...current, share]);
         }
-      } else if (event.command === 'notifyjoinstreamrequest' && p.is_remove !== '1' && id) {
+      } else if (event.command === 'notifyjoinstreamrequest' && id) {
+        if (p.is_remove === '1') {
+          closePeer(id, clientId);
+          requests.current.delete(`${id}:${clientId}`);
+          setPending((current) => current.filter((r) => r.id !== id || r.clientId !== clientId));
+          continue;
+        }
         if (id !== ownStreamRef.current) continue;
         const viewer = server.snapshot?.clients.find((c) => c.id === clientId)?.nickname;
         const request = { id, clientId, name: viewer || p.msg || 'Someone' };
         requests.current.set(`${id}:${clientId}`, request);
         setPending((current) => [...current.filter((r) => r.id !== id || r.clientId !== clientId), request]);
-      } else if (event.command === 'notifyrespondjoinstreamrequest' && p.decision === '1' && p.offer) {
+      } else if (event.command === 'notifyrespondjoinstreamrequest' && id) {
         const request = requests.current.get(`watch:${id}`);
+        if (p.decision !== '1') {
+          requests.current.delete(`watch:${id}`);
+          if (request) setError(p.msg || t('streamDenied'));
+          continue;
+        }
+        if (!p.offer) {
+          requests.current.delete(`watch:${id}`);
+          setError(t('invalidStreamSignal'));
+          continue;
+        }
         const streamerId = request?.clientId ?? clientId;
         const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-        const peerState: PeerState = { pc, clientId: streamerId, kind: 'viewer', remoteReady: false, pendingCandidates: [] };
-        peers.current.set(id, peerState);
+        const key = peerKey(id, streamerId);
+        closePeer(id, streamerId);
+        const peerState: PeerState = { pc, streamId: id, clientId: streamerId, kind: 'viewer', remoteReady: false, pendingCandidates: [] };
+        peers.current.set(key, peerState);
         pc.ontrack = (e) => setViewing((current) => ({ ...current, [id]: e.streams[0] }));
         pc.onicecandidate = (e) => {
           if (e.candidate) onRequest('streamsignaling', [['id', id], ['clid', String(streamerId)], ['json', iceArgs(e.candidate)] ]);
@@ -129,7 +154,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
           .catch((e: unknown) => setError(String(e)));
         requests.current.delete(`watch:${id}`);
       } else if (event.command === 'notifystreamsignaling' && id) {
-        const peer = peers.current.get(id);
+        const peer = peers.current.get(peerKey(id, clientId));
         if (!peer || peer.clientId !== clientId) continue;
         try {
           const signal = JSON.parse(p.json ?? '') as { cmd?: string; args?: Record<string, unknown> };
@@ -196,7 +221,9 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
     setOwnStream(null);
     capture.current?.getTracks().forEach((track) => track.stop());
     capture.current = null;
-    for (const [peerId, peer] of peers.current) if (peer.kind === 'publisher') closePeer(peerId);
+    for (const peer of peers.current.values()) {
+      if (peer.kind === 'publisher') closePeer(peer.streamId, peer.clientId);
+    }
   };
 
   const start = async () => {
@@ -231,8 +258,10 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
       return;
     }
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    const peerState: PeerState = { pc, clientId: request.clientId, kind: 'publisher', remoteReady: false, pendingCandidates: [] };
-    peers.current.set(request.id, peerState);
+    const key = peerKey(request.id, request.clientId);
+    closePeer(request.id, request.clientId);
+    const peerState: PeerState = { pc, streamId: request.id, clientId: request.clientId, kind: 'publisher', remoteReady: false, pendingCandidates: [] };
+    peers.current.set(key, peerState);
     const tracks = capture.current.getTracks();
     if (!tracks.some((track) => track.kind === 'audio')) pc.addTransceiver('audio', { direction: 'sendonly' });
     for (const track of tracks) pc.addTrack(track, capture.current);
@@ -255,7 +284,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
       accepted = true;
       earlyCandidates.splice(0).forEach(sendCandidate);
     } catch (e) {
-      closePeer(request.id);
+      closePeer(request.id, request.clientId);
       setError(String(e));
     }
   };
@@ -285,7 +314,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
           <span>{share.name}</span>
           <button type="button" disabled={viewing[share.id] !== undefined} onClick={() => watch(share)}>{t('watch')}</button>
           {viewing[share.id] && <button type="button" onClick={() => {
-            closePeer(share.id);
+            closePeer(share.id, share.clientId);
             onRequest('joinstreamrequest', [
               ['id', share.id], ['clid', String(share.clientId)], ['msg', ''], ['is_remove', '1'],
             ]);

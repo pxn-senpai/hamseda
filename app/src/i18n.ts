@@ -79,6 +79,7 @@ const en = {
   watch: 'Watch',
   stopWatching: 'Stop watching',
   invalidStreamSignal: 'Invalid screen-share signal',
+  streamDenied: 'The publisher declined your screen-share request.',
   queryHelp:
     'ServerQuery is the admin interface of a TeamSpeak server. It lets ava read channels and users, but it cannot carry voice. Real voice arrives in stage 2 and 3.',
   name: 'Display name',
@@ -305,6 +306,7 @@ const fa: Record<Key, string> = {
   watch: 'تماشا',
   stopWatching: 'توقف تماشا',
   invalidStreamSignal: 'پیام اشتراک صفحه معتبر نیست',
+  streamDenied: 'درخواست تماشای صفحه رد شد.',
   queryHelp:
     'ServerQuery رابط مدیریتی سرور تیم‌اسپیک است. اوا با آن می‌تواند کانال‌ها و کاربران را بخواند، ولی صدا را منتقل نمی‌کند. صدای واقعی در مرحله‌ی ۲ و ۳ می‌آید.',
   name: 'نام نمایشی',

@@ -58,6 +58,11 @@ pub enum SyncStreamItem {
 	/// variant. Other messages handled by tsclientlib, e.g. for filetransfer are also not included
 	/// in these events.
 	MessageEvent(InMessage),
+	/// A command notification not interpreted by tsclientlib.
+	///
+	/// Kept intact so callers using the synchronous API can handle extensions
+	/// without the library silently dropping them.
+	RawCommand(String, Vec<(String, String)>),
 	/// Received an audio packet.
 	///
 	/// Audio packets can be handled by the [`AudioHandler`](crate::audio::AudioHandler), which
@@ -233,6 +238,7 @@ impl Stream for SyncConnection {
 							SyncStreamItem::BookEvents(i)
 						}
 						StreamItem::MessageEvent(i) => SyncStreamItem::MessageEvent(i),
+						StreamItem::RawCommand(name, args) => SyncStreamItem::RawCommand(name, args),
 						#[cfg(feature = "audio")]
 						StreamItem::Audio(i) => SyncStreamItem::Audio(i),
 						StreamItem::IdentityLevelIncreasing(i) => {
