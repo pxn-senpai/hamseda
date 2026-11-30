@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.26': {
+    fa: [
+      'منوی راست‌کلیک روی پیام‌ها: پاسخ دادن، کپی متن و شناسه، افزودن واکنش و حذف از این دستگاه',
+      'منوی راست‌کلیک روی کاربران در درخت کانال: پیام خصوصی، تنظیم صدا و کپی نام یا شناسه‌ی عددی',
+      'نوار پاسخ بالای کادر نوشتن پیام؛ پاسخ به‌صورت منشن ارسال می‌شود',
+    ],
+    en: [
+      'Right-click menu on messages: reply, copy text or ID, add reaction, and delete from this computer',
+      'Right-click menu on people in the channel tree: private message, adjust volume, copy name or numeric ID',
+      'Reply bar above the message box; replies are sent as a mention',
+    ],
+  },
   '0.2.25': {
     fa: [
       'پیام‌های خصوصی را می‌توانید حذف کنید: یک گفتگو از لیست، یک پیام داخل گفتگو، یا همه‌ی پیام‌های خصوصی از بخش پیشرفته‌ی تنظیمات',
