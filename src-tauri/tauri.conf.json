@@ -37,7 +37,7 @@
       "icons/icon.png"
     ],
     "shortDescription": "ava voice client",
-    "longDescription": "ava: a Discord-style voice client for TeamSpeak 3 servers."
+    "longDescription": "ava: a Discord-style voice client for TeamSpeak 3 and TS3-compatible TeamSpeak 6 servers."
   },
   "plugins": {
     "updater": {

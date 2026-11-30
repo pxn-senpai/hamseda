@@ -191,6 +191,23 @@ export function createDemoSession(opts, send) {
         const text = String(msg.text ?? '').slice(0, 1000);
         if (!text.trim()) return;
         sendChat(msg.channelId, { id: SELF_ID, nickname: self.nickname }, text);
+      } else if (msg.type === 'sendPrivate') {
+        const clientId = Number(msg.clientId);
+        if (!state.clients.some((c) => c.id === clientId && !c.isSelf)) return;
+        const text = String(msg.text ?? '').slice(0, 1000);
+        if (!text.trim()) return;
+        send({
+          type: 'message',
+          connId,
+          channelId: 0,
+          pmWith: clientId,
+          message: {
+            id: `${connId}-pm-${nextMessageId++}`,
+            from: { id: SELF_ID, nickname: self.nickname },
+            text,
+            ts: Date.now(),
+          },
+        });
       }
     },
     close() {

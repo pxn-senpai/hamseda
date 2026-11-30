@@ -41,7 +41,7 @@ export interface Group {
 
 export interface Snapshot {
   selfId: number; // 0 when we are not a visible user (ServerQuery mode)
-  server: { name: string; welcome?: string };
+  server: { name: string; welcome?: string; version?: string };
   groups: Group[];
   channels: Channel[];
   clients: Client[];
@@ -52,6 +52,12 @@ export interface ChatMessage {
   from: { id: number; nickname: string };
   text: string;
   ts: number;
+}
+
+export interface StreamCommandEvent {
+  command: string;
+  arguments: [string, string][];
+  receivedAt: number;
 }
 
 /** demo: invented data. teamspeak: a real voice connection (desktop app). serverquery: read-only (browser). */
@@ -84,6 +90,8 @@ export interface ServerState {
   privateMessages?: Record<number, ChatMessage[]>;
   /** Avatar pictures from the server, by client id (data URLs). */
   avatars?: Record<number, string>;
+  /** Recent TS6 screen-share signalling commands, consumed by the stream UI. */
+  streamCommands?: StreamCommandEvent[];
 }
 
 /** Messages the bridge sends to the UI. */
@@ -93,4 +101,5 @@ export type BridgeEvent =
   | { type: 'clientPatch'; connId: string; clientId: number; changes: Partial<Client> }
   | { type: 'message'; connId: string; channelId: number; pmWith?: number; message: ChatMessage }
   | { type: 'notice'; connId: string; code: string; message: string }
-  | { type: 'avatar'; connId: string; clientId: number; dataUrl: string };
+  | { type: 'avatar'; connId: string; clientId: number; dataUrl: string }
+  | { type: 'streamCommand'; connId: string; command: string; arguments: [string, string][] };

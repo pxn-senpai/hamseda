@@ -18,6 +18,7 @@ function personName(server: ServerState, id: number): string {
   return live?.nickname ?? last?.from.nickname ?? '';
 }
 import { MemberList } from './components/MemberList';
+import { ScreenSharePanel } from './components/ScreenSharePanel';
 import { UserPanel } from './components/UserPanel';
 import { ConnectDialog } from './components/ConnectDialog';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -455,7 +456,7 @@ export function App() {
                   canSend={canInteract}
                   onSend={(text) => {
                     send({ type: 'sendPrivate', connId: active.config.id, clientId: pmWith, text });
-                    notePrivate(active.config.id, pmWith, text);
+                    if (IS_DESKTOP) notePrivate(active.config.id, pmWith, text);
                   }}
                 />
               ) : (
@@ -508,28 +509,45 @@ export function App() {
               />
             </div>
 
-            <ChatArea
-              channel={pmWith !== null ? null : channel}
-              selfName={self?.nickname ?? active.config.nickname}
-              privateWith={pmWith !== null ? personName(active, pmWith) : undefined}
-              messages={
-                pmWith !== null
-                  ? active.privateMessages?.[pmWith] ?? []
-                  : channelId
-                    ? active.messages[channelId] ?? []
-                    : []
-              }
-              selfId={snap?.selfId ?? 0}
-              canSend={canInteract}
-              onSend={(text) => {
-                if (pmWith !== null) {
-                  send({ type: 'sendPrivate', connId: active.config.id, clientId: pmWith, text });
-                  notePrivate(active.config.id, pmWith, text);
-                } else if (channelId) {
-                  send({ type: 'sendMessage', connId: active.config.id, channelId, text });
+            <div className="chat-with-share">
+              <ChatArea
+                channel={pmWith !== null ? null : channel}
+                selfName={self?.nickname ?? active.config.nickname}
+                privateWith={pmWith !== null ? personName(active, pmWith) : undefined}
+                messages={
+                  pmWith !== null
+                    ? active.privateMessages?.[pmWith] ?? []
+                    : channelId
+                      ? active.messages[channelId] ?? []
+                      : []
                 }
-              }}
-            />
+                selfId={snap?.selfId ?? 0}
+                canSend={
+                  canInteract &&
+                  (pmWith !== null || (!!self && self.channelId === channelId))
+                }
+                onSend={(text) => {
+                  if (pmWith !== null) {
+                    send({ type: 'sendPrivate', connId: active.config.id, clientId: pmWith, text });
+                    // The desktop core does not echo our private messages; browser demo sessions do.
+                    if (IS_DESKTOP) notePrivate(active.config.id, pmWith, text);
+                  } else if (channelId) {
+                    send({ type: 'sendMessage', connId: active.config.id, channelId, text });
+                  }
+                }}
+              />
+
+              {IS_DESKTOP && active.config.mode === 'teamspeak' && (
+                <ScreenSharePanel
+                  server={active}
+                  selfId={snap?.selfId ?? 0}
+                  enabled={active.status === 'connected' && /\b6\./.test(snap?.server.version ?? '')}
+                  onRequest={(command, args) => send({
+                    type: 'streamRequest', connId: active.config.id, command, arguments: args,
+                  })}
+                />
+              )}
+            </div>
 
             {quickOpen && snap && (
               <QuickSwitch

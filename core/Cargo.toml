@@ -14,7 +14,7 @@ name = "hamseda-probe"
 path = "src/bin/probe.rs"
 
 [dependencies]
-tsclientlib = "0.2"
+tsclientlib = { version = "0.2", path = "vendor/tsclientlib" }
 futures = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
 serde = { version = "1", features = ["derive"] }

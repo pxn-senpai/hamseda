@@ -76,6 +76,7 @@ pub fn build_snapshot(con: &Connection) -> Snapshot {
 		server: ServerInfo {
 			name: con.server.name.clone(),
 			welcome: con.server.welcome_message.clone(),
+			version: con.server.version.clone(),
 		},
 		groups: visible_groups(&con.server_groups),
 		channels,

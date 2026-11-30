@@ -18,9 +18,12 @@ export function createQuerySession(opts, send) {
   let closed = false;
   let refreshTimer = null;
   let periodicTimer = null;
+  let currentStatus = 'connecting';
 
-  const status = (state, message, code) =>
+  const status = (state, message, code) => {
+    currentStatus = state;
     send({ type: 'status', connId, state, message, code });
+  };
 
   status('connecting');
 
@@ -43,7 +46,12 @@ export function createQuerySession(opts, send) {
       }
 
       ts.on('close', () => {
-        if (!closed) status('disconnected', 'The server closed the connection');
+        if (!closed) {
+          closed = true;
+          clearTimeout(refreshTimer);
+          clearInterval(periodicTimer);
+          status('disconnected', 'The server closed the connection');
+        }
       });
       ts.on('error', (err) => {
         if (!closed) status('error', friendly(err));
@@ -64,9 +72,11 @@ export function createQuerySession(opts, send) {
       // Events need permission; if one is refused we still work, just via polling.
       await ts.registerEvent('server').catch(() => {});
       await ts.registerEvent('channel', '0').catch(() => {});
+      if (closed) return;
 
       status('connected');
       await refresh();
+      if (closed) return;
       periodicTimer = setInterval(refresh, 15000);
     } catch (err) {
       if (!closed) status('error', friendly(err), err?.code);
@@ -112,8 +122,9 @@ export function createQuerySession(opts, send) {
           groupIds: (c.servergroups ?? []).map(Number),
         })),
       });
+      if (currentStatus !== 'connected') status('connected');
     } catch (err) {
-      status('error', friendly(err), err?.code);
+      if (!closed) status('error', friendly(err), err?.code);
     }
   }
 

@@ -15,7 +15,7 @@ use tsclientlib::{ChannelId, ClientId, Connection, DisconnectOptions, FileDownlo
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use tsproto_packets::packets::InAudioBuf;
+use tsproto_packets::packets::{Direction, Flags, InAudioBuf, OutCommand, PacketType};
 
 use crate::audio::{self, PacketSink, Playback, Sender, TransmitMode};
 use crate::protocol::{Action, ChatFrom, ChatMessage, ChatTarget, ConnState, Event, TransmitConfig};
@@ -166,7 +166,12 @@ async fn run(
 		})?,
 	};
 	let mut engine = match audio::start(playback, None, None) {
-		Ok(engine) => Some(engine),
+		Ok((engine, warnings)) => {
+			for warning in warnings {
+				send_notice(events, conn_id, "audio_unavailable", warning);
+			}
+			Some(engine)
+		}
 		Err(err) => {
 			send_notice(events, conn_id, "audio_unavailable", format!("Audio is off: {err:#}"));
 			None
@@ -187,6 +192,10 @@ async fn run(
 	// (client id, avatar name) pairs already requested, so each avatar is asked for once.
 	let mut asked: HashSet<(u16, String)> = HashSet::new();
 	loop {
+		let (frames, audio_errors) = match engine.as_mut() {
+			Some(engine) => (Some(&mut engine.frames), Some(&mut engine.errors)),
+			None => (None, None),
+		};
 		// Wait for either the next connection event or the next UI action.
 		// The borrow of `con` ends inside this statement, so the arms below may use it.
 		let step = tokio::select! {
@@ -194,6 +203,8 @@ async fn run(
 				match con.events().next().await {
 					Some(Ok(StreamItem::BookEvents(_))) => Step::Book,
 					Some(Ok(StreamItem::MessageEvent(msg))) => Step::Message(msg),
+					Some(Ok(StreamItem::RawCommand(name, args))) => Step::StreamCommand(name, args),
+					Some(Ok(StreamItem::MessageResult(_, Err(err)))) => Step::CommandError(err.to_string()),
 					Some(Ok(StreamItem::Audio(packet))) => Step::Audio(packet),
 					Some(Ok(StreamItem::FileDownload(handle, result))) => Step::Download(handle, result),
 					Some(Ok(StreamItem::FileUpload(handle, result))) => Step::Upload(handle, result),
@@ -204,7 +215,8 @@ async fn run(
 				}
 			} => step,
 			action = actions.recv(), if actions_open => Step::Action(action),
-			frame = next_frame(&mut engine) => Step::Frame(frame),
+			frame = next_frame(frames) => Step::Frame(frame),
+			error = next_audio_error(audio_errors) => Step::AudioError(error),
 			_ = &mut connect_deadline, if !connected => Step::TimedOut,
 		};
 
@@ -266,6 +278,14 @@ async fn run(
 					}
 				}
 			}
+			Step::StreamCommand(command, arguments) => {
+				let _ = events.send(Event::StreamCommand {
+					conn_id: conn_id.to_owned(),
+					command,
+					arguments,
+				});
+			}
+			Step::CommandError(message) => send_notice(events, conn_id, "server_command", message),
 			Step::Audio(packet) => {
 				// Hand the packet to the speaker thread. Never blocks.
 				let _ = audio_state.sink.send(packet);
@@ -290,6 +310,10 @@ async fn run(
 				engine = None;
 				send_notice(events, conn_id, "audio_stopped", "The microphone stopped.".into());
 			}
+			Step::AudioError(Some(message)) => {
+				send_notice(events, conn_id, "audio_device_error", message);
+			}
+			Step::AudioError(None) => {}
 			Step::Download(handle, result) => {
 				if let Some(client_id) = downloads.remove(&handle) {
 					tokio::spawn(read_avatar(events.clone(), conn_id.to_owned(), client_id, result));
@@ -315,6 +339,11 @@ async fn run(
 				}
 				Err(err) => send_notice(events, conn_id, "avatar_failed", format!("{err:#}")),
 			},
+			Step::Action(Some(Action::StreamRequest { command, arguments })) => {
+				if let Err(err) = send_stream_request(&mut con, &command, &arguments) {
+					send_notice(events, conn_id, "stream_error", format!("{err:#}"));
+				}
+			}
 			Step::Other => {}
 			Step::TimedOut => return Err(anyhow!("timed out waiting for the server")),
 			Step::Failed(msg) => return Err(anyhow!("connection error: {msg}")),
@@ -331,7 +360,12 @@ async fn run(
 				// Stop the current streams first, then open the new devices.
 				drop(engine.take());
 				engine = match audio::start(audio_state.playback.clone(), input.as_deref(), output.as_deref()) {
-					Ok(e) => Some(e),
+					Ok((engine, warnings)) => {
+						for warning in warnings {
+							send_notice(events, conn_id, "audio_unavailable", warning);
+						}
+						Some(engine)
+					}
 					Err(err) => {
 						send_notice(events, conn_id, "audio_unavailable", format!("Audio is off: {err:#}"));
 						None
@@ -348,9 +382,17 @@ async fn run(
 }
 
 /// Waits for the next microphone frame. Pends forever when there is no audio engine.
-async fn next_frame(engine: &mut Option<audio::Engine>) -> Option<Vec<f32>> {
-	match engine {
-		Some(engine) => engine.frames.recv().await,
+async fn next_frame(frames: Option<&mut mpsc::UnboundedReceiver<Vec<f32>>>) -> Option<Vec<f32>> {
+	match frames {
+		Some(frames) => frames.recv().await,
+		None => std::future::pending().await,
+	}
+}
+
+/// Waits for an asynchronous audio-device error; pends when audio is disabled.
+async fn next_audio_error(errors: Option<&mut mpsc::UnboundedReceiver<String>>) -> Option<String> {
+	match errors {
+		Some(errors) => errors.recv().await,
 		None => std::future::pending().await,
 	}
 }
@@ -362,6 +404,7 @@ enum Step {
 	Message(InMessage),
 	Audio(InAudioBuf),
 	Frame(Option<Vec<f32>>),
+	AudioError(Option<String>),
 	Failed(String),
 	Closed,
 	TimedOut,
@@ -369,6 +412,8 @@ enum Step {
 	Download(FiletransferHandle, FileDownloadResult),
 	Upload(FiletransferHandle, tsclientlib::FileUploadResult),
 	TransferFailed(FiletransferHandle),
+	StreamCommand(String, Vec<(String, String)>),
+	CommandError(String),
 }
 
 static MESSAGE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -445,7 +490,39 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.
 		Action::SetAvatar { .. } => {}
+		Action::StreamRequest { .. } => {}
 	}
+	Ok(())
+}
+
+/// Sends only the TS6 screen-share commands supported by the stream layer.
+fn send_stream_request(
+	con: &mut Connection,
+	command: &str,
+	arguments: &[(String, String)],
+) -> Result<()> {
+	const ALLOWED: &[&str] = &[
+		"setupstream",
+		"joinstreamrequest",
+		"respondjoinstreamrequest",
+		"streamsignaling",
+		"stopstream",
+		"requeststreaminfo",
+	];
+	if !ALLOWED.contains(&command) {
+		return Err(anyhow!("unsupported stream command"));
+	}
+	let mut packet = OutCommand::new(Direction::C2S, Flags::empty(), PacketType::Command, command);
+	for (name, value) in arguments {
+		if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+			return Err(anyhow!("invalid stream argument name"));
+		}
+		packet.write_arg(name, value);
+	}
+	if packet.0.content().len() > 9_000 {
+		return Err(anyhow!("screen-share signalling message is too large"));
+	}
+	let _ = packet.send_with_result(con)?;
 	Ok(())
 }
 

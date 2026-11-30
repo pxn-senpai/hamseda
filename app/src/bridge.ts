@@ -147,6 +147,21 @@ function reducer(state: Servers, action: Action): Servers {
             ...state,
             [ev.connId]: { ...s, avatars: { ...(s.avatars ?? {}), [ev.clientId]: ev.dataUrl } },
           };
+        case 'streamCommand':
+          return {
+            ...state,
+            [ev.connId]: {
+              ...s,
+              streamCommands: [
+                ...(s.streamCommands ?? []),
+                {
+                  command: ev.command,
+                  arguments: ev.arguments,
+                  receivedAt: Math.max(Date.now(), (s.streamCommands?.at(-1)?.receivedAt ?? 0) + 1),
+                },
+              ].slice(-200),
+            },
+          };
         case 'notice':
           return state; // shown as a toast by the caller
       }
@@ -462,6 +477,8 @@ function toCoreAction(msg: Record<string, unknown>): Record<string, unknown> | n
       return { type: 'chat', target: { kind: 'client', clientId: msg.clientId }, text: msg.text };
     case 'setAvatar':
       return { type: 'setAvatar', data: msg.data };
+    case 'streamRequest':
+      return { type: 'streamRequest', command: msg.command, arguments: msg.arguments };
     case 'sendMessage':
       // The core sends to the channel we are in; a channel id from another channel is not supported yet.
       return { type: 'chat', target: { kind: 'channel' }, text: msg.text };
