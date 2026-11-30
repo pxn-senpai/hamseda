@@ -303,10 +303,10 @@ pub fn start(
 		let keep_frames_alive = frame_tx.clone();
 		let keep_errors_alive = error_tx.clone();
 		match open_devices(frame_tx, error_tx.clone(), playback, input.as_deref(), output.as_deref()) {
-			Ok((streams, warnings)) => {
+			Ok((input_stream, output_stream, warnings)) => {
 				let _ = ready_tx.send(Ok(warnings));
 				// Keep the streams alive until the engine is dropped.
-				let _streams = streams;
+				let _streams = (input_stream, output_stream);
 				let _keep_frames_alive = keep_frames_alive;
 				let _keep_errors_alive = keep_errors_alive;
 				let _ = stop_rx.recv();
