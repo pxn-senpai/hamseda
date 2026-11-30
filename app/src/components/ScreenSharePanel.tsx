@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { MonitorUp, StopCircle } from 'lucide-react';
+import { Copy, MonitorUp, StopCircle } from 'lucide-react';
+import Peer, { type DataConnection, type MediaConnection } from 'peerjs';
 import type { ServerState, StreamCommandEvent } from '../types';
 import { useSettings } from '../settings';
 
@@ -22,6 +23,7 @@ type PeerState = {
 };
 
 const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+const VIEWER_BASE = 'https://pxn-senpai.github.io/hamseda/';
 
 function fields(event: StreamCommandEvent): Record<string, string> {
   return Object.fromEntries(event.arguments);
@@ -41,14 +43,19 @@ function iceArgs(candidate: RTCIceCandidate): string {
 
 const peerKey = (streamId: string, clientId: number) => `${streamId}:${clientId}`;
 
-/** TS6 in-channel screen sharing. TS3 servers reject these commands. */
+/** P2P share links work on any voice server; native TS6 streams remain available on TS6 servers. */
 export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) {
   const { t } = useSettings();
+  const nativeEnabled = enabled && /\b6\./.test(server.snapshot?.server.version ?? '');
   const commands = server.streamCommands ?? [];
   const [shares, setShares] = useState<Share[]>([]);
   const [pending, setPending] = useState<PendingJoin[]>([]);
   const [viewing, setViewing] = useState<Record<string, MediaStream>>({});
   const [ownStream, setOwnStream] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [localCaptureActive, setLocalCaptureActive] = useState(false);
   const [error, setError] = useState('');
   const seen = useRef(new Set(commands.map((event) => event.receivedAt)));
   const capture = useRef<MediaStream | null>(null);
@@ -56,6 +63,10 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
   const onRequestRef = useRef(onRequest);
   const peers = useRef(new Map<string, PeerState>());
   const requests = useRef(new Map<string, PendingJoin>());
+  const webPeer = useRef<Peer | null>(null);
+  const webCalls = useRef(new Set<MediaConnection>());
+  const webConnections = useRef(new Set<DataConnection>());
+  const shareToken = useRef('');
 
   useEffect(() => { onRequestRef.current = onRequest; }, [onRequest]);
   const requestedInfo = useRef(false);
@@ -78,7 +89,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
   };
 
   useEffect(() => {
-    if (!enabled) {
+    if (!nativeEnabled) {
       requestedInfo.current = false;
       return;
     }
@@ -87,7 +98,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
     for (const client of server.snapshot.clients) {
       onRequest('requeststreaminfo', [['clid', String(client.id)]]);
     }
-  }, [enabled, onRequest, server.snapshot]);
+  }, [nativeEnabled, onRequest, server.snapshot]);
 
   useEffect(() => {
     const fresh = commands.filter((event) => !seen.current.has(event.receivedAt));
@@ -186,6 +197,7 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
           setOwnStream(null);
           capture.current?.getTracks().forEach((track) => track.stop());
           capture.current = null;
+          setLocalCaptureActive(false);
         }
       }
     }
@@ -199,6 +211,15 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
     peers.current.clear();
     capture.current?.getTracks().forEach((track) => track.stop());
     capture.current = null;
+    setLocalCaptureActive(false);
+    for (const call of webCalls.current) call.close();
+    webCalls.current.clear();
+    for (const connection of webConnections.current) connection.close();
+    webConnections.current.clear();
+    webPeer.current?.destroy();
+    webPeer.current = null;
+    shareToken.current = '';
+    setShareUrl('');
     ownStreamRef.current = null;
     setOwnStream(null);
     setShares([]);
@@ -212,6 +233,9 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
     ownStreamRef.current = null;
     for (const { pc } of peers.current.values()) pc.close();
     capture.current?.getTracks().forEach((track) => track.stop());
+    for (const call of webCalls.current) call.close();
+    for (const connection of webConnections.current) connection.close();
+    webPeer.current?.destroy();
   }, []);
 
   const stop = () => {
@@ -221,22 +245,82 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
     setOwnStream(null);
     capture.current?.getTracks().forEach((track) => track.stop());
     capture.current = null;
+    setLocalCaptureActive(false);
+    for (const call of webCalls.current) call.close();
+    webCalls.current.clear();
+    for (const connection of webConnections.current) connection.close();
+    webConnections.current.clear();
+    webPeer.current?.destroy();
+    webPeer.current = null;
+    shareToken.current = '';
+    setShareUrl('');
+    setCopied(false);
     for (const peer of peers.current.values()) {
       if (peer.kind === 'publisher') closePeer(peer.streamId, peer.clientId);
     }
   };
 
   const start = async () => {
+    if (starting || capture.current) return;
+    setStarting(true);
     setError('');
     try {
       const media = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       const hasAudio = media.getAudioTracks().length > 0;
       capture.current = media;
+      setLocalCaptureActive(true);
       media.getVideoTracks()[0]?.addEventListener('ended', stop, { once: true });
-      onRequest('setupstream', [
-        ['name', `${server.config.nickname}'s screen`], ['type', '2'], ['bitrate', '1500000'],
-        ['accessibility', '1'], ['mode', '1'], ['viewer_limit', '0'], ['audio', hasAudio ? '1' : '0'],
-      ]);
+      shareToken.current = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const peer = new Peer(undefined, { config: { iceServers: ICE_SERVERS } });
+      webPeer.current = peer;
+      peer.on('open', (peerId) => {
+        const url = new URL(VIEWER_BASE);
+        url.searchParams.set('watch', peerId);
+        url.searchParams.set('token', shareToken.current);
+        setShareUrl(url.toString());
+      });
+      peer.on('connection', (connection) => {
+        if ((connection.metadata as { token?: string } | undefined)?.token !== shareToken.current) {
+          connection.close();
+          return;
+        }
+        webConnections.current.add(connection);
+        connection.on('close', () => webConnections.current.delete(connection));
+        connection.on('open', () => {
+          if (!capture.current || !webPeer.current) return;
+          const call = webPeer.current.call(connection.peer, capture.current, {
+            metadata: { token: shareToken.current },
+          });
+          webCalls.current.add(call);
+          call.on('close', () => webCalls.current.delete(call));
+          call.on('error', (e) => setError(String(e)));
+        });
+      });
+      peer.on('error', (e) => setError(e.message));
+      if (nativeEnabled) {
+        onRequest('setupstream', [
+          ['name', `${server.config.nickname}'s screen`], ['type', '2'], ['bitrate', '1500000'],
+          ['accessibility', '1'], ['mode', '1'], ['viewer_limit', '0'], ['audio', hasAudio ? '1' : '0'],
+        ]);
+      }
+    } catch (e) {
+      capture.current?.getTracks().forEach((track) => track.stop());
+      capture.current = null;
+      setLocalCaptureActive(false);
+      webPeer.current?.destroy();
+      webPeer.current = null;
+      setError(String(e));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const copyShareUrl = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
     } catch (e) {
       setError(String(e));
     }
@@ -290,16 +374,21 @@ export function ScreenSharePanel({ server, selfId, enabled, onRequest }: Props) 
   };
 
   return (
-    <section className="screen-share" aria-label="TeamSpeak 6 screen sharing">
+    <section className="screen-share" aria-label="Screen sharing">
       <header>
         <strong>{t('screenShare')}</strong>
-        {ownStream ? (
+        {ownStream || shareUrl || localCaptureActive ? (
           <button type="button" onClick={stop}><StopCircle size={15} /> {t('stopSharing')}</button>
         ) : (
-          <button type="button" disabled={!enabled} onClick={() => void start()}><MonitorUp size={15} /> {t('shareScreen')}</button>
+          <button type="button" disabled={!enabled || starting} onClick={() => void start()}><MonitorUp size={15} /> {t('shareScreen')}</button>
         )}
       </header>
-      {!enabled && <p>{server.status === 'connected' ? t('onlyTs6') : t('connectTs6')}</p>}
+      {!enabled && <p>{t('connectTs6')}</p>}
+      {shareUrl && <div className="screen-share-link">
+        <span>{t('shareLinkReady')}</span>
+        <button type="button" onClick={() => void copyShareUrl()}><Copy size={14} /> {copied ? t('copied') : t('copyShareLink')}</button>
+        <code dir="ltr">{shareUrl}</code>
+      </div>}
       <p className="screen-share-note">{t('screenShareP2p')}</p>
       {error && <p role="alert" className="screen-share-error">{error}</p>}
       {pending.map((request) => (

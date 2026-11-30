@@ -541,7 +541,7 @@ export function App() {
                 <ScreenSharePanel
                   server={active}
                   selfId={snap?.selfId ?? 0}
-                  enabled={active.status === 'connected' && /\b6\./.test(snap?.server.version ?? '')}
+                  enabled={active.status === 'connected'}
                   onRequest={(command, args) => send({
                     type: 'streamRequest', connId: active.config.id, command, arguments: args,
                   })}
