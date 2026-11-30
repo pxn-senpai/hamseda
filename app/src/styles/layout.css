@@ -120,6 +120,19 @@ h1, h2, h3, h4, p {
 .screen-share button:hover:not(:disabled) { background: var(--bg-hover); }
 .screen-share-item,
 .screen-share-request { margin-top: 7px; }
+.screen-share-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 7px;
+}
+.screen-share-link code {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+  color: var(--text-muted, #888);
+  font-size: 11px;
+}
 .screen-share-note { color: var(--text-muted, #888); font-size: 11px; margin-top: 5px; }
 .screen-share-item video {
   display: block;
@@ -129,6 +142,22 @@ h1, h2, h3, h4, p {
   background: #000;
 }
 .screen-share-error { color: var(--danger, #e65e5e); margin-top: 6px; }
+.screen-share-viewer {
+  width: min(calc(100% - 32px), 1100px);
+  margin: 24px auto;
+}
+.screen-share-viewer video {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  margin: 16px 0;
+  background: #000;
+}
+.screen-share-viewer button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
 
 .banner {
   display: flex;

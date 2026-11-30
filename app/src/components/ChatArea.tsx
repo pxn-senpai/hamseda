@@ -34,12 +34,21 @@ function escapeRegExp(s: string): string {
 
 /** Shows the text, with @name highlighted when it is you. */
 function Text({ text, name }: { text: string; name: string }) {
-  if (!mentions(text, name)) return <p dir="auto">{text}</p>;
-  const parts = text.split(new RegExp(`(@${escapeRegExp(name)})`, 'i'));
+  const marker = name ? `@${escapeRegExp(name)}` : '(?!)';
+  const parts = text.split(new RegExp(`(https:\\/\\/[^\\s]+|${marker})`, 'gi'));
   return (
     <p dir="auto">
       {parts.map((part, i) =>
-        part.toLowerCase() === `@${name.toLowerCase()}` ? (
+        /^https:\/\//i.test(part) ? (() => {
+          const url = part.replace(/[),.!?]+$/, '');
+          const suffix = part.slice(url.length);
+          try {
+            if (new URL(url).protocol !== 'https:') return <span key={i}>{part}</span>;
+          } catch {
+            return <span key={i}>{part}</span>;
+          }
+          return <span key={i}><a href={url} target="_blank" rel="noopener noreferrer">{url}</a>{suffix}</span>;
+        })() : name && part.toLowerCase() === `@${name.toLowerCase()}` ? (
           <mark key={i} className="mention-tag">
             {part}
           </mark>
