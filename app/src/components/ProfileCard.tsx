@@ -31,7 +31,7 @@ const WIDTH = 300;
 
 /** A stable number for a person, from their TeamSpeak identity (the same on every server).
  *  Clients without an identity (for example ServerQuery) show their session id instead. */
-function userNumber(client: Client): string {
+export function userNumber(client: Client): string {
   // The key is the TeamSpeak uid written as letters a-p (two letters per byte).
   const key = client.avatarKey ?? '';
   if (!/^[a-p]{10,}$/.test(key)) return String(client.id);

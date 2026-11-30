@@ -9,8 +9,9 @@ import {
   MoonStar,
   MoreVertical,
   Volume2,
-  VolumeX,
-} from 'lucide-react';
+  VolumeX, MessageCircle, Copy, Hash } from 'lucide-react';
+import { ContextMenu, type MenuEntry } from './ContextMenu';
+import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, ServerState } from '../types';
@@ -22,6 +23,8 @@ interface Props {
   server: ServerState;
   /** Sends this person's volume or mute to the core (desktop audio). */
   onClientVolume?: (clientId: number, volume: number, muted: boolean) => void;
+  /** Opens a private chat with this person. */
+  onPrivate?: (clientId: number) => void;
   selectedChannelId: number | null;
   onSelectChannel: (id: number) => void;
   onJoinChannel: (id: number) => void;
@@ -41,12 +44,17 @@ export function ChannelPane({
   onEdit,
   onRemove,
   onClientVolume,
+  onPrivate,
 }: Props) {
   const { t } = useSettings();
+  const copyText = (value: string) => {
+    navigator.clipboard?.writeText(value).catch(() => {});
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   // Per-person volume set in this session. The core keeps it per connection, so reset on disconnect.
   const [gains, setGains] = useState<Record<number, { volume: number; muted: boolean }>>({});
   const [volOpen, setVolOpen] = useState<{ clientId: number; anchor: DOMRect } | null>(null);
+  const [ctx, setCtx] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
   useEffect(() => {
     if (server.status !== 'connected') {
       setGains({});
@@ -218,6 +226,19 @@ export function ChannelPane({
                             if (u.isSelf) return;
                             setVolOpen({ clientId: u.id, anchor: e.currentTarget.getBoundingClientRect() });
                           }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const items: MenuEntry[] = [];
+                            if (!u.isSelf) {
+                              if (onPrivate) items.push({ label: t('privateChat'), icon: <MessageCircle size={15} />, onSelect: () => onPrivate(u.id) });
+                              items.push({ label: t('adjustVolume'), icon: <Volume2 size={15} />, onSelect: () => setVolOpen({ clientId: u.id, anchor: rect }) });
+                              items.push('sep');
+                            }
+                            items.push({ label: t('copyName'), icon: <Copy size={15} />, onSelect: () => copyText(u.nickname) });
+                            items.push({ label: t('copyNumId'), icon: <Hash size={15} />, onSelect: () => copyText(userNumber(u)) });
+                            setCtx({ x: e.clientX, y: e.clientY, items });
+                          }}
                         >
                           <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
@@ -249,6 +270,7 @@ export function ChannelPane({
           </ul>
         )}
       </div>
+      {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={ctx.items} onClose={() => setCtx(null)} />}
       {volOpen && (() => {
         const person = snap?.clients.find((c) => c.id === volOpen.clientId);
         if (!person) return null;

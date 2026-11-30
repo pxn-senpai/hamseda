@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin } from 'lucide-react';
+import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
 import type { Channel, ChatMessage } from '../types';
@@ -86,12 +87,17 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
   const [query, setQuery] = useState('');
   // Two clicks on the trash icon delete a message (the first click arms it).
   const [armedMsg, setArmedMsg] = useState<string | null>(null);
+  // Message the user is replying to (shown above the input).
+  const [replyTo, setReplyTo] = useState<(typeof messages)[number] | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
 
   // A new room or person starts with a clean search.
   useEffect(() => {
     setQuery('');
     setSearchOpen(false);
     setArmedMsg(null);
+    setReplyTo(null);
+    setMenu(null);
   }, [channel?.id, privateWith]);
 
   // Keep the newest message in view.
@@ -128,7 +134,9 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
     e?.preventDefault();
     const text = draft.trim();
     if (!text || !canSend) return;
-    onSend(text);
+    // TeamSpeak has no reply threads, so a reply is sent as a mention of the person.
+    onSend(replyTo ? `@${replyTo.from.nickname} ${text}` : text);
+    setReplyTo(null);
     setDraft('');
   };
 
@@ -235,6 +243,21 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
               {newDay && <div className="day-sep"><span>{formatDay(m.ts, lang)}</span></div>}
               <article
                 className={`msg${grouped ? ' grouped' : ''}${m.from.id === selfId ? ' mine' : ''}${mentioned ? ' mention' : ''}`}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  const items: MenuEntry[] = [
+                    { label: t('reply'), icon: <CornerUpLeft size={15} />, onSelect: () => { setReplyTo(m); inputRef.current?.focus(); } },
+                    { label: t('copyText'), icon: <Copy size={15} />, onSelect: () => navigator.clipboard?.writeText(m.text).catch(() => {}) },
+                    { label: t('copyMsgId'), icon: <Hash size={15} />, onSelect: () => navigator.clipboard?.writeText(m.id).catch(() => {}) },
+                    { label: t('react'), icon: <SmilePlus size={15} />, onSelect: () => setReactFor(m.id) },
+                    'sep',
+                    { label: t('pinMsg'), icon: <Pin size={15} />, disabled: true, hint: t('needsServer') },
+                  ];
+                  if (privateWith && onDeleteMessage) {
+                    items.push({ label: t('deleteMsg'), icon: <Trash2 size={15} />, danger: true, onSelect: () => onDeleteMessage(m.id) });
+                  }
+                  setMenu({ x: e.clientX, y: e.clientY, items });
+                }}
               >
                 {grouped ? (
                   <time className="msg-time-side">{formatTime(m.ts, lang)}</time>
@@ -271,6 +294,18 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   )}
                 </div>
                 <div className="msg-actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={t('reply')}
+                    title={t('reply')}
+                    onClick={() => {
+                      setReplyTo(m);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <CornerUpLeft size={16} />
+                  </button>
                   <button
                     type="button"
                     className="icon-btn"
@@ -319,6 +354,21 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
       </div>
 
       <form className="composer" onSubmit={submit}>
+        {replyTo && (
+          <div className="reply-bar" role="status">
+            <span className="reply-bar-line" />
+            <div className="reply-bar-text">
+              <b>
+                {t('replyTo')} {replyTo.from.nickname}
+              </b>
+              <p>{replyTo.text}</p>
+            </div>
+            <button type="button" className="icon-btn" aria-label={t('replyCancel')} title={t('replyCancel')} onClick={() => setReplyTo(null)}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
         {panel === 'emoji' && <EmojiPicker onPick={(e) => insertText(e)} onClose={closePanel} />}
         {panel === 'gif' && (
           <GifPicker

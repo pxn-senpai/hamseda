@@ -488,6 +488,7 @@ export function App() {
               onDisconnect={() => disconnect(active.config.id)}
               onEdit={() => setDialog({ kind: 'connect', editing: active.config })}
               onRemove={() => remove(active.config.id)}
+              onPrivate={(clientId) => openDm(active.config.id, clientId)}
               onClientVolume={(clientId, volume, muted) =>
                 send({ type: 'setClientVolume', connId: active.config.id, clientId, volume, muted })
               }
