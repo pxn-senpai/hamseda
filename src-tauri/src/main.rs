@@ -74,7 +74,7 @@ async fn connect_server(
 				.sessions
 				.lock()
 				.ok()
-				.and_then(|sessions| sessions.get(&event.conn_id).map(|s| s.generation));
+				.and_then(|sessions| sessions.get(&conn_id).map(|s| s.generation));
 			if current == Some(generation) {
 				let _ = forward_app.emit(EVENT_NAME, event);
 			}
