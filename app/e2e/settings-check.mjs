@@ -51,7 +51,7 @@ async function gotoSection(p, faLabel, enLabel) {
   const p = await newPage('granted');
   await openSettings(p);
   await gotoSection(p, 'اعلان', 'Notif');
-  await p.locator('.field label.select-row input[type="checkbox"]').last().click();
+  await p.locator('label.select-row:has-text("اعلان دسکتاپ برای پیام‌های خصوصی") input[type="checkbox"]').click();
   await p.waitForTimeout(300);
   const stored = await p.evaluate(() => localStorage.getItem('hamseda.desktopNotify'));
   check('notifications on when permission granted', stored === 'on', `stored=${stored}`);
@@ -63,10 +63,10 @@ async function gotoSection(p, faLabel, enLabel) {
   const p = await newPage('denied');
   await openSettings(p);
   await gotoSection(p, 'اعلان', 'Notif');
-  await p.locator('.field label.select-row input[type="checkbox"]').last().click();
+  await p.locator('label.select-row:has-text("اعلان دسکتاپ برای پیام‌های خصوصی") input[type="checkbox"]').click();
   await p.waitForTimeout(300);
   const stored = await p.evaluate(() => localStorage.getItem('hamseda.desktopNotify'));
-  const hint = await p.locator('.field .hint').last().innerText();
+  const hint = await p.locator('label.select-row:has-text("اعلان دسکتاپ برای پیام‌های خصوصی") + .hint').innerText();
   check('notifications stay off when permission denied', stored !== 'on', `stored=${stored}`);
   check('denied message is shown', hint.includes('مسدود'), hint.slice(0, 60));
   await p.close();

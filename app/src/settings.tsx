@@ -9,6 +9,7 @@ import type { Bindings } from './lib/keys';
 export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean';
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'invisible';
 export type TransmitSetting = 'voice' | 'ptt';
+export type ChannelNotifySetting = 'mentions' | 'all';
 
 interface Settings {
   lang: Lang;
@@ -39,7 +40,30 @@ interface Settings {
   /** Keyboard shortcuts for mute, deafen and push-to-talk. */
   bindings: Bindings;
   setBindings: (next: Bindings) => void;
-  /** Desktop notifications for new private messages when the window is in the background. */
+  /** Which channel messages show a popup: only the ones that name us, or all of them. */
+  channelNotify: ChannelNotifySetting;
+  setChannelNotify: (v: ChannelNotifySetting) => void;
+  /** Popups when someone joins or leaves the channel we are in. */
+  notifyJoin: boolean;
+  setNotifyJoin: (on: boolean) => void;
+  notifyLeave: boolean;
+  setNotifyLeave: (on: boolean) => void;
+  /** Save chat messages to a log file on this computer. */
+  chatLog: boolean;
+  setChatLog: (on: boolean) => void;
+  /** Save connection events and errors to a debug log file (no message text). */
+  debugLog: boolean;
+  setDebugLog: (on: boolean) => void;
+  /** Largest size of each log file in MB; the oldest lines are removed when it is reached. */
+  logMaxMb: number;
+  setLogMaxMb: (mb: number) => void;
+  /** Start ava with Windows. */
+  autostart: boolean;
+  setAutostart: (on: boolean) => void;
+  /** Closing the window hides ava in the tray instead of quitting. */
+  closeToTray: boolean;
+  setCloseToTray: (on: boolean) => void;
+  /** Desktop notifications. This switch controls every popup. */
   desktopNotify: boolean;
   setDesktopNotify: (on: boolean) => void;
   /** Resets every setting in this list to its default. Servers and private chats are kept. */
@@ -135,6 +159,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       return DEFAULT_BINDINGS;
     }
   });
+  const [channelNotify, setChannelNotifyState] = useState<ChannelNotifySetting>(() =>
+    load('hamseda.channelNotify', ['mentions', 'all'], 'mentions'),
+  );
+  const [notifyJoin, setNotifyJoinState] = useState(() => load('hamseda.notifyJoin', ['on', 'off'], 'off') === 'on');
+  const [notifyLeave, setNotifyLeaveState] = useState(() => load('hamseda.notifyLeave', ['on', 'off'], 'off') === 'on');
+  const [chatLog, setChatLogState] = useState(() => load('hamseda.chatLog', ['on', 'off'], 'off') === 'on');
+  const [debugLog, setDebugLogState] = useState(() => load('hamseda.debugLog', ['on', 'off'], 'off') === 'on');
+  const [logMaxMb, setLogMaxMbState] = useState(() => loadNumber('hamseda.logMaxMb', 1, 500, 20));
+  const [autostart, setAutostartState] = useState(() => load('hamseda.autostart', ['on', 'off'], 'off') === 'on');
+  const [closeToTray, setCloseToTrayState] = useState(() => load('hamseda.closeToTray', ['on', 'off'], 'off') === 'on');
   const [desktopNotify, setDesktopNotifyState] = useState(
     () => load('hamseda.desktopNotify', ['on', 'off'], 'off') === 'on',
   );
@@ -215,6 +249,39 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setBindingsState(next);
     save('hamseda.keys', JSON.stringify(next));
   }, []);
+  const setChannelNotify = useCallback((v: ChannelNotifySetting) => {
+    setChannelNotifyState(v);
+    save('hamseda.channelNotify', v);
+  }, []);
+  const setNotifyJoin = useCallback((on: boolean) => {
+    setNotifyJoinState(on);
+    save('hamseda.notifyJoin', on ? 'on' : 'off');
+  }, []);
+  const setNotifyLeave = useCallback((on: boolean) => {
+    setNotifyLeaveState(on);
+    save('hamseda.notifyLeave', on ? 'on' : 'off');
+  }, []);
+  const setChatLog = useCallback((on: boolean) => {
+    setChatLogState(on);
+    save('hamseda.chatLog', on ? 'on' : 'off');
+  }, []);
+  const setDebugLog = useCallback((on: boolean) => {
+    setDebugLogState(on);
+    save('hamseda.debugLog', on ? 'on' : 'off');
+  }, []);
+  const setLogMaxMb = useCallback((mb: number) => {
+    const v = Math.min(500, Math.max(1, Math.round(mb)));
+    setLogMaxMbState(v);
+    save('hamseda.logMaxMb', String(v));
+  }, []);
+  const setAutostart = useCallback((on: boolean) => {
+    setAutostartState(on);
+    save('hamseda.autostart', on ? 'on' : 'off');
+  }, []);
+  const setCloseToTray = useCallback((on: boolean) => {
+    setCloseToTrayState(on);
+    save('hamseda.closeToTray', on ? 'on' : 'off');
+  }, []);
   const setDesktopNotify = useCallback((on: boolean) => {
     setDesktopNotifyState(on);
     save('hamseda.desktopNotify', on ? 'on' : 'off');
@@ -226,6 +293,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.lang', 'hamseda.theme', 'hamseda.status', 'hamseda.transmit', 'hamseda.sounds',
       'hamseda.botNames', 'hamseda.audioInput', 'hamseda.audioOutput', 'hamseda.desktopNotify',
       'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.keys',
+      'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
+      'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -258,6 +327,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setNoiseSuppression,
       bindings,
       setBindings,
+      channelNotify,
+      setChannelNotify,
+      notifyJoin,
+      setNotifyJoin,
+      notifyLeave,
+      setNotifyLeave,
+      chatLog,
+      setChatLog,
+      debugLog,
+      setDebugLog,
+      logMaxMb,
+      setLogMaxMb,
+      autostart,
+      setAutostart,
+      closeToTray,
+      setCloseToTray,
       sounds,
       setSounds,
       botNames,
@@ -267,7 +352,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

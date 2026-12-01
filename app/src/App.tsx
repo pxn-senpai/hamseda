@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, MessageCircle, PlugZap } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
-import type { ServerConfig } from './types';
+import type { BridgeEvent, ServerConfig } from './types';
+import { setAutostart, setCloseToTray } from './lib/desktop';
 import { ServerRail } from './components/ServerRail';
 import { ScreenShareView } from './components/ScreenShareView';
 import { startShare, stopShare, useScreenShare } from './lib/screenshare-store';
@@ -33,6 +34,8 @@ import { AvatarPicturesProvider } from './components/ClientAvatar';
 import { loadProfile } from './lib/profile';
 import { characterFor } from './lib/characters';
 import { matchesBinding } from './lib/keys';
+import { canPopup, popup as popupMsg } from './lib/notify';
+import { writeLog } from './lib/logs';
 
 // TeamSpeak 6 screen share is kept in the code for later, but it is not offered to users yet.
 // Set to true only after TS6 signalling is authorized and tested.
@@ -42,7 +45,7 @@ import type { ChatMessage } from './types';
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
 
 export function App() {
-  const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings } = useSettings();
+  const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray } = useSettings();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -52,8 +55,30 @@ export function App() {
     toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
-  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(showToast);
-  useVoiceSounds(servers);
+  // Log files: only the lines the user turned on are written. Message text goes to the chat log only.
+  const logRef = useRef({ chatLog, debugLog, logMaxMb });
+  logRef.current = { chatLog, debugLog, logMaxMb };
+  // Start with Windows and close-to-tray: applied on start and whenever the user changes them.
+  useEffect(() => setAutostart(autostart), [autostart]);
+  useEffect(() => setCloseToTray(closeToTray), [closeToTray]);
+  const onBridgeEvent = (ev: BridgeEvent) => {
+    const o = logRef.current;
+    const at = new Date().toISOString();
+    if (ev.type === 'message' && o.chatLog) {
+      const where = ev.pmWith !== undefined ? 'private' : ev.channelId ? `channel ${ev.channelId}` : 'server';
+      writeLog('chat', `${at} ${ev.connId} ${where} ${ev.message.from.nickname}: ${ev.message.text}`, o.logMaxMb);
+    }
+    if (o.debugLog && (ev.type === 'status' || ev.type === 'notice')) {
+      const detail = ev.type === 'status' ? `${ev.state} ${ev.message ?? ''}` : ev.message;
+      writeLog('debug', `${at} ${ev.type} ${ev.connId} ${detail}`, o.logMaxMb);
+    }
+  };
+  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(showToast, onBridgeEvent);
+  useVoiceSounds(servers, {
+    // Popups for people coming into or leaving our channel, when the user asked for them.
+    onJoin: (name) => { if (notifyJoin && canPopup()) popupMsg(name, t('popupJoinBody'), 'hamseda-join'); },
+    onLeave: (name) => { if (notifyLeave && canPopup()) popupMsg(name, t('popupLeaveBody'), 'hamseda-leave'); },
+  });
   // The private conversation on screen (a client id), or null for the channel.
   const [pmWith, setPmWith] = useState<number | null>(null);
   const [pmPage, setPmPage] = useState(false);
@@ -166,10 +191,10 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // New mentions and private messages: a sound, and a desktop notification when the window is not focused.
+  // New mentions, private messages and channel messages: a sound, and desktop popups when the window is not focused.
   // The first pass only marks what is already there, so connecting does not ring for old messages.
   useEffect(() => {
-    const fresh: { title: string; body: string }[] = [];
+    const fresh: { title: string; body: string; kind: 'pm' | 'mention' | 'channel' }[] = [];
     for (const s of Object.values(servers)) {
       const selfId = s.snapshot?.selfId ?? -1;
       const me = s.snapshot?.clients.find((c) => c.isSelf)?.nickname ?? s.config.nickname;
@@ -179,24 +204,27 @@ export function App() {
           if (seenRef.current.has(key)) continue;
           seenRef.current.add(key);
           if (!primedRef.current || m.from.id === selfId) continue;
-          if (pm || mentions(m.text, me)) fresh.push({ title: m.from.nickname, body: m.text });
+          const kind = pm ? 'pm' : mentions(m.text, me) ? 'mention' : 'channel';
+          if (kind !== 'channel' || channelNotify === 'all') {
+            fresh.push({ title: m.from.nickname, body: m.text, kind });
+          }
         }
       };
       for (const list of Object.values(s.messages)) scan(list, false);
       for (const list of Object.values(s.privateMessages ?? {})) scan(list, true);
     }
-    if (primedRef.current && fresh.length > 0) {
-      playMention();
-      if (!document.hasFocus() && 'Notification' in window) {
-        if (Notification.permission === 'granted') {
-          for (const n of fresh.slice(0, 3)) new Notification(n.title, { body: n.body });
-        } else if (Notification.permission === 'default') {
-          void Notification.requestPermission();
-        }
+    if (primedRef.current && fresh.some((n) => n.kind !== 'channel')) playMention();
+    // Private messages have their own popup below; this covers mentions and, when chosen, all channel messages.
+    const popups = fresh.filter((n) => n.kind !== 'pm');
+    if (primedRef.current && desktopNotify && popups.length > 0) {
+      if ('Notification' in window && Notification.permission === 'default') {
+        void Notification.requestPermission();
+      } else if (canPopup()) {
+        for (const n of popups.slice(0, 3)) popupMsg(n.title, n.body, 'hamseda-msg');
       }
     }
     primedRef.current = true;
-  }, [servers]);
+  }, [servers, channelNotify, desktopNotify, t]);
 
   // Desktop connections only: the core handles the microphone and the input mode.
   const liveDesktopId =

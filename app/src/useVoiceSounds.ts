@@ -6,14 +6,26 @@ interface Previous {
   channel: number | null;
   /** Other users and the channel they were in. */
   others: Map<number, number>;
+  /** Nicknames of the other users, so a leave can name the person who left. */
+  names: Map<number, string>;
 }
 
 /**
  * Plays a join or leave sound when we enter or leave a channel, and when someone else
  * enters or leaves the channel we are in. The first snapshot of a connection is silent.
  */
-export function useVoiceSounds(servers: Record<string, ServerState>) {
+export interface PresenceOptions {
+  /** Someone entered the channel we are in. */
+  onJoin?: (name: string) => void;
+  /** Someone left the channel we are in. */
+  onLeave?: (name: string) => void;
+}
+
+export function useVoiceSounds(servers: Record<string, ServerState>, options: PresenceOptions = {}) {
   const previous = useRef(new Map<string, Previous>());
+  // Read through a ref, so a new options object does not restart the effect.
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   useEffect(() => {
     for (const server of Object.values(servers)) {
@@ -26,10 +38,15 @@ export function useVoiceSounds(servers: Record<string, ServerState>) {
       const me = snap.clients.find((c) => c.isSelf);
       const channel = me ? me.channelId : null;
       const others = new Map<number, number>();
-      for (const c of snap.clients) if (!c.isSelf) others.set(c.id, c.channelId);
+      const names = new Map<number, string>();
+      for (const c of snap.clients) {
+        if (c.isSelf) continue;
+        others.set(c.id, c.channelId);
+        names.set(c.id, c.nickname);
+      }
 
       const prev = previous.current.get(id);
-      previous.current.set(id, { channel, others });
+      previous.current.set(id, { channel, others, names });
       if (!prev) continue;
 
       if (channel !== prev.channel) {
@@ -44,10 +61,14 @@ export function useVoiceSounds(servers: Record<string, ServerState>) {
       let joined = false;
       let left = false;
       for (const [userId, ch] of others) {
-        if (ch === channel && prev.others.get(userId) !== channel) joined = true;
+        if (ch !== channel || prev.others.get(userId) === channel) continue;
+        joined = true;
+        optionsRef.current.onJoin?.(names.get(userId) ?? '');
       }
       for (const [userId, ch] of prev.others) {
-        if (ch === channel && others.get(userId) !== channel) left = true;
+        if (ch !== channel || others.get(userId) === channel) continue;
+        left = true;
+        optionsRef.current.onLeave?.(prev.names.get(userId) ?? '');
       }
       if (joined) playJoin();
       else if (left) playLeave();

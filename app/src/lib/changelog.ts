@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.31': {
+    fa: [
+      'اعلان پیام کانال: انتخاب کنید فقط وقتی اسمتان گفته می‌شود اعلان بدهد، یا برای همه‌ی پیام‌ها',
+      'اعلان ورود و خروج کاربران به کانال شما (هر کدام جداگانه قابل روشن و خاموش شدن است)',
+      'بخش جدید «لاگ‌ها» (فقط نسخه‌ی دسکتاپ): ذخیره‌ی پیام‌های چت و لاگ دیباگ روی همین سیستم، با سقف حجم ۵، ۲۰ یا ۵۰ مگابایت. متن پیام‌ها فقط در لاگ چت است',
+      'ویندوز: اجرا همراه ویندوز، و بستن پنجره که برنامه را به سینی کنار ساعت می‌برد (هر دو پیش‌فرض خاموش‌اند)',
+      'تغییر مهم: اعلان‌های دسکتاپ حالا با کلید «اعلان دسکتاپ» کنترل می‌شوند. اگر اعلان اسم‌گفته‌شدن نمی‌آید، این کلید را روشن کنید',
+    ],
+    en: [
+      'Channel message popups: choose whether only messages that name you show a popup, or all messages',
+      'Popups when someone joins or leaves your channel (each can be turned on or off)',
+      'New Logs section (desktop only): save chat messages and a debug log on this computer, with a size limit of 5, 20 or 50 MB. Message text is only in the chat log',
+      'Windows: start with Windows, and closing the window keeps ava in the tray next to the clock (both off by default)',
+      'Important change: desktop popups are now controlled by the "Desktop notifications" switch. If name-mention popups stopped, turn that switch on',
+    ],
+  },
   '0.2.30': {
     fa: [
       'تنظیم حساسیت تشخیص صدا: در حالت «صدا» می‌توانید تعیین کنید صداهای آرام فرستاده نشوند',

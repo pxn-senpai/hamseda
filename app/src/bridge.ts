@@ -237,12 +237,15 @@ try {
 }
 }
 
-export function useBridge(onNotice: (message: string) => void) {
+export function useBridge(onNotice: (message: string) => void, onEvent?: (event: BridgeEvent) => void) {
   const [servers, dispatch] = useReducer(reducer, undefined, loadBookmarks);
   const [bridgeUp, setBridgeUp] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const noticeRef = useRef(onNotice);
   noticeRef.current = onNotice;
+  // Sees every event, for the log files. Reads through a ref so it can change between renders.
+  const eventRef = useRef(onEvent);
+  eventRef.current = onEvent;
 
   useEffect(() => saveBookmarks(servers), [servers]);
   useEffect(() => {
@@ -257,6 +260,7 @@ export function useBridge(onNotice: (message: string) => void) {
       setBridgeUp(true);
       listen<BridgeEvent>(DESKTOP_EVENT, (e) => {
         if (e.payload.type === 'notice') noticeRef.current(e.payload.message);
+        eventRef.current?.(e.payload);
         dispatch({ type: 'event', event: e.payload });
       }).then((off) => {
         if (stopped) off();
@@ -284,6 +288,7 @@ export function useBridge(onNotice: (message: string) => void) {
         try {
           const event = JSON.parse(e.data as string) as BridgeEvent;
           if (event.type === 'notice') noticeRef.current(event.message);
+          eventRef.current?.(event);
           dispatch({ type: 'event', event });
         } catch {
           /* ignore garbage */

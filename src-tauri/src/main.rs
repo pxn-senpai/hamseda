@@ -7,13 +7,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use hamseda_core::protocol::{Action, Event};
 use hamseda_core::session::{spawn_session, SessionHandle};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
 use tokio::sync::mpsc;
+
+mod logs;
 
 /// Name of the event the UI listens to.
 const EVENT_NAME: &str = "hamseda://event";
@@ -23,6 +28,8 @@ struct AppState {
 	/// Running sessions, by the connection id the UI chose (the bookmark id).
 	sessions: Mutex<HashMap<String, ActiveSession>>,
 	next_generation: AtomicU64,
+	/// Closing the window hides it in the tray instead of quitting. Set by the UI.
+	close_to_tray: AtomicBool,
 }
 
 struct ActiveSession {
@@ -106,12 +113,120 @@ fn send_action(state: State<'_, AppState>, conn_id: String, action: Action) -> R
 		.map_err(|_| "the connection has already closed".to_string())
 }
 
+/// Appends one line to the chat or debug log in the app's logs folder.
+#[tauri::command]
+fn append_log(app: AppHandle, file: String, line: String, max_bytes: u64) -> Result<(), String> {
+	let dir = logs_dir(&app)?;
+	logs::append_line(&dir, &file, &line, max_bytes).map_err(|e| e.to_string())
+}
+
+/// Opens the logs folder in the system file manager.
+#[tauri::command]
+fn open_logs_dir(app: AppHandle) -> Result<(), String> {
+	let dir = logs_dir(&app)?;
+	let opener = if cfg!(target_os = "windows") { "explorer" } else { "xdg-open" };
+	std::process::Command::new(opener)
+		.arg(&dir)
+		.spawn()
+		.map(|_| ())
+		.map_err(|e| e.to_string())
+}
+
+/// Turns starting with Windows on or off.
+#[tauri::command]
+fn set_autostart(app: AppHandle, on: bool) -> Result<(), String> {
+	let manager = app.autolaunch();
+	let result = if on { manager.enable() } else { manager.disable() };
+	result.map_err(|e| e.to_string())
+}
+
+/// Chooses whether closing the window keeps ava in the tray.
+#[tauri::command]
+fn set_close_to_tray(state: State<'_, AppState>, on: bool) {
+	state.close_to_tray.store(on, Ordering::Relaxed);
+}
+
+fn logs_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+	Ok(app
+		.path()
+		.app_data_dir()
+		.map_err(|e| format!("no app data folder: {e}"))?
+		.join("logs"))
+}
+
+fn show_main_window(app: &AppHandle) {
+	if let Some(window) = app.get_webview_window("main") {
+		let _ = window.show();
+		let _ = window.unminimize();
+		let _ = window.set_focus();
+	}
+}
+
+/// The icon next to the clock: a left click opens the window, the menu shows or quits.
+fn build_tray(app: &tauri::App) -> tauri::Result<()> {
+	let show = MenuItem::with_id(app, "show", "نمایش ava", true, None::<&str>)?;
+	let quit = MenuItem::with_id(app, "quit", "خروج", true, None::<&str>)?;
+	let menu = Menu::with_items(app, &[&show, &quit])?;
+	let mut builder = TrayIconBuilder::with_id("main-tray")
+		.menu(&menu)
+		.tooltip("ava")
+		.on_menu_event(|app, event| match event.id().as_ref() {
+			"show" => show_main_window(app),
+			"quit" => app.exit(0),
+			_ => {}
+		})
+		.on_tray_icon_event(|tray, event| {
+			if let TrayIconEvent::Click {
+				button: MouseButton::Left,
+				button_state: MouseButtonState::Up,
+				..
+			} = event
+			{
+				show_main_window(tray.app_handle());
+			}
+		});
+	if let Some(icon) = app.default_window_icon() {
+		builder = builder.icon(icon.clone());
+	}
+	builder.build(app)?;
+	Ok(())
+}
+
 fn main() {
 	tauri::Builder::default()
 		.plugin(tauri_plugin_updater::Builder::new().build())
 		.plugin(tauri_plugin_process::init())
+		.plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
 		.manage(AppState::default())
-		.invoke_handler(tauri::generate_handler![connect_server, send_action, list_audio_devices])
+		.setup(|app| {
+			// A missing tray must not stop the app from starting, so a failure is only logged.
+			if let Err(e) = build_tray(app) {
+				eprintln!("tray icon unavailable: {e}");
+			}
+			Ok(())
+		})
+		.on_window_event(|window, event| {
+			if let WindowEvent::CloseRequested { api, .. } = event {
+				let to_tray = window
+					.app_handle()
+					.state::<AppState>()
+					.close_to_tray
+					.load(Ordering::Relaxed);
+				if to_tray {
+					api.prevent_close();
+					let _ = window.hide();
+				}
+			}
+		})
+		.invoke_handler(tauri::generate_handler![
+			connect_server,
+			send_action,
+			list_audio_devices,
+			append_log,
+			open_logs_dir,
+			set_autostart,
+			set_close_to_tray
+		])
 		.run(tauri::generate_context!())
 		.expect("error while running Hamseda");
 }
