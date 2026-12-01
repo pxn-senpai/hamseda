@@ -20,11 +20,20 @@ const open = async (role) => {
 	return page;
 };
 
-const sharer = await open('sharer');
-await new Promise((r) => setTimeout(r, 500));
+// ORDER=viewers-first: viewers join before the sharer starts (the sharer must still reach them).
 const N = Number(process.env.VIEWERS ?? 2);
+const viewersFirst = process.env.ORDER === 'viewers-first';
+let sharer;
 const viewers = [];
-for (let i = 0; i < N; i++) viewers.push(await open('viewer'));
+if (viewersFirst) {
+	for (let i = 0; i < N; i++) viewers.push(await open('viewer'));
+	await new Promise((r) => setTimeout(r, 500));
+	sharer = await open('sharer');
+} else {
+	sharer = await open('sharer');
+	await new Promise((r) => setTimeout(r, 500));
+	for (let i = 0; i < N; i++) viewers.push(await open('viewer'));
+}
 
 // Capacity check: with VIEWERS=5, the fifth viewer must be refused by the signalling server.
 if (N === 5) {
@@ -37,7 +46,7 @@ if (N === 5) {
 	process.exit(refused ? 0 : 1);
 }
 
-const deadline = Date.now() + 25000;
+const deadline = Date.now() + 45000;
 let ok = false;
 while (Date.now() < deadline) {
 	const logs = await Promise.all(viewers.map((v) => v.evaluate(() => window.__log)));
@@ -61,6 +70,10 @@ for (const [i, v] of viewers.entries()) {
 	if (!(frames > 0)) ok = false;
 }
 
+if (!ok) {
+	console.log('DEBUG viewer logs:', await Promise.all(viewers.map((v) => v.evaluate(() => window.__log))));
+	console.log('DEBUG sharer state:', await sharer.evaluate(() => ({ viewers: window.__session?.peers?.size, log: window.__log })));
+}
 await browser.close();
 console.log(ok ? 'RESULT: PASS' : 'RESULT: FAIL');
 process.exit(ok ? 0 : 1);

@@ -38,6 +38,8 @@ export interface ShareOptions {
 abstract class Session {
 	protected ws: WebSocket | null = null;
 	protected peers = new Map<string, RTCPeerConnection>();
+	// ICE candidates can arrive before the remote description; hold them until it is set.
+	private pendingIce = new Map<string, RTCIceCandidateInit[]>();
 	protected closed = false;
 
 	constructor(protected opts: ShareOptions) {}
@@ -72,6 +74,29 @@ abstract class Session {
 	protected dropPeer(remoteId: string) {
 		this.peers.get(remoteId)?.close();
 		this.peers.delete(remoteId);
+		this.pendingIce.delete(remoteId);
+	}
+
+	protected async setRemote(remoteId: string, sdp: RTCSessionDescriptionInit) {
+		const pc = this.peers.get(remoteId);
+		if (!pc) return;
+		await pc.setRemoteDescription(sdp);
+		for (const c of this.pendingIce.get(remoteId) ?? []) {
+			await pc.addIceCandidate(c).catch(() => {});
+		}
+		this.pendingIce.delete(remoteId);
+	}
+
+	protected addRemoteIce(remoteId: string, candidate: RTCIceCandidateInit) {
+		const pc = this.peers.get(remoteId);
+		if (!pc) return;
+		if (pc.remoteDescription) {
+			void pc.addIceCandidate(candidate).catch(() => {});
+			return;
+		}
+		const queue = this.pendingIce.get(remoteId) ?? [];
+		queue.push(candidate);
+		this.pendingIce.set(remoteId, queue);
 	}
 
 	protected handleSignal(msg: SignalMsg) {
@@ -110,6 +135,12 @@ export class ScreenSharer extends Session {
 
 	protected onSignal(msg: SignalMsg) {
 		switch (msg.type) {
+			case 'peers':
+				// Viewers that joined before the sharer started are already in the room.
+				for (const p of msg.peers) {
+					if (p.role === 'viewer') void this.offerTo(p.peerId);
+				}
+				break;
 			case 'peer-joined':
 				if (msg.role === 'viewer') void this.offerTo(msg.peerId);
 				break;
@@ -117,15 +148,12 @@ export class ScreenSharer extends Session {
 				this.dropPeer(msg.peerId);
 				this.reportViewers();
 				break;
-			case 'answer': {
-				const pc = this.peers.get(msg.from);
-				void pc?.setRemoteDescription(msg.sdp);
+			case 'answer':
+				void this.setRemote(msg.from, msg.sdp);
 				break;
-			}
-			case 'ice': {
-				void this.peers.get(msg.from)?.addIceCandidate(msg.candidate);
+			case 'ice':
+				this.addRemoteIce(msg.from, msg.candidate);
 				break;
-			}
 		}
 	}
 
@@ -185,7 +213,7 @@ export class ScreenViewer extends Session {
 				void this.answer(msg.from, msg.sdp);
 				break;
 			case 'ice':
-				void this.peers.get(msg.from)?.addIceCandidate(msg.candidate);
+				this.addRemoteIce(msg.from, msg.candidate);
 				break;
 		}
 	}
@@ -197,7 +225,7 @@ export class ScreenViewer extends Session {
 			this.opts.callbacks?.onStream?.(stream ?? new MediaStream([e.track]));
 			this.opts.callbacks?.onStatus?.('watching');
 		};
-		await pc.setRemoteDescription(sdp);
+		await this.setRemote(sharerId, sdp);
 		const answer = await pc.createAnswer();
 		await pc.setLocalDescription(answer);
 		this.send({ type: 'answer', to: sharerId, sdp: pc.localDescription });
