@@ -3121,3 +3121,99 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---- Screen share (own WebRTC feature) ---- */
+.rail-item.share {
+  color: var(--accent);
+}
+.rail-item.share.on {
+  background: var(--bad);
+  color: #fff;
+}
+.rail-item.share:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.share-bar,
+.share-error {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-modal);
+  font-size: 13px;
+  color: var(--muted);
+}
+.share-bar > span,
+.share-error > span {
+  flex: 1;
+  min-width: 0;
+}
+.share-error {
+  color: var(--bad);
+}
+.share-watch,
+.share-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+  color: #fff;
+  background: var(--accent);
+}
+.share-stop {
+  background: var(--bad);
+}
+.share-x {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px;
+}
+.share-stage {
+  flex: none;
+  margin: 8px 12px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+.share-video {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  background: #000;
+  object-fit: contain;
+}
+.share-waiting {
+  padding: 40px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.share-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg-modal);
+  font-size: 13px;
+  min-width: 0;
+}
+.share-meta > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.share-count {
+  color: var(--muted);
+  white-space: nowrap;
+}

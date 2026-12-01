@@ -4,6 +4,8 @@ import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
 import type { ServerConfig } from './types';
 import { ServerRail } from './components/ServerRail';
+import { ScreenShareView } from './components/ScreenShareView';
+import { startShare, stopShare, useScreenShare } from './lib/screenshare-store';
 import type { DmItem } from './components/ServerRail';
 import { ServerHome } from './components/ServerHome';
 import { ChannelPane } from './components/ChannelPane';
@@ -114,6 +116,10 @@ export function App() {
   // Demo and real desktop connections accept actions; the browser's ServerQuery view is read-only.
   const readOnly = !IS_DESKTOP && active?.config.mode === 'serverquery';
   const canInteract = active?.status === 'connected' && !readOnly;
+  // One share per channel: the room is the server id plus the channel id.
+  const share = useScreenShare();
+  const roomKey = active && channelId && pmWith === null ? `${active.config.id}#${channelId}` : null;
+  const shareOn = share.mode === 'sharing' || share.mode === 'starting';
 
   const toggleMic = useCallback(() => {
     if (!active || !self) return;
@@ -384,6 +390,12 @@ export function App() {
             dms={dms.filter((d) => d.unread > 0)}
             onOpenDm={openDm}
             pmUnread={dms.reduce((sum, d) => sum + d.unread, 0)}
+            sharing={shareOn}
+            canShare={!!roomKey && active.status === 'connected'}
+            onToggleShare={() => {
+              if (shareOn) stopShare();
+              else if (roomKey) void startShare(roomKey);
+            }}
             onOpenPrivate={() => {
               // Open the most recent private chat; with none yet, say so.
               if (dms.length > 0) openDm(dms[0].connId, dms[0].clientId);
@@ -514,6 +526,7 @@ export function App() {
             </div>
 
             <div className="chat-with-share">
+              {!readOnly && <ScreenShareView roomKey={roomKey} />}
               <ChatArea
                 channel={pmWith !== null ? null : channel}
                 selfName={self?.nickname ?? active.config.nickname}
