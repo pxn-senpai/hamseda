@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.29': {
+    fa: [
+      'اشتراک صفحه‌نمایش جدید: دکمه‌ی اشتراک در نوار سرورها، و نوار «تماشای اشتراک» بالای چت کانال',
+      'هر اشتراک حداکثر ۴ بیننده دارد و کیفیتش ۷۲۰p است',
+      'نکته: این قابلیت به یک سرور اشتراک نیاز دارد که هنوز فعال نشده؛ تا آن موقع پیام «تنظیم نشده» نمایش داده می‌شود',
+    ],
+    en: [
+      'New screen sharing: a share button in the server bar, and a "Watch screen share" bar above the channel chat',
+      'Each share allows up to 4 viewers at 720p',
+      'Note: this needs a sharing server that is not active yet; until then the app shows a "not set up" message',
+    ],
+  },
   '0.2.28': {
     fa: [
       'اتصال به سرور TeamSpeak 3 پایدارتر شد: میکروفون و بلندگو جداگانه باز می‌شوند، و اگر یکی‌شان نبود، برنامه باز می‌ماند و خطا را نشان می‌دهد',
