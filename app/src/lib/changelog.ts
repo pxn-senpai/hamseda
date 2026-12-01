@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.30': {
+    fa: [
+      'تنظیم حساسیت تشخیص صدا: در حالت «صدا» می‌توانید تعیین کنید صداهای آرام فرستاده نشوند',
+      'بهره‌ی میکروفون: صدای میکروفون را تا ۴۰۰٪ بلندتر یا تا ۰٪ آرام‌تر کنید',
+      'حذف نویز پس‌زمینه: نویزهای ثابت مثل پنکه و کیبورد کم می‌شوند',
+      'میانبرهای قطع میکروفون، قطع صدا و نگه داشتن برای صحبت قابل تغییر شدند',
+    ],
+    en: [
+      'Voice activation level: in voice mode you can choose which quiet sounds are not sent',
+      'Microphone gain: make your microphone louder or quieter, from 0% to 400%',
+      'Background noise suppression: steady noise such as fans and keyboards is reduced',
+      'Mute, deafen and push-to-talk shortcuts can now be changed',
+    ],
+  },
   '0.2.29': {
     fa: [
       'اشتراک صفحه‌نمایش جدید: دکمه‌ی اشتراک در نوار سرورها، و نوار «تماشای اشتراک» بالای چت کانال',
