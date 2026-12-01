@@ -25,6 +25,11 @@ interface Settings {
   botNames: string[];
   setBotNames: (names: string[]) => void;
   setSounds: (on: boolean) => void;
+  /** Desktop notifications for new private messages when the window is in the background. */
+  desktopNotify: boolean;
+  setDesktopNotify: (on: boolean) => void;
+  /** Resets every setting in this list to its default. Servers and private chats are kept. */
+  resetSettings: () => void;
   setLang: (l: Lang) => void;
   setTheme: (t: ThemeSetting) => void;
   setStatus: (s: UserStatus) => void;
@@ -83,6 +88,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [botNames, setBotNamesState] = useState<string[]>(() => loadList('hamseda.botNames'));
   const [audioInput, setAudioInputState] = useState(() => loadText('hamseda.audioInput'));
   const [audioOutput, setAudioOutputState] = useState(() => loadText('hamseda.audioOutput'));
+  const [desktopNotify, setDesktopNotifyState] = useState(
+    () => load('hamseda.desktopNotify', ['on', 'off'], 'off') === 'on',
+  );
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
@@ -142,6 +150,26 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     save('hamseda.audioOutput', name);
   }, []);
 
+  const setDesktopNotify = useCallback((on: boolean) => {
+    setDesktopNotifyState(on);
+    save('hamseda.desktopNotify', on ? 'on' : 'off');
+  }, []);
+
+  // Only settings keys are removed. Bookmarks, private chats and the profile stay.
+  const resetSettings = useCallback(() => {
+    const keys = [
+      'hamseda.lang', 'hamseda.theme', 'hamseda.status', 'hamseda.transmit', 'hamseda.sounds',
+      'hamseda.botNames', 'hamseda.audioInput', 'hamseda.audioOutput', 'hamseda.desktopNotify',
+    ];
+    try {
+      keys.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* storage blocked: nothing to remove */
+    }
+    // Reloading applies the defaults everywhere at once (language, theme, devices, sounds).
+    window.location.reload();
+  }, []);
+
   const value = useMemo<Settings>(
     () => ({
       lang,
@@ -153,6 +181,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       audioOutput,
       setAudioInput,
       setAudioOutput,
+      desktopNotify,
+      setDesktopNotify,
+      resetSettings,
       sounds,
       setSounds,
       botNames,
@@ -162,7 +193,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

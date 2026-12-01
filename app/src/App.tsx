@@ -41,7 +41,7 @@ import type { ChatMessage } from './types';
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
 
 export function App() {
-  const { t, transmit, audioInput, audioOutput } = useSettings();
+  const { t, transmit, audioInput, audioOutput, desktopNotify } = useSettings();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -319,6 +319,21 @@ export function App() {
   const pmCount = active
     ? Object.values(active.privateMessages ?? {}).filter((l) => l.length > 0).length
     : 0;
+
+  // Desktop notification when a new private message arrives while the window is in the background.
+  const unreadTotal = dms.reduce((sum, d) => sum + d.unread, 0);
+  const lastUnread = useRef(unreadTotal);
+  useEffect(() => {
+    const before = lastUnread.current;
+    lastUnread.current = unreadTotal;
+    if (unreadTotal <= before || !desktopNotify || !document.hidden) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try {
+      new Notification(t('newPrivateNotice'), { body: t('newPrivateBody'), tag: 'hamseda-pm' });
+    } catch {
+      /* some systems refuse notifications; the unread badge still shows */
+    }
+  }, [unreadTotal, desktopNotify, t]);
 
   // Joining a channel: a password-protected or full channel is not joined; a short notice says why.
   const tryJoin = (channelId: number) => {

@@ -12,6 +12,9 @@ import { UpdateSection } from './UpdateSection';
 export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => void; onClearPrivate?: () => void }) {
   // Two clicks needed to delete all private messages.
   const [clearArmed, setClearArmed] = useState(false);
+  // Two clicks needed to reset all settings.
+  const [resetArmed, setResetArmed] = useState(false);
+  const [notifyDenied, setNotifyDenied] = useState(false);
   const {
     t,
     lang,
@@ -28,6 +31,9 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setAudioOutput,
     sounds,
     setSounds,
+    desktopNotify,
+    setDesktopNotify,
+    resetSettings,
   } = useSettings();
   const [section, setSection] = useState<'app' | 'input' | 'output' | 'keys' | 'notify' | 'advanced'>('app');
   const [devices, setDevices] = useState<AudioDevices>({ inputs: [], outputs: [] });
@@ -212,6 +218,33 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 <input type="checkbox" checked={sounds} onChange={(e) => setSounds(e.target.checked)} />
               </label>
               <p className="hint">{t('soundsNote')}</p>
+              <label className="select-row">
+                {t('desktopNotify')}
+                <input
+                  type="checkbox"
+                  checked={desktopNotify}
+                  onChange={async (e) => {
+                    const on = e.target.checked;
+                    if (!on) {
+                      setNotifyDenied(false);
+                      setDesktopNotify(false);
+                      return;
+                    }
+                    // Ask the system for permission the first time; without it nothing can show.
+                    let permission: NotificationPermission = 'denied';
+                    try {
+                      permission = Notification.permission === 'granted'
+                        ? 'granted'
+                        : await Notification.requestPermission();
+                    } catch {
+                      permission = 'denied';
+                    }
+                    setNotifyDenied(permission !== 'granted');
+                    setDesktopNotify(permission === 'granted');
+                  }}
+                />
+              </label>
+              <p className="hint">{notifyDenied ? t('desktopNotifyDenied') : t('desktopNotifyNote')}</p>
             </div>
           )}
 
@@ -238,6 +271,25 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   <p className="hint">{t('clearAllPrivateHint')}</p>
                 </div>
               )}
+              <div className="field">
+                <span>{t('resetSettings')}</span>
+                <button
+                  type="button"
+                  className={`btn${resetArmed ? ' armed-danger' : ''}`}
+                  onClick={() => {
+                    if (resetArmed) {
+                      setResetArmed(false);
+                      resetSettings();
+                    } else {
+                      setResetArmed(true);
+                    }
+                  }}
+                  onBlur={() => setResetArmed(false)}
+                >
+                  {resetArmed ? t('deleteConfirm') : t('resetSettings')}
+                </button>
+                <p className="hint">{t('resetSettingsHint')}</p>
+              </div>
               <UpdateSection />
             </div>
           )}
