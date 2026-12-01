@@ -448,7 +448,7 @@ export function useBridge(onNotice: (message: string) => void) {
  * Maps the UI's messages (the same ones the Node bridge understands) to actions of the
  * Rust core. Returns null for messages the desktop core does not support yet.
  */
-function toCoreAction(msg: Record<string, unknown>): Record<string, unknown> | null {
+export function toCoreAction(msg: Record<string, unknown>): Record<string, unknown> | null {
   switch (msg.type) {
     case 'disconnect':
       return { type: 'disconnect' };
@@ -466,6 +466,10 @@ function toCoreAction(msg: Record<string, unknown>): Record<string, unknown> | n
       return { type: 'setAudioDevices', input: msg.input ?? null, output: msg.output ?? null };
     case 'setTransmit':
       return { type: 'setTransmit', mode: msg.mode };
+    case 'setMicGain':
+      return { type: 'setMicGain', gain: msg.gain };
+    case 'setNoiseSuppression':
+      return { type: 'setNoiseSuppression', on: msg.on };
     case 'setClientVolume':
       return {
         type: 'setClientVolume',

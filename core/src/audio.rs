@@ -10,6 +10,7 @@ use anyhow::{anyhow, Result};
 use audiopus::coder::Encoder as OpusEncoder;
 use audiopus::{Application, Bitrate, Channels, SampleRate};
 use tokio::sync::mpsc;
+use nnnoiseless::DenoiseState;
 use tsclientlib::audio::AudioHandler;
 use tsproto_packets::packets::InAudioBuf;
 use tsproto_packets::packets::{AudioData, CodecType, OutAudio, OutPacket};
@@ -63,6 +64,36 @@ impl Encoder {
 pub fn level_db(frame: &[f32]) -> f32 {
 	let mean = frame.iter().map(|s| s * s).sum::<f32>() / frame.len().max(1) as f32;
 	10.0 * mean.max(1e-12).log10()
+}
+
+/// Largest microphone gain the user can pick (×4, about +12 dB).
+pub const MIC_GAIN_MAX: f32 = 4.0;
+
+/// Multiplies every sample by `gain` and keeps the result in the valid range (-1..1),
+/// so a loud microphone cannot wrap around or distort the encoder.
+pub fn apply_gain(frame: &mut [f32], gain: f32) {
+	for s in frame.iter_mut() {
+		*s = (*s * gain).clamp(-1.0, 1.0);
+	}
+}
+
+/// Runs noise suppression over `frame` in place. The frame is split into the chunks the
+/// denoiser needs; a frame whose length is not a multiple of that size is left unchanged
+/// for the leftover samples. The denoiser works on 16-bit scale numbers, so samples are
+/// scaled up before and down after.
+pub fn denoise_frame(denoiser: &mut DenoiseState<'static>, frame: &mut [f32]) {
+	const SCALE: f32 = 32768.0;
+	let mut input = [0.0f32; nnnoiseless::FRAME_SIZE];
+	let mut output = [0.0f32; nnnoiseless::FRAME_SIZE];
+	for chunk in frame.chunks_exact_mut(nnnoiseless::FRAME_SIZE) {
+		for (dst, src) in input.iter_mut().zip(chunk.iter()) {
+			*dst = src * SCALE;
+		}
+		denoiser.process_frame(&mut output, &input);
+		for (dst, src) in chunk.iter_mut().zip(output.iter()) {
+			*dst = src / SCALE;
+		}
+	}
 }
 
 /// Decides, frame by frame, whether the microphone audio should be sent.
@@ -142,6 +173,10 @@ pub struct Sender {
 	encoder: Encoder,
 	gate: Gate,
 	highpass: HighPass,
+	/// Microphone gain: 1.0 leaves the level unchanged.
+	gain: f32,
+	/// Noise suppression state, present only while the option is on.
+	denoiser: Option<Box<DenoiseState<'static>>>,
 	packet_id: u16,
 	buf: Vec<u8>,
 }
@@ -152,6 +187,8 @@ impl Sender {
 			encoder: Encoder::new()?,
 			gate: Gate::new(mode),
 			highpass: HighPass::new(SAMPLE_RATE as f32, 80.0),
+			gain: 1.0,
+			denoiser: None,
 			packet_id: 0,
 			buf: vec![0; MAX_OPUS_BYTES],
 		})
@@ -165,11 +202,25 @@ impl Sender {
 		self.gate.set_ptt(down);
 	}
 
+	/// Sets the microphone gain. Values outside 0..=MIC_GAIN_MAX are clamped; NaN resets to 1.0.
+	pub fn set_gain(&mut self, gain: f32) {
+		self.gain = if gain.is_finite() { gain.clamp(0.0, MIC_GAIN_MAX) } else { 1.0 };
+	}
+
+	/// Turns noise suppression on or off. Turning it on starts with a fresh denoiser.
+	pub fn set_noise_suppression(&mut self, on: bool) {
+		self.denoiser = if on { Some(DenoiseState::new()) } else { None };
+	}
+
 	/// Returns a voice packet to send, or `None` when the frame is muted or gated out.
 	pub fn process(&mut self, frame: &[f32], input_muted: bool) -> Result<Option<OutPacket>> {
 		// The filter runs on every frame, so its state stays correct while the gate is closed.
 		let mut filtered = frame.to_vec();
 		self.highpass.apply(&mut filtered);
+		apply_gain(&mut filtered, self.gain);
+		if let Some(denoiser) = self.denoiser.as_mut() {
+			denoise_frame(denoiser, &mut filtered);
+		}
 		if input_muted || !self.gate.allow(&filtered) {
 			return Ok(None);
 		}
@@ -716,3 +767,92 @@ mod tests {
 		assert!((freq - 1000.0).abs() < 20.0, "measured {freq} Hz");
 	}
 }
+
+#[cfg(test)]
+mod priority1_tests {
+	use super::*;
+
+	/// Deterministic white-ish noise in -amp..amp (a small linear congruential generator).
+	fn noise(len: usize, amp: f32, seed: u32) -> Vec<f32> {
+		let mut state = seed;
+		(0..len)
+			.map(|_| {
+				state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+				let unit = (state >> 8) as f32 / (1u32 << 24) as f32; // 0..1
+				(unit * 2.0 - 1.0) * amp
+			})
+			.collect()
+	}
+
+	fn energy(x: &[f32]) -> f32 {
+		x.iter().map(|s| s * s).sum::<f32>() / x.len().max(1) as f32
+	}
+
+	#[test]
+	fn gain_scales_and_clamps_to_full_scale() {
+		let mut frame = vec![0.25, -0.25, 0.9];
+		apply_gain(&mut frame, 2.0);
+		assert_eq!(frame, vec![0.5, -0.5, 1.0]); // 1.8 is clamped to 1.0
+		let mut silent = vec![0.5, -0.5];
+		apply_gain(&mut silent, 0.0);
+		assert_eq!(silent, vec![0.0, 0.0]);
+	}
+
+	#[test]
+	fn gain_one_leaves_audio_unchanged() {
+		let original = noise(FRAME_SAMPLES, 0.3, 7);
+		let mut frame = original.clone();
+		apply_gain(&mut frame, 1.0);
+		assert_eq!(frame, original);
+	}
+
+	#[test]
+	fn sender_gain_setter_clamps_and_rejects_nan() {
+		let mut sender = Sender::new(TransmitMode::PushToTalk).expect("encoder");
+		sender.set_gain(10.0);
+		assert_eq!(sender.gain, MIC_GAIN_MAX);
+		sender.set_gain(-3.0);
+		assert_eq!(sender.gain, 0.0);
+		sender.set_gain(f32::NAN);
+		assert_eq!(sender.gain, 1.0);
+	}
+
+	#[test]
+	fn noise_suppression_reduces_steady_noise() {
+		let mut denoiser = DenoiseState::new();
+		let len = nnnoiseless::FRAME_SIZE * 200; // about 2 seconds at 48 kHz
+		let input = noise(len, 0.05, 42);
+		let mut output = input.clone();
+		denoise_frame(&mut denoiser, &mut output);
+		// Compare the last second, after the denoiser has settled.
+		let tail = len - 48_000;
+		let before = energy(&input[tail..]);
+		let after = energy(&output[tail..]);
+		assert!(
+			after < before * 0.5,
+			"noise energy should drop by more than half: before {before}, after {after}"
+		);
+	}
+
+	#[test]
+	fn denoise_keeps_length_and_handles_partial_chunks() {
+		let mut denoiser = DenoiseState::new();
+		let mut frame = noise(FRAME_SAMPLES, 0.05, 3);
+		denoise_frame(&mut denoiser, &mut frame);
+		assert_eq!(frame.len(), FRAME_SAMPLES);
+		// A frame shorter than one chunk is left as it is (nothing to process).
+		let mut short = vec![0.1f32; 100];
+		denoise_frame(&mut denoiser, &mut short);
+		assert!(short.iter().all(|s| (*s - 0.1).abs() < 1e-6));
+	}
+
+	#[test]
+	fn voice_threshold_decides_what_is_sent() {
+		let quiet = vec![0.01f32; FRAME_SAMPLES]; // about -40 dBFS
+		let mut strict = Gate::new(TransmitMode::VoiceActivation { threshold_db: -20.0 });
+		assert!(!strict.allow(&quiet));
+		let mut lenient = Gate::new(TransmitMode::VoiceActivation { threshold_db: -50.0 });
+		assert!(lenient.allow(&quiet));
+	}
+}
+

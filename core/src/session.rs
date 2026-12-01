@@ -487,6 +487,8 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			TransmitConfig::Ptt => TransmitMode::PushToTalk,
 			TransmitConfig::Voice { threshold_db } => TransmitMode::VoiceActivation { threshold_db },
 		}),
+		Action::SetMicGain { gain } => audio.sender.set_gain(gain),
+		Action::SetNoiseSuppression { on } => audio.sender.set_noise_suppression(on),
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.
 		Action::SetAvatar { .. } => {}

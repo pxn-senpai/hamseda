@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { dictionaries } from './i18n';
 import { setSoundsEnabled } from './sounds';
 import type { Key, Lang } from './i18n';
+import { DEFAULT_BINDINGS, parseBindings } from './lib/keys';
+import type { Bindings } from './lib/keys';
 
 export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean';
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'invisible';
@@ -25,6 +27,18 @@ interface Settings {
   botNames: string[];
   setBotNames: (names: string[]) => void;
   setSounds: (on: boolean) => void;
+  /** Voice activation level in dBFS: sound quieter than this is not sent. */
+  voiceThreshold: number;
+  setVoiceThreshold: (db: number) => void;
+  /** Microphone gain in percent: 100 is unchanged, up to 400. */
+  micGain: number;
+  setMicGain: (percent: number) => void;
+  /** Background noise suppression on or off. */
+  noiseSuppression: boolean;
+  setNoiseSuppression: (on: boolean) => void;
+  /** Keyboard shortcuts for mute, deafen and push-to-talk. */
+  bindings: Bindings;
+  setBindings: (next: Bindings) => void;
   /** Desktop notifications for new private messages when the window is in the background. */
   desktopNotify: boolean;
   setDesktopNotify: (on: boolean) => void;
@@ -65,6 +79,23 @@ function loadList(key: string): string[] {
   }
 }
 
+const VOICE_THRESHOLD_DEFAULT = -45;
+const VOICE_THRESHOLD_MIN = -70;
+const VOICE_THRESHOLD_MAX = -10;
+const MIC_GAIN_DEFAULT = 100;
+const MIC_GAIN_MAX_PERCENT = 400;
+
+function loadNumber(key: string, min: number, max: number, fallback: number): number {
+  try {
+    const raw = localStorage.getItem(key);
+    const v = Number(raw);
+    if (raw !== null && Number.isFinite(v) && v >= min && v <= max) return v;
+  } catch {
+    /* storage blocked */
+  }
+  return fallback;
+}
+
 function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -88,6 +119,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [botNames, setBotNamesState] = useState<string[]>(() => loadList('hamseda.botNames'));
   const [audioInput, setAudioInputState] = useState(() => loadText('hamseda.audioInput'));
   const [audioOutput, setAudioOutputState] = useState(() => loadText('hamseda.audioOutput'));
+  const [voiceThreshold, setVoiceThresholdState] = useState(() =>
+    loadNumber('hamseda.voiceThreshold', VOICE_THRESHOLD_MIN, VOICE_THRESHOLD_MAX, VOICE_THRESHOLD_DEFAULT),
+  );
+  const [micGain, setMicGainState] = useState(() =>
+    loadNumber('hamseda.micGain', 0, MIC_GAIN_MAX_PERCENT, MIC_GAIN_DEFAULT),
+  );
+  const [noiseSuppression, setNoiseSuppressionState] = useState(
+    () => load('hamseda.noiseSuppression', ['on', 'off'], 'off') === 'on',
+  );
+  const [bindings, setBindingsState] = useState<Bindings>(() => {
+    try {
+      return parseBindings(localStorage.getItem('hamseda.keys'));
+    } catch {
+      return DEFAULT_BINDINGS;
+    }
+  });
   const [desktopNotify, setDesktopNotifyState] = useState(
     () => load('hamseda.desktopNotify', ['on', 'off'], 'off') === 'on',
   );
@@ -150,6 +197,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     save('hamseda.audioOutput', name);
   }, []);
 
+  const setVoiceThreshold = useCallback((db: number) => {
+    const v = Math.min(VOICE_THRESHOLD_MAX, Math.max(VOICE_THRESHOLD_MIN, Math.round(db)));
+    setVoiceThresholdState(v);
+    save('hamseda.voiceThreshold', String(v));
+  }, []);
+  const setMicGain = useCallback((percent: number) => {
+    const v = Math.min(MIC_GAIN_MAX_PERCENT, Math.max(0, Math.round(percent)));
+    setMicGainState(v);
+    save('hamseda.micGain', String(v));
+  }, []);
+  const setNoiseSuppression = useCallback((on: boolean) => {
+    setNoiseSuppressionState(on);
+    save('hamseda.noiseSuppression', on ? 'on' : 'off');
+  }, []);
+  const setBindings = useCallback((next: Bindings) => {
+    setBindingsState(next);
+    save('hamseda.keys', JSON.stringify(next));
+  }, []);
   const setDesktopNotify = useCallback((on: boolean) => {
     setDesktopNotifyState(on);
     save('hamseda.desktopNotify', on ? 'on' : 'off');
@@ -160,6 +225,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const keys = [
       'hamseda.lang', 'hamseda.theme', 'hamseda.status', 'hamseda.transmit', 'hamseda.sounds',
       'hamseda.botNames', 'hamseda.audioInput', 'hamseda.audioOutput', 'hamseda.desktopNotify',
+      'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.keys',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -184,6 +250,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       desktopNotify,
       setDesktopNotify,
       resetSettings,
+      voiceThreshold,
+      setVoiceThreshold,
+      micGain,
+      setMicGain,
+      noiseSuppression,
+      setNoiseSuppression,
+      bindings,
+      setBindings,
       sounds,
       setSounds,
       botNames,
@@ -193,7 +267,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

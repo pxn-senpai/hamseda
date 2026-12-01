@@ -32,6 +32,7 @@ import { mentions } from './components/ChatArea';
 import { AvatarPicturesProvider } from './components/ClientAvatar';
 import { loadProfile } from './lib/profile';
 import { characterFor } from './lib/characters';
+import { matchesBinding } from './lib/keys';
 
 // TeamSpeak 6 screen share is kept in the code for later, but it is not offered to users yet.
 // Set to true only after TS6 signalling is authorized and tested.
@@ -41,7 +42,7 @@ import type { ChatMessage } from './types';
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
 
 export function App() {
-  const { t, transmit, audioInput, audioOutput, desktopNotify } = useSettings();
+  const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings } = useSettings();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -138,21 +139,20 @@ export function App() {
     });
   }, [active, self, send]);
 
-  // Keyboard shortcuts: Ctrl+Shift+M mute, Ctrl+Shift+D deafen.
+  // Keyboard shortcuts for mute and deafen. The keys come from the settings (default Ctrl+Shift+M and Ctrl+Shift+D).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey) return;
-      if (e.code === 'KeyM') {
+      if (matchesBinding(e, bindings.mute)) {
         e.preventDefault();
         toggleMic();
-      } else if (e.code === 'KeyD') {
+      } else if (matchesBinding(e, bindings.deafen)) {
         e.preventDefault();
         toggleDeaf();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggleMic, toggleDeaf]);
+  }, [toggleMic, toggleDeaf, bindings.mute, bindings.deafen]);
 
   // Ctrl+K: jump to a room or a person.
   useEffect(() => {
@@ -210,9 +210,19 @@ export function App() {
     send({
       type: 'setTransmit',
       connId: liveDesktopId,
-      mode: transmit === 'ptt' ? { kind: 'ptt' } : { kind: 'voice', thresholdDb: -45 },
+      mode: transmit === 'ptt' ? { kind: 'ptt' } : { kind: 'voice', thresholdDb: voiceThreshold },
     });
-  }, [liveDesktopId, transmit, send]);
+  }, [liveDesktopId, transmit, voiceThreshold, send]);
+
+  // Microphone gain (percent to multiplier) and noise suppression, sent on connect and on change.
+  useEffect(() => {
+    if (!liveDesktopId) return;
+    send({ type: 'setMicGain', connId: liveDesktopId, gain: micGain / 100 });
+  }, [liveDesktopId, micGain, send]);
+  useEffect(() => {
+    if (!liveDesktopId) return;
+    send({ type: 'setNoiseSuppression', connId: liveDesktopId, on: noiseSuppression });
+  }, [liveDesktopId, noiseSuppression, send]);
 
   // Microphone and speaker choice, sent on connect and whenever it changes.
   useEffect(() => {
@@ -230,13 +240,13 @@ export function App() {
     if (!liveDesktopId || transmit !== 'ptt') return;
     const setDown = (down: boolean) => send({ type: 'ptt', connId: liveDesktopId, down });
     const onDown = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyV' || e.repeat) return;
+      if (e.repeat || !matchesBinding(e, bindings.ptt)) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       setDown(true);
     };
     const onUp = (e: KeyboardEvent) => {
-      if (e.code === 'KeyV') setDown(false);
+      if (e.code === bindings.ptt.code) setDown(false);
     };
     const onBlur = () => setDown(false);
     window.addEventListener('keydown', onDown);
@@ -248,7 +258,7 @@ export function App() {
       window.removeEventListener('blur', onBlur);
       setDown(false);
     };
-  }, [liveDesktopId, transmit, send]);
+  }, [liveDesktopId, transmit, send, bindings.ptt]);
 
   const submitConfig = (config: ServerConfig) => {
     upsert(config);

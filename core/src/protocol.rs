@@ -200,6 +200,14 @@ pub enum Action {
 	SetTransmit {
 		mode: TransmitConfig,
 	},
+	/// Microphone gain as a multiplier: 1.0 is unchanged; the core clamps it to 0..=4.
+	SetMicGain {
+		gain: f32,
+	},
+	/// Noise suppression on or off.
+	SetNoiseSuppression {
+		on: bool,
+	},
 	/// Upload our own avatar to the server. `data` is base64 of a small image file.
 	SetAvatar {
 		data: String,
@@ -313,6 +321,10 @@ mod tests {
 			serde_json::from_str(r#"{"type":"setTransmit","mode":{"kind":"voice","thresholdDb":-40.0}}"#)
 				.unwrap();
 		assert!(matches!(mode, Action::SetTransmit { mode: TransmitConfig::Voice { .. } }));
+		let gain: Action = serde_json::from_str(r#"{"type":"setMicGain","gain":1.5}"#).unwrap();
+		assert!(matches!(gain, Action::SetMicGain { gain } if (gain - 1.5).abs() < 1e-6));
+		let ns: Action = serde_json::from_str(r#"{"type":"setNoiseSuppression","on":true}"#).unwrap();
+		assert!(matches!(ns, Action::SetNoiseSuppression { on: true }));
 
 		let devs: Action =
 			serde_json::from_str(r#"{"type":"setAudioDevices","input":"Mic","output":null}"#).unwrap();

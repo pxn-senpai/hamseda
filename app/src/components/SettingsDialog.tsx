@@ -8,6 +8,85 @@ import type { ThemeSetting, TransmitSetting, UserStatus } from '../settings';
 import type { Lang } from '../i18n';
 import { Modal } from './Modal';
 import { UpdateSection } from './UpdateSection';
+import { ACTION_KEYS, DEFAULT_BINDINGS, bindingFromEvent, bindingLabel, validateBinding } from '../lib/keys';
+import type { ActionKey, BindingError } from '../lib/keys';
+
+// Lets the user change the mute, deafen and push-to-talk keys.
+function ShortcutsEditor() {
+  const { t, bindings, setBindings } = useSettings();
+  const [recording, setRecording] = useState<ActionKey | null>(null);
+  const [error, setError] = useState<BindingError | null>(null);
+
+  useEffect(() => {
+    if (!recording) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      // Stop here so the key does not also trigger the app or close the dialog.
+      e.stopPropagation();
+      if (e.code === 'Escape') {
+        setRecording(null);
+        setError(null);
+        return;
+      }
+      const next = bindingFromEvent(e);
+      // Only a modifier was pressed so far: wait for the real key.
+      if (!next) return;
+      const err = validateBinding(recording, next, { ...bindings, [recording]: next });
+      if (err) {
+        setError(err);
+        return;
+      }
+      setBindings({ ...bindings, [recording]: next });
+      setRecording(null);
+      setError(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [recording, bindings, setBindings]);
+
+  const labels: Record<ActionKey, string> = {
+    mute: t('shortcutMute'),
+    deafen: t('shortcutDeafen'),
+    ptt: t('shortcutPtt'),
+  };
+
+  return (
+    <div className="field">
+      <span>{t('shortcuts')}</span>
+      <ul className="shortcuts">
+        {ACTION_KEYS.map((a) => (
+          <li key={a}>
+            <em>{labels[a]}</em>
+            <kbd dir="ltr">{bindingLabel(bindings[a])}</kbd>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setError(null);
+                setRecording(recording === a ? null : a);
+              }}
+            >
+              {recording === a ? t('shortcutPress') : t('shortcutChange')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <p className="hint" role="alert">{t(`shortcutErr_${error}` as const)}</p>}
+      <p className="hint">{t('setShortcutsHint')}</p>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => {
+          setRecording(null);
+          setError(null);
+          setBindings(DEFAULT_BINDINGS);
+        }}
+      >
+        {t('shortcutReset')}
+      </button>
+    </div>
+  );
+}
 
 export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => void; onClearPrivate?: () => void }) {
   // Two clicks needed to delete all private messages.
@@ -34,6 +113,12 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     desktopNotify,
     setDesktopNotify,
     resetSettings,
+    voiceThreshold,
+    setVoiceThreshold,
+    micGain,
+    setMicGain,
+    noiseSuppression,
+    setNoiseSuppression,
   } = useSettings();
   const [section, setSection] = useState<'app' | 'input' | 'output' | 'keys' | 'notify' | 'advanced'>('app');
   const [devices, setDevices] = useState<AudioDevices>({ inputs: [], outputs: [] });
@@ -171,6 +256,47 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   </button>
                 ))}
               </div>
+              {transmit === 'voice' && (
+                <div className="select-row">
+                  <span>
+                    {t('voiceThreshold')}: <b dir="ltr">{voiceThreshold} dB</b>
+                  </span>
+                  <input
+                    type="range"
+                    min={-70}
+                    max={-10}
+                    step={1}
+                    value={voiceThreshold}
+                    aria-label={t('voiceThreshold')}
+                    onChange={(e) => setVoiceThreshold(Number(e.target.value))}
+                  />
+                </div>
+              )}
+              <p className="hint">{t('voiceThresholdNote')}</p>
+              <div className="select-row">
+                <span>
+                  {t('micGain')}: <b dir="ltr">{micGain}%</b>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={400}
+                  step={5}
+                  value={micGain}
+                  aria-label={t('micGain')}
+                  onChange={(e) => setMicGain(Number(e.target.value))}
+                />
+              </div>
+              <p className="hint">{t('micGainNote')}</p>
+              <label className="select-row">
+                {t('noiseSuppression')}
+                <input
+                  type="checkbox"
+                  checked={noiseSuppression}
+                  onChange={(e) => setNoiseSuppression(e.target.checked)}
+                />
+              </label>
+              <p className="hint">{t('noiseSuppressionNote')}</p>
               <p className="hint">{t('audioNote')}</p>
             </div>
           )}
@@ -190,26 +316,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
             </div>
           )}
 
-          {section === 'keys' && (
-            <div className="field">
-              <span>{t('shortcuts')}</span>
-              <ul className="shortcuts">
-                <li>
-                  <kbd dir="ltr">Ctrl</kbd> <kbd dir="ltr">Shift</kbd> <kbd dir="ltr">M</kbd>
-                  <em>{t('shortcutMute')}</em>
-                </li>
-                <li>
-                  <kbd dir="ltr">Ctrl</kbd> <kbd dir="ltr">Shift</kbd> <kbd dir="ltr">D</kbd>
-                  <em>{t('shortcutDeafen')}</em>
-                </li>
-                <li>
-                  <kbd dir="ltr">V</kbd>
-                  <em>{t('shortcutPtt')}</em>
-                </li>
-              </ul>
-              <p className="hint">{t('setShortcutsHint')}</p>
-            </div>
-          )}
+          {section === 'keys' && <ShortcutsEditor />}
 
           {section === 'notify' && (
             <div className="field">
