@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.28': {
+    fa: [
+      'اتصال به سرور TeamSpeak 3 پایدارتر شد: میکروفون و بلندگو جداگانه باز می‌شوند، و اگر یکی‌شان نبود، برنامه باز می‌ماند و خطا را نشان می‌دهد',
+      'خطاهای سرور و خطاهای دستگاه صوتی حالا به‌صورت اعلان نمایش داده می‌شوند',
+      'بعد از قطع و وصل مجدد به یک سرور، پیام‌های اتصال قبلی دیگر به اتصال جدید نمی‌آیند',
+      'اشتراک صفحه‌نمایش TeamSpeak 6 موقتاً از برنامه خارج شده است؛ کدش برای بعد نگه داشته شده',
+    ],
+    en: [
+      'More reliable TeamSpeak 3 connection: microphone and speaker open separately, and if one is missing the app keeps running and shows the error',
+      'Server errors and audio device errors now appear as notices',
+      'After reconnecting to a server, events from the old connection no longer reach the new one',
+      'TeamSpeak 6 screen sharing is temporarily removed from the app; its code is kept for later',
+    ],
+  },
   '0.2.26': {
     fa: [
       'منوی راست‌کلیک روی پیام‌ها: پاسخ دادن، کپی متن و شناسه، افزودن واکنش و حذف از این دستگاه',

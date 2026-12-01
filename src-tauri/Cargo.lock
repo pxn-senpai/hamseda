@@ -1774,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "hamseda-app"
-version = "0.2.15"
+version = "0.2.26"
 dependencies = [
  "hamseda-core",
  "serde_json",
@@ -5814,8 +5814,6 @@ dependencies = [
 [[package]]
 name = "tsclientlib"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d9ec1d1d17cd237c3469ec4f6e0e65684b523e55c28e4e56a1fd9c6dd73ec57"
 dependencies = [
  "audiopus",
  "base64 0.13.1",

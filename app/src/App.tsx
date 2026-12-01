@@ -30,6 +30,10 @@ import { mentions } from './components/ChatArea';
 import { AvatarPicturesProvider } from './components/ClientAvatar';
 import { loadProfile } from './lib/profile';
 import { characterFor } from './lib/characters';
+
+// TeamSpeak 6 screen share is kept in the code for later, but it is not offered to users yet.
+// Set to true only after TS6 signalling is authorized and tested.
+const TS6_SCREEN_SHARE = false;
 import type { ChatMessage } from './types';
 
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
@@ -537,7 +541,7 @@ export function App() {
                 }}
               />
 
-              {IS_DESKTOP && active.config.mode === 'teamspeak' && (
+              {TS6_SCREEN_SHARE && IS_DESKTOP && active.config.mode === 'teamspeak' && (
                 <ScreenSharePanel
                   server={active}
                   selfId={snap?.selfId ?? 0}

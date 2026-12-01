@@ -55,6 +55,7 @@ async fn main() -> anyhow::Result<()> {
 				}
 			}
 			Event::Notice { message, .. } => eprintln!("[notice] {message}"),
+			Event::StreamCommand { command, .. } => eprintln!("[stream] {command}"),
 			Event::Message { channel_id, message, .. } => {
 				eprintln!("[chat ch{channel_id}] {}: {}", message.from.nickname, message.text);
 			}
