@@ -252,6 +252,8 @@ impl Playback {
 pub struct Engine {
 	/// Mono microphone frames of `FRAME_SAMPLES` samples each.
 	pub frames: mpsc::UnboundedReceiver<Vec<f32>>,
+	/// Device stream errors that should be shown to the user.
+	pub errors: mpsc::UnboundedReceiver<String>,
 	_stop: std_mpsc::Sender<()>,
 }
 
@@ -289,18 +291,24 @@ pub fn start(
 	playback: Arc<Mutex<Playback>>,
 	input: Option<&str>,
 	output: Option<&str>,
-) -> Result<Engine> {
+) -> Result<(Engine, Vec<String>)> {
 	let (frame_tx, frame_rx) = mpsc::unbounded_channel();
+	let (error_tx, error_rx) = mpsc::unbounded_channel();
 	let (stop_tx, stop_rx) = std_mpsc::channel::<()>();
-	let (ready_tx, ready_rx) = std_mpsc::channel::<Result<(), String>>();
+	let (ready_tx, ready_rx) = std_mpsc::channel::<Result<Vec<String>, String>>();
 
 	let input = input.map(str::to_owned);
 	let output = output.map(str::to_owned);
 	std::thread::spawn(move || {
-		match open_devices(frame_tx, playback, input.as_deref(), output.as_deref()) {
-			Ok(_streams) => {
-				let _ = ready_tx.send(Ok(()));
+		let keep_frames_alive = frame_tx.clone();
+		let keep_errors_alive = error_tx.clone();
+		match open_devices(frame_tx, error_tx.clone(), playback, input.as_deref(), output.as_deref()) {
+			Ok((input_stream, output_stream, warnings)) => {
+				let _ = ready_tx.send(Ok(warnings));
 				// Keep the streams alive until the engine is dropped.
+				let _streams = (input_stream, output_stream);
+				let _keep_frames_alive = keep_frames_alive;
+				let _keep_errors_alive = keep_errors_alive;
 				let _ = stop_rx.recv();
 			}
 			Err(e) => {
@@ -310,10 +318,14 @@ pub fn start(
 	});
 
 	match ready_rx.recv() {
-		Ok(Ok(())) => Ok(Engine {
-			frames: frame_rx,
-			_stop: stop_tx,
-		}),
+		Ok(Ok(warnings)) => Ok((
+			Engine {
+				frames: frame_rx,
+				errors: error_rx,
+				_stop: stop_tx,
+			},
+			warnings,
+		)),
 		Ok(Err(msg)) => Err(anyhow!(msg)),
 		Err(_) => Err(anyhow!("the audio thread stopped unexpectedly")),
 	}
@@ -326,6 +338,155 @@ fn find_device(devices: Vec<cpal::Device>, name: &str) -> Option<cpal::Device> {
 	devices
 		.into_iter()
 		.find(|d| d.description().map(|x| x.name() == name).unwrap_or(false))
+}
+
+fn build_input_stream<T>(
+	device: &cpal::Device,
+	config: cpal::StreamConfig,
+	frame_tx: mpsc::UnboundedSender<Vec<f32>>,
+	error_tx: mpsc::UnboundedSender<String>,
+	channels: usize,
+	rate: u32,
+) -> Result<cpal::Stream>
+where
+	T: cpal::SizedSample + Copy + Send + 'static,
+	f32: cpal::FromSample<T>,
+{
+	use cpal::traits::DeviceTrait;
+
+	let mut to_48k = Resampler::new(rate, SAMPLE_RATE);
+	let mut pending: Vec<f32> = Vec::with_capacity(FRAME_SAMPLES * 2);
+	let mut mono: Vec<f32> = Vec::new();
+	let mut converted: Vec<f32> = Vec::new();
+	device
+		.build_input_stream(
+			config,
+			move |data: &[T], _: &cpal::InputCallbackInfo| {
+				mono.clear();
+				for chunk in data.chunks(channels.max(1)) {
+					let sum = chunk
+						.iter()
+						.map(|sample| <f32 as cpal::FromSample<T>>::from_sample_(*sample))
+						.sum::<f32>();
+					mono.push(sum / chunk.len() as f32);
+				}
+				converted.clear();
+				to_48k.process(&mono, &mut converted);
+				pending.extend_from_slice(&converted);
+				while pending.len() >= FRAME_SAMPLES {
+					let frame: Vec<f32> = pending.drain(..FRAME_SAMPLES).collect();
+					let _ = frame_tx.send(frame);
+				}
+			},
+			move |err| {
+				let _ = error_tx.send(format!("Microphone stream error: {err}"));
+			},
+			None,
+		)
+		.map_err(Into::into)
+}
+
+fn build_output_stream<T>(
+	device: &cpal::Device,
+	config: cpal::StreamConfig,
+	playback: Arc<Mutex<Playback>>,
+	error_tx: mpsc::UnboundedSender<String>,
+	channels: usize,
+	rate: u32,
+) -> Result<cpal::Stream>
+where
+	T: cpal::SizedSample + Copy + Send + 'static + cpal::FromSample<f32>,
+{
+	use cpal::traits::DeviceTrait;
+
+	let mut to_device = Resampler::new(SAMPLE_RATE, rate);
+	let mut stereo: Vec<f32> = Vec::new();
+	let mut mono48: Vec<f32> = Vec::new();
+	let mut device_mono: Vec<f32> = Vec::new();
+	let mut device_queue: std::collections::VecDeque<f32> = std::collections::VecDeque::new();
+	device
+		.build_output_stream(
+			config,
+			move |out: &mut [T], _: &cpal::OutputCallbackInfo| {
+				let frames = out.len() / channels.max(1);
+				while device_queue.len() < frames {
+					stereo.resize(480 * 2, 0.0);
+					match playback.lock() {
+						Ok(mut p) => p.fill(&mut stereo),
+						Err(_) => stereo.iter_mut().for_each(|s| *s = 0.0),
+					}
+					mono48.clear();
+					mono48.extend(stereo.chunks_exact(2).map(|lr| (lr[0] + lr[1]) * 0.5));
+					device_mono.clear();
+					to_device.process(&mono48, &mut device_mono);
+					device_queue.extend(device_mono.iter().copied());
+				}
+				for frame in out.chunks_mut(channels.max(1)) {
+					let sample = device_queue.pop_front().unwrap_or(0.0);
+					let converted = <T as cpal::FromSample<f32>>::from_sample_(sample);
+					frame.iter_mut().for_each(|s| *s = converted);
+				}
+			},
+			move |err| {
+				let _ = error_tx.send(format!("Speaker stream error: {err}"));
+			},
+			None,
+		)
+		.map_err(Into::into)
+}
+
+fn build_input_for_format(
+	device: &cpal::Device,
+	config: cpal::StreamConfig,
+	format: cpal::SampleFormat,
+	tx: mpsc::UnboundedSender<Vec<f32>>,
+	error_tx: mpsc::UnboundedSender<String>,
+	channels: usize,
+	rate: u32,
+) -> Result<cpal::Stream> {
+	macro_rules! run { ($sample:ty) => { build_input_stream::<$sample>(device, config.clone(), tx, error_tx, channels, rate) }; }
+	match format {
+		cpal::SampleFormat::F32 => run!(f32),
+		cpal::SampleFormat::F64 => run!(f64),
+		cpal::SampleFormat::I8 => run!(i8),
+		cpal::SampleFormat::I16 => run!(i16),
+		cpal::SampleFormat::I24 => run!(cpal::I24),
+		cpal::SampleFormat::I32 => run!(i32),
+		cpal::SampleFormat::I64 => run!(i64),
+		cpal::SampleFormat::U8 => run!(u8),
+		cpal::SampleFormat::U16 => run!(u16),
+		cpal::SampleFormat::U24 => run!(cpal::U24),
+		cpal::SampleFormat::U32 => run!(u32),
+		cpal::SampleFormat::U64 => run!(u64),
+		other => Err(anyhow!("unsupported microphone sample format: {other}")),
+	}
+}
+
+fn build_output_for_format(
+	device: &cpal::Device,
+	config: cpal::StreamConfig,
+	format: cpal::SampleFormat,
+	playback: Arc<Mutex<Playback>>,
+	error_tx: mpsc::UnboundedSender<String>,
+	channels: usize,
+	rate: u32,
+) -> Result<cpal::Stream> {
+	macro_rules! run { ($sample:ty) => { build_output_stream::<$sample>(device, config.clone(), playback, error_tx, channels, rate) }; }
+	match format {
+		cpal::SampleFormat::F32 => run!(f32),
+		cpal::SampleFormat::F64 => run!(f64),
+		cpal::SampleFormat::I8 => run!(i8),
+		cpal::SampleFormat::I16 => run!(i16),
+		cpal::SampleFormat::I24 => run!(cpal::I24),
+		cpal::SampleFormat::I32 => run!(i32),
+		cpal::SampleFormat::I64 => run!(i64),
+		cpal::SampleFormat::U8 => run!(u8),
+		cpal::SampleFormat::U16 => run!(u16),
+		cpal::SampleFormat::U24 => run!(cpal::U24),
+		cpal::SampleFormat::U32 => run!(u32),
+		cpal::SampleFormat::U64 => run!(u64),
+		other => Err(anyhow!("unsupported speaker sample format: {other}")),
+	}
 }
 
 /// Converts audio between sample rates with cubic (Catmull-Rom) interpolation. It keeps
@@ -379,99 +540,89 @@ impl Resampler {
 /// Devices may run at any rate; audio is converted to 48 kHz for Opus and back.
 fn open_devices(
 	frame_tx: mpsc::UnboundedSender<Vec<f32>>,
+	error_tx: mpsc::UnboundedSender<String>,
 	playback: Arc<Mutex<Playback>>,
 	input: Option<&str>,
 	output: Option<&str>,
-) -> Result<(cpal::Stream, cpal::Stream)> {
+) -> Result<(Option<cpal::Stream>, Option<cpal::Stream>, Vec<String>)> {
 	use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 
 	let host = cpal::default_host();
 
-	// Microphone: downmix to mono, convert to 48 kHz, then cut into 20 ms frames.
-	let mic = match input {
-		Some(name) => find_device(host.input_devices()?.collect(), name)
-			.ok_or_else(|| anyhow!("the microphone '{name}' was not found"))?,
-		None => host
-			.default_input_device()
-			.ok_or_else(|| anyhow!("no microphone was found"))?,
+	// Keep capture and playback independent: one missing device should not disable the other.
+	let input_result = (|| -> Result<cpal::Stream> {
+		let mic = match input {
+			Some(name) => find_device(host.input_devices()?.collect(), name)
+				.ok_or_else(|| anyhow!("the microphone '{name}' was not found"))?,
+			None => host
+				.default_input_device()
+				.ok_or_else(|| anyhow!("no microphone was found"))?,
+		};
+		let config = mic
+			.default_input_config()
+			.map_err(|e| anyhow!("microphone error: {e}"))?;
+		build_input_for_format(
+			&mic,
+			config.config(),
+			config.sample_format(),
+			frame_tx,
+			error_tx.clone(),
+			config.channels() as usize,
+			config.sample_rate(),
+		)
+	})();
+	let (input, input_error) = match input_result {
+		Ok(stream) => (Some(stream), None),
+		Err(err) => (None, Some(format!("Microphone unavailable: {err:#}"))),
 	};
-	let mic_cfg = mic
-		.default_input_config()
-		.map_err(|e| anyhow!("microphone error: {e}"))?;
-	let mic_rate = mic_cfg.sample_rate();
-	let mic_channels = mic_cfg.channels() as usize;
-	let mut to_48k = Resampler::new(mic_rate, SAMPLE_RATE);
-	let mut pending: Vec<f32> = Vec::with_capacity(FRAME_SAMPLES * 2);
-	let mut mono: Vec<f32> = Vec::new();
-	let mut converted: Vec<f32> = Vec::new();
-	let input = mic.build_input_stream(
-		mic_cfg.config(),
-		move |data: &[f32], _: &cpal::InputCallbackInfo| {
-			mono.clear();
-			for chunk in data.chunks(mic_channels.max(1)) {
-				mono.push(chunk.iter().sum::<f32>() / chunk.len() as f32);
-			}
-			converted.clear();
-			to_48k.process(&mono, &mut converted);
-			pending.extend_from_slice(&converted);
-			while pending.len() >= FRAME_SAMPLES {
-				let frame: Vec<f32> = pending.drain(..FRAME_SAMPLES).collect();
-				let _ = frame_tx.send(frame);
-			}
-		},
-		|err| eprintln!("microphone stream error: {err}"),
-		None,
-	)?;
 
 	// Speaker: pull 48 kHz stereo from the decoder, mix to mono, convert to the device rate.
-	let speaker = match output {
-		Some(name) => find_device(host.output_devices()?.collect(), name)
-			.ok_or_else(|| anyhow!("the speaker '{name}' was not found"))?,
-		None => host
-			.default_output_device()
-			.ok_or_else(|| anyhow!("no speaker or headphones were found"))?,
+	let output_result = (|| -> Result<cpal::Stream> {
+		let speaker = match output {
+			Some(name) => find_device(host.output_devices()?.collect(), name)
+				.ok_or_else(|| anyhow!("the speaker '{name}' was not found"))?,
+			None => host
+					.default_output_device()
+				.ok_or_else(|| anyhow!("no speaker or headphones were found"))?,
+		};
+		let config = speaker
+			.default_output_config()
+			.map_err(|e| anyhow!("speaker error: {e}"))?;
+		build_output_for_format(
+			&speaker,
+			config.config(),
+			config.sample_format(),
+			playback,
+			error_tx,
+			config.channels() as usize,
+			config.sample_rate(),
+		)
+	})();
+	let (output, output_error) = match output_result {
+		Ok(stream) => (Some(stream), None),
+		Err(err) => (None, Some(format!("Speaker unavailable: {err:#}"))),
 	};
-	let out_cfg = speaker
-		.default_output_config()
-		.map_err(|e| anyhow!("speaker error: {e}"))?;
-	let out_rate = out_cfg.sample_rate();
-	let out_channels = out_cfg.channels() as usize;
-	let mut to_device = Resampler::new(SAMPLE_RATE, out_rate);
-	let mut stereo: Vec<f32> = Vec::new();
-	let mut mono48: Vec<f32> = Vec::new();
-	let mut device_mono: Vec<f32> = Vec::new();
-	// Converted samples waiting to play. Every sample is kept and played in order, so the
-	// sound has no gaps between callbacks (dropping extra samples here made crackle).
-	let mut device_queue: std::collections::VecDeque<f32> = std::collections::VecDeque::new();
-	let output = speaker.build_output_stream(
-		out_cfg.config(),
-		move |out: &mut [f32], _: &cpal::OutputCallbackInfo| {
-			let frames = out.len() / out_channels.max(1);
-			// Pull 10 ms of 48 kHz audio at a time until the device has enough to play.
-			while device_queue.len() < frames {
-				stereo.resize(480 * 2, 0.0);
-				match playback.lock() {
-					Ok(mut p) => p.fill(&mut stereo),
-					Err(_) => stereo.iter_mut().for_each(|s| *s = 0.0),
-				}
-				mono48.clear();
-				mono48.extend(stereo.chunks_exact(2).map(|lr| (lr[0] + lr[1]) * 0.5));
-				device_mono.clear();
-				to_device.process(&mono48, &mut device_mono);
-				device_queue.extend(device_mono.iter().copied());
-			}
-			for frame in out.chunks_mut(out_channels.max(1)) {
-				let sample = device_queue.pop_front().unwrap_or(0.0);
-				frame.iter_mut().for_each(|s| *s = sample);
-			}
-		},
-		|err| eprintln!("speaker stream error: {err}"),
-		None,
-	)?;
 
-	input.play()?;
-	output.play()?;
-	Ok((input, output))
+	let mut warnings: Vec<String> = [input_error, output_error].into_iter().flatten().collect();
+	let input = input.and_then(|stream| match stream.play() {
+		Ok(()) => Some(stream),
+		Err(err) => {
+			warnings.push(format!("Microphone could not start: {err}"));
+			None
+		}
+	});
+	let output = output.and_then(|stream| match stream.play() {
+		Ok(()) => Some(stream),
+		Err(err) => {
+			warnings.push(format!("Speaker could not start: {err}"));
+			None
+		}
+	});
+	if input.is_none() && output.is_none() {
+		return Err(anyhow!(warnings.join("\n")));
+	}
+
+	Ok((input, output, warnings))
 }
 
 #[cfg(test)]

@@ -110,6 +110,19 @@ pub enum Event {
 	},
 }
 
+impl Event {
+	/// The connection id (bookmark id) this event belongs to.
+	pub fn conn_id(&self) -> &str {
+		match self {
+			Event::Status { conn_id, .. }
+			| Event::Snapshot { conn_id, .. }
+			| Event::Notice { conn_id, .. }
+			| Event::Avatar { conn_id, .. }
+			| Event::Message { conn_id, .. } => conn_id,
+		}
+	}
+}
+
 /// A chat message as the UI shows it (`ChatMessage` in `app/src/types.ts`).
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]

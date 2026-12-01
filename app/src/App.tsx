@@ -520,11 +520,12 @@ export function App() {
                     : []
               }
               selfId={snap?.selfId ?? 0}
-              canSend={canInteract}
+              canSend={canInteract && (pmWith !== null || (!!self && self.channelId === channelId))}
               onSend={(text) => {
                 if (pmWith !== null) {
                   send({ type: 'sendPrivate', connId: active.config.id, clientId: pmWith, text });
-                  notePrivate(active.config.id, pmWith, text);
+                  // The desktop core does not echo our private messages; browser demo sessions do.
+                  if (IS_DESKTOP) notePrivate(active.config.id, pmWith, text);
                 } else if (channelId) {
                   send({ type: 'sendMessage', connId: active.config.id, channelId, text });
                 }
