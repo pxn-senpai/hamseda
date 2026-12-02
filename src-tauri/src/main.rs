@@ -12,6 +12,11 @@ use std::sync::Mutex;
 
 use hamseda_core::protocol::{Action, Event};
 use hamseda_core::session::{spawn_session, SessionHandle};
+use hamseda_core::vault::{self, BackupBundle, Choice, MasterKey};
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+use std::path::PathBuf;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
@@ -30,6 +35,74 @@ struct AppState {
 	next_generation: AtomicU64,
 	/// Closing the window hides it in the tray instead of quitting. Set by the UI.
 	close_to_tray: AtomicBool,
+	/// The master password state: the unlocked key and a backup waiting for the user's choices.
+	vault: Mutex<VaultState>,
+}
+
+#[derive(Default)]
+struct VaultState {
+	key: Option<MasterKey>,
+	pending_restore: Option<BackupBundle>,
+	master_limit: Limiter,
+	backup_limit: Limiter,
+}
+
+/// Slows down guessing: after each wrong password the next try must wait longer.
+/// Master password: 1, 2, 4 ... seconds (at most 60). Backup password: 2 minutes after 5 wrong tries.
+#[derive(Default)]
+struct Limiter {
+	failures: u32,
+	next_try: Option<Instant>,
+}
+
+impl Limiter {
+	fn check(&self) -> Result<(), String> {
+		if let Some(t) = self.next_try {
+			let now = Instant::now();
+			if now < t {
+				return Err(format!("wait {} seconds", (t - now).as_secs() + 1));
+			}
+		}
+		Ok(())
+	}
+
+	fn record(&mut self, ok: bool, backup: bool) {
+		if ok {
+			*self = Limiter::default();
+			return;
+		}
+		self.failures = self.failures.saturating_add(1);
+		let delay = if backup {
+			if self.failures >= 5 { 120 } else { 0 }
+		} else {
+			(1u64 << (self.failures - 1).min(6)).min(60)
+		};
+		self.next_try = if delay > 0 { Some(Instant::now() + Duration::from_secs(delay)) } else { None };
+	}
+}
+
+/// Runs one password check with the slow-down rule: refused while waiting, and counted when wrong.
+fn password_attempt<T>(
+	state: &AppState,
+	backup: bool,
+	check: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+	{
+		let guard = lock_vault(state)?;
+		if backup {
+			guard.backup_limit.check()?;
+		} else {
+			guard.master_limit.check()?;
+		}
+	}
+	let result = check();
+	let mut guard = lock_vault(state)?;
+	if backup {
+		guard.backup_limit.record(result.is_ok(), true);
+	} else {
+		guard.master_limit.record(result.is_ok(), false);
+	}
+	result
 }
 
 struct ActiveSession {
@@ -55,9 +128,16 @@ async fn connect_server(
 		.chars()
 		.map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' })
 		.collect();
-	let identity_path = data_dir.join("identities").join(format!("{file_name}.json"));
-	let identity = hamseda_core::identity::load_or_create(&identity_path)
-		.map_err(|e| format!("{e:#}"))?;
+	// With the master password on, the identity is kept encrypted; it needs the unlocked key.
+	let identity = {
+		let vault = state.vault.lock().map_err(|_| "internal lock error".to_string())?;
+		let vault_on = data_dir.join("vault.json").exists();
+		if vault_on && vault.key.is_none() {
+			return Err("the vault is locked".to_string());
+		}
+		vault::load_or_create_identity(&data_dir.join("identities"), &file_name, vault.key.as_ref())
+			.map_err(|e| format!("{e:#}"))?
+	};
 
 	let (tx, mut rx) = mpsc::unbounded_channel::<Event>();
 	let generation = state.next_generation.fetch_add(1, Ordering::Relaxed);
@@ -192,6 +272,225 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
 	Ok(())
 }
 
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+	app.path().app_data_dir().map_err(|e| format!("no app data folder: {e}"))
+}
+
+fn vault_file(app: &AppHandle) -> Result<PathBuf, String> {
+	Ok(data_dir(app)?.join("vault.json"))
+}
+
+fn identities_dir(app: &AppHandle) -> Result<PathBuf, String> {
+	Ok(data_dir(app)?.join("identities"))
+}
+
+fn backups_dir(app: &AppHandle) -> Result<PathBuf, String> {
+	Ok(data_dir(app)?.join("backups"))
+}
+
+fn err<E: std::fmt::Display>(e: E) -> String {
+	format!("{e:#}")
+}
+
+fn lock_vault(state: &AppState) -> Result<std::sync::MutexGuard<'_, VaultState>, String> {
+	state.vault.lock().map_err(|_| "internal lock error".to_string())
+}
+
+/// Path of a backup chosen in the list. Only plain file names inside the backups folder are accepted.
+fn backup_path(app: &AppHandle, file_name: &str) -> Result<PathBuf, String> {
+	let ok = file_name.ends_with(".avabackup")
+		&& !file_name.contains(['/', '\\'])
+		&& file_name != ".avabackup";
+	if !ok {
+		return Err("this backup file is not allowed".into());
+	}
+	Ok(backups_dir(app)?.join(file_name))
+}
+
+#[derive(Serialize)]
+struct VaultStatus {
+	enabled: bool,
+	unlocked: bool,
+}
+
+/// Whether the master password is on, and whether it is unlocked right now.
+#[tauri::command]
+fn vault_status(app: AppHandle, state: State<'_, AppState>) -> Result<VaultStatus, String> {
+	let enabled = vault::load_vault(&vault_file(&app)?).map_err(err)?.is_some();
+	let unlocked = lock_vault(&state)?.key.is_some();
+	Ok(VaultStatus { enabled, unlocked })
+}
+
+/// Turns the master password on. Existing identities are encrypted. Returns how many were converted.
+#[tauri::command]
+fn vault_enable(app: AppHandle, state: State<'_, AppState>, password: String) -> Result<usize, String> {
+	let path = vault_file(&app)?;
+	if vault::load_vault(&path).map_err(err)?.is_some() {
+		return Err("the master password is already on".into());
+	}
+	let (file, key) = vault::create(&password).map_err(err)?;
+	vault::save_vault(&path, &file).map_err(err)?;
+	let converted = vault::encrypt_identities(&identities_dir(&app)?, &key).map_err(err)?;
+	lock_vault(&state)?.key = Some(key);
+	Ok(converted)
+}
+
+/// Unlocks with the master password. A wrong password is refused.
+#[tauri::command]
+fn vault_unlock(app: AppHandle, state: State<'_, AppState>, password: String) -> Result<(), String> {
+	let file = vault::load_vault(&vault_file(&app)?)
+		.map_err(err)?
+		.ok_or("the master password is not on")?;
+	let key = password_attempt(&state, false, || vault::unlock(&file, &password).map_err(err))?;
+	// Encrypt any plain identity left from an interrupted change. Nothing is lost if this fails.
+	if let Err(e) = vault::encrypt_identities(&identities_dir(&app)?, &key) {
+		eprintln!("could not encrypt leftover identities: {e:#}");
+	}
+	lock_vault(&state)?.key = Some(key);
+	Ok(())
+}
+
+/// Locks: the key is removed from memory, and new connections need the password again.
+#[tauri::command]
+fn vault_lock(state: State<'_, AppState>) -> Result<(), String> {
+	lock_vault(&state)?.key = None;
+	Ok(())
+}
+
+#[tauri::command]
+fn vault_change_password(
+	app: AppHandle,
+	state: State<'_, AppState>,
+	old_password: String,
+	new_password: String,
+) -> Result<(), String> {
+	let path = vault_file(&app)?;
+	let file = vault::load_vault(&path).map_err(err)?.ok_or("the master password is not on")?;
+	let updated = password_attempt(&state, false, || {
+		vault::change_password(&file, &old_password, &new_password).map_err(err)
+	})?;
+	vault::save_vault(&path, &updated).map_err(err)
+}
+
+/// Turns the master password off: identities go back to plain files.
+#[tauri::command]
+fn vault_disable(app: AppHandle, state: State<'_, AppState>, password: String) -> Result<(), String> {
+	let path = vault_file(&app)?;
+	let file = vault::load_vault(&path).map_err(err)?.ok_or("the master password is not on")?;
+	let key = password_attempt(&state, false, || vault::unlock(&file, &password).map_err(err))?;
+	vault::decrypt_identities(&identities_dir(&app)?, &key).map_err(err)?;
+	std::fs::remove_file(&path).map_err(err)?;
+	lock_vault(&state)?.key = None;
+	Ok(())
+}
+
+/// Makes an encrypted backup of the identities, protected by the backup password. Returns the file name.
+#[tauri::command]
+fn vault_backup(app: AppHandle, state: State<'_, AppState>, backup_password: String) -> Result<String, String> {
+	let guard = lock_vault(&state)?;
+	let vault_on = vault_file(&app)?.exists();
+	if vault_on && guard.key.is_none() {
+		return Err("the vault is locked".into());
+	}
+	let bundle = vault::collect_bundle(&identities_dir(&app)?, guard.key.as_ref()).map_err(err)?;
+	let plain = vault::bundle_bytes(&bundle).map_err(err)?;
+	let data = vault::create_backup(&backup_password, &plain).map_err(err)?;
+	let secs = std::time::SystemTime::now()
+		.duration_since(std::time::UNIX_EPOCH)
+		.map(|d| d.as_secs())
+		.unwrap_or(0);
+	let name = format!("ava-backup-{secs}.avabackup");
+	let dir = backups_dir(&app)?;
+	std::fs::create_dir_all(&dir).map_err(err)?;
+	std::fs::write(dir.join(&name), data).map_err(err)?;
+	Ok(name)
+}
+
+/// Backup files in the backups folder, newest first.
+#[tauri::command]
+fn vault_list_backups(app: AppHandle) -> Result<Vec<String>, String> {
+	let dir = backups_dir(&app)?;
+	let mut names: Vec<String> = match std::fs::read_dir(&dir) {
+		Ok(entries) => entries
+			.filter_map(|e| e.ok())
+			.filter_map(|e| e.file_name().into_string().ok())
+			.filter(|n| n.ends_with(".avabackup"))
+			.collect(),
+		Err(_) => Vec::new(),
+	};
+	names.sort();
+	names.reverse();
+	Ok(names)
+}
+
+/// Opens a backup and lists the identities that exist both here and in it. Nothing is changed yet.
+#[tauri::command]
+fn vault_restore_preview(
+	app: AppHandle,
+	state: State<'_, AppState>,
+	file_name: String,
+	backup_password: String,
+) -> Result<Vec<String>, String> {
+	let data = std::fs::read(backup_path(&app, &file_name)?).map_err(err)?;
+	let plain = password_attempt(&state, true, || vault::open_backup(&backup_password, &data).map_err(err))?;
+	let bundle = vault::parse_bundle(&plain).map_err(err)?;
+	let mut guard = lock_vault(&state)?;
+	let VaultState { key, pending_restore, .. } = &mut *guard;
+	let conflicts = vault::conflicts(&bundle, &identities_dir(&app)?, key.as_ref()).map_err(err)?;
+	*pending_restore = Some(bundle);
+	Ok(conflicts)
+}
+
+/// Writes the opened backup. `choices` maps each conflicting identity to "keep" or "backup".
+#[tauri::command]
+fn vault_restore_apply(
+	app: AppHandle,
+	state: State<'_, AppState>,
+	choices: BTreeMap<String, String>,
+) -> Result<usize, String> {
+	let mut guard = lock_vault(&state)?;
+	let VaultState { key, pending_restore, .. } = &mut *guard;
+	let bundle = pending_restore.take().ok_or("no backup is open")?;
+	let map: BTreeMap<String, Choice> = choices
+		.into_iter()
+		.map(|(name, v)| (name, if v == "backup" { Choice::UseBackup } else { Choice::Keep }))
+		.collect();
+	vault::restore(&bundle, &identities_dir(&app)?, key.as_ref(), &map).map_err(err)
+}
+
+
+/// For a forgotten master password: starts a new vault from a backup. The old identity files are
+/// moved to a separate folder (not deleted). Returns how many identities were restored.
+#[tauri::command]
+fn vault_reset_from_backup(
+	app: AppHandle,
+	state: State<'_, AppState>,
+	file_name: String,
+	backup_password: String,
+	new_password: String,
+) -> Result<usize, String> {
+	vault::check_password(&new_password).map_err(err)?;
+	let data = std::fs::read(backup_path(&app, &file_name)?).map_err(err)?;
+	let plain = password_attempt(&state, true, || vault::open_backup(&backup_password, &data).map_err(err))?;
+	let bundle = vault::parse_bundle(&plain).map_err(err)?;
+
+	let dir = identities_dir(&app)?;
+	if dir.exists() {
+		let secs = std::time::SystemTime::now()
+			.duration_since(std::time::UNIX_EPOCH)
+			.map(|d| d.as_secs())
+			.unwrap_or(0);
+		let aside = data_dir(&app)?.join(format!("identities-replaced-{secs}"));
+		std::fs::rename(&dir, &aside).map_err(err)?;
+	}
+	let (file, key) = vault::create(&new_password).map_err(err)?;
+	vault::save_vault(&vault_file(&app)?, &file).map_err(err)?;
+	let restored = vault::restore(&bundle, &dir, Some(&key), &BTreeMap::new()).map_err(err)?;
+	lock_vault(&state)?.key = Some(key);
+	Ok(restored)
+}
+
+
 fn main() {
 	tauri::Builder::default()
 		.plugin(tauri_plugin_updater::Builder::new().build())
@@ -225,7 +524,18 @@ fn main() {
 			append_log,
 			open_logs_dir,
 			set_autostart,
-			set_close_to_tray
+			set_close_to_tray,
+			vault_status,
+			vault_enable,
+			vault_unlock,
+			vault_lock,
+			vault_change_password,
+			vault_disable,
+			vault_backup,
+			vault_list_backups,
+			vault_restore_preview,
+			vault_restore_apply,
+			vault_reset_from_backup
 		])
 		.run(tauri::generate_context!())
 		.expect("error while running Hamseda");

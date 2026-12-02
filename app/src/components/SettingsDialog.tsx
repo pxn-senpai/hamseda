@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Moon, Sun, MonitorSmartphone, Droplets, Keyboard, Mic, Volume2, Bell, RefreshCw, SlidersHorizontal, FileText } from 'lucide-react';
+import { Moon, Sun, MonitorSmartphone, Droplets, Keyboard, Mic, Volume2, Bell, RefreshCw, SlidersHorizontal, FileText, Lock } from 'lucide-react';
 import { IS_DESKTOP, listAudioDevices } from '../bridge';
 import { openLogsDir } from '../lib/logs';
 import type { AudioDevices } from '../bridge';
@@ -9,6 +9,7 @@ import type { ChannelNotifySetting, ThemeSetting, TransmitSetting, UserStatus } 
 import type { Lang } from '../i18n';
 import { Modal } from './Modal';
 import { UpdateSection } from './UpdateSection';
+import { VaultSettings } from './VaultSettings';
 import { ACTION_KEYS, DEFAULT_BINDINGS, bindingFromEvent, bindingLabel, validateBinding } from '../lib/keys';
 import type { ActionKey, BindingError } from '../lib/keys';
 
@@ -121,7 +122,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     noiseSuppression,
     setNoiseSuppression,
   } = useSettings();
-  const [section, setSection] = useState<'app' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'advanced'>('app');
+  const [section, setSection] = useState<'app' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'security' | 'advanced'>('app');
   // Start with Windows and close-to-tray only make sense on Windows.
   const IS_WINDOWS = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
   const {
@@ -156,6 +157,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     { id: 'keys', label: t('shortcuts'), icon: <Keyboard size={15} /> },
     { id: 'notify', label: t('setSecNotify'), icon: <Bell size={15} /> },
     ...(IS_DESKTOP ? [{ id: 'logs' as const, label: t('setSecLogs'), icon: <FileText size={15} /> }] : []),
+    ...(IS_DESKTOP ? [{ id: 'security' as const, label: t('setSecSecurity'), icon: <Lock size={15} /> }] : []),
     { id: 'advanced', label: t('setSecAdvanced'), icon: <RefreshCw size={15} /> },
   ];
 
@@ -403,6 +405,8 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
               <p className="hint">{t('notifyPopupNote')}</p>
             </div>
           )}
+
+          {section === 'security' && IS_DESKTOP && <VaultSettings />}
 
           {section === 'logs' && IS_DESKTOP && (
             <div className="field">

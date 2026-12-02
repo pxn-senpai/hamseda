@@ -62,6 +62,9 @@ interface Settings {
   setAutostart: (on: boolean) => void;
   /** Closing the window hides ava in the tray instead of quitting. */
   closeToTray: boolean;
+  /** Lock the master password after this many idle minutes; 0 means never. */
+  autoLockMin: number;
+  setAutoLockMin: (min: number) => void;
   setCloseToTray: (on: boolean) => void;
   /** Desktop notifications. This switch controls every popup. */
   desktopNotify: boolean;
@@ -169,6 +172,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [logMaxMb, setLogMaxMbState] = useState(() => loadNumber('hamseda.logMaxMb', 1, 500, 20));
   const [autostart, setAutostartState] = useState(() => load('hamseda.autostart', ['on', 'off'], 'off') === 'on');
   const [closeToTray, setCloseToTrayState] = useState(() => load('hamseda.closeToTray', ['on', 'off'], 'off') === 'on');
+  const [autoLockMin, setAutoLockMinState] = useState(() => loadNumber('hamseda.autoLockMin', 0, 1440, 15));
   const [desktopNotify, setDesktopNotifyState] = useState(
     () => load('hamseda.desktopNotify', ['on', 'off'], 'off') === 'on',
   );
@@ -278,6 +282,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setAutostartState(on);
     save('hamseda.autostart', on ? 'on' : 'off');
   }, []);
+  const setAutoLockMin = useCallback((min: number) => {
+    const v = Math.min(1440, Math.max(0, Math.round(min)));
+    setAutoLockMinState(v);
+    save('hamseda.autoLockMin', String(v));
+  }, []);
   const setCloseToTray = useCallback((on: boolean) => {
     setCloseToTrayState(on);
     save('hamseda.closeToTray', on ? 'on' : 'off');
@@ -295,6 +304,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.keys',
       'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
       'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray',
+      'hamseda.autoLockMin',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -343,6 +353,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setAutostart,
       closeToTray,
       setCloseToTray,
+      autoLockMin,
+      setAutoLockMin,
       sounds,
       setSounds,
       botNames,
@@ -352,7 +364,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -24,6 +24,8 @@ import { MemberList } from './components/MemberList';
 import { ScreenSharePanel } from './components/ScreenSharePanel';
 import { UserPanel } from './components/UserPanel';
 import { ConnectDialog } from './components/ConnectDialog';
+import { VaultLock } from './components/VaultLock';
+import { useVault } from './lib/vault';
 import { SettingsDialog } from './components/SettingsDialog';
 import { useVoiceSounds } from './useVoiceSounds';
 import { playMention } from './sounds';
@@ -45,7 +47,8 @@ import type { ChatMessage } from './types';
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
 
 export function App() {
-  const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray } = useSettings();
+  const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin } = useSettings();
+  const vault = useVault(autoLockMin);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -418,6 +421,7 @@ export function App() {
   }, [connectedKey]);
 
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />;
+  if (vault.status.enabled && !vault.status.unlocked) return <VaultLock onDone={vault.refresh} />;
 
   return (
     <AvatarPicturesProvider value={avatarMap}>
