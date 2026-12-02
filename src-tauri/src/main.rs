@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use std::path::PathBuf;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::image::Image;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
 use tokio::sync::mpsc;
@@ -218,6 +219,32 @@ fn set_autostart(app: AppHandle, on: bool) -> Result<(), String> {
 	let manager = app.autolaunch();
 	let result = if on { manager.enable() } else { manager.disable() };
 	result.map_err(|e| e.to_string())
+}
+
+/// Tray icon colors. "blue" is the app's own icon; the others are tinted copies.
+const TRAY_ICONS: &[(&str, &[u8])] = &[
+	("gold", include_bytes!("../icons/tray-gold.png")),
+	("green", include_bytes!("../icons/tray-green.png")),
+	("pink", include_bytes!("../icons/tray-pink.png")),
+];
+
+/// Changes the small tray icon next to the clock. Only the tray changes; the
+/// window and installer icons stay as they were built.
+#[tauri::command]
+fn tray_set_style(app: AppHandle, name: String) -> Result<(), String> {
+	let Some(tray) = app.tray_by_id("main-tray") else {
+		return Ok(());
+	};
+	let icon: Option<Image<'static>> = if name == "blue" {
+		app.default_window_icon().cloned().map(|i| i.to_owned())
+	} else {
+		let (_, bytes) = TRAY_ICONS
+			.iter()
+			.find(|(n, _)| *n == name)
+			.ok_or_else(|| format!("unknown tray style: {name}"))?;
+		Some(Image::from_bytes(bytes).map_err(|e| e.to_string())?)
+	};
+	tray.set_icon(icon).map_err(|e| e.to_string())
 }
 
 /// Chooses whether closing the window keeps ava in the tray.
@@ -587,6 +614,7 @@ fn main() {
 			open_logs_dir,
 			set_autostart,
 			set_close_to_tray,
+			tray_set_style,
 			vault_status,
 			background_get,
 			background_set,

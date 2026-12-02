@@ -87,3 +87,9 @@ html.has-bg .srv-home,
 html.has-bg .pm-page {
   background: color-mix(in srgb, var(--bg-chat) 80%, transparent);
 }
+
+/* Icon line weight from the Appearance section. Only the line icons of the app
+   (stroke based, no fill) are changed; the logo and other drawings keep their own look. */
+svg[stroke-width][fill='none'][stroke='currentColor'] {
+  stroke-width: var(--icon-stroke, 2);
+}

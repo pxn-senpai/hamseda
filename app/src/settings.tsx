@@ -6,8 +6,25 @@ import type { Key, Lang } from './i18n';
 import { DEFAULT_BINDINGS, parseBindings } from './lib/keys';
 import type { Bindings } from './lib/keys';
 import { loadBackground } from './lib/background';
+import { invoke } from '@tauri-apps/api/core';
 
 export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber';
+/** Lines of icons inside the app: thin, normal (default) or bold. */
+export type IconStyle = 'thin' | 'normal' | 'bold';
+/** Font of the interface; 'default' keeps the font of the chosen theme. */
+export type UiFont = 'default' | 'vazir' | 'inter' | 'fira';
+/** Text size of the whole interface. */
+export type UiSize = 'small' | 'medium' | 'large';
+/** Color of the small tray icon next to the clock (desktop only). */
+export type TrayStyle = 'blue' | 'gold' | 'green' | 'pink';
+
+const ICON_STROKE: Record<IconStyle, string> = { thin: '1.25', normal: '2', bold: '2.75' };
+const FONT_STACK: Record<Exclude<UiFont, 'default'>, string> = {
+  vazir: "'Vazirmatn', 'Inter Variable', system-ui, sans-serif",
+  inter: "'Inter Variable', 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  fira: "'Fira Sans', 'Vazirmatn', system-ui, sans-serif",
+};
+const UI_ZOOM: Record<Exclude<UiSize, 'medium'>, string> = { small: '0.92', large: '1.12' };
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'invisible';
 export type TransmitSetting = 'voice' | 'ptt';
 export type ChannelNotifySetting = 'mentions' | 'all';
@@ -75,6 +92,15 @@ interface Settings {
   /** Blur of the picture, 0 to 20 px. */
   bgBlur: number;
   setBgBlur: (v: number) => void;
+  /** Appearance: icon line weight, interface font, text size and tray icon color. */
+  iconStyle: IconStyle;
+  setIconStyle: (v: IconStyle) => void;
+  uiFont: UiFont;
+  setUiFont: (v: UiFont) => void;
+  uiSize: UiSize;
+  setUiSize: (v: UiSize) => void;
+  trayStyle: TrayStyle;
+  setTrayStyle: (v: TrayStyle) => void;
   setCloseToTray: (on: boolean) => void;
   /** Desktop notifications. This switch controls every popup. */
   desktopNotify: boolean;
@@ -186,6 +212,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [bgUrl, setBgUrlState] = useState<string | null>(null);
   const [bgFade, setBgFadeState] = useState(() => loadNumber('hamseda.bgFade', 0, 90, 45));
   const [bgBlur, setBgBlurState] = useState(() => loadNumber('hamseda.bgBlur', 0, 20, 6));
+  const [iconStyle, setIconStyleState] = useState<IconStyle>(() =>
+    load('hamseda.iconStyle', ['thin', 'normal', 'bold'], 'normal'));
+  const [uiFont, setUiFontState] = useState<UiFont>(() =>
+    load('hamseda.uiFont', ['default', 'vazir', 'inter', 'fira'], 'default'));
+  const [uiSize, setUiSizeState] = useState<UiSize>(() =>
+    load('hamseda.uiSize', ['small', 'medium', 'large'], 'medium'));
+  const [trayStyle, setTrayStyleState] = useState<TrayStyle>(() =>
+    load('hamseda.trayStyle', ['blue', 'gold', 'green', 'pink'], 'blue'));
   useEffect(() => {
     void loadBackground().then(setBgUrlState);
   }, []);
@@ -201,6 +235,30 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       el.style.removeProperty('--bg-image');
     }
   }, [bgUrl, bgFade, bgBlur]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--icon-stroke', ICON_STROKE[iconStyle]);
+  }, [iconStyle]);
+
+  useEffect(() => {
+    const el = document.documentElement;
+    if (uiFont === 'default') el.style.removeProperty('--font');
+    else el.style.setProperty('--font', FONT_STACK[uiFont]);
+  }, [uiFont]);
+
+  useEffect(() => {
+    const el = document.documentElement;
+    if (uiSize === 'medium') el.style.removeProperty('zoom');
+    else el.style.setProperty('zoom', UI_ZOOM[uiSize]);
+  }, [uiSize]);
+
+  // The tray icon only exists in the desktop app; the browser demo skips this call.
+  useEffect(() => {
+    if (!('__TAURI_INTERNALS__' in window)) return;
+    void invoke('tray_set_style', { name: trayStyle }).catch(() => {
+      /* a missing tray is not an error for the settings */
+    });
+  }, [trayStyle]);
   const [desktopNotify, setDesktopNotifyState] = useState(
     () => load('hamseda.desktopNotify', ['on', 'off'], 'off') === 'on',
   );
@@ -321,6 +379,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setBgBlurState(n);
     save('hamseda.bgBlur', String(n));
   }, []);
+  const setIconStyle = useCallback((v: IconStyle) => {
+    setIconStyleState(v);
+    save('hamseda.iconStyle', v);
+  }, []);
+  const setUiFont = useCallback((v: UiFont) => {
+    setUiFontState(v);
+    save('hamseda.uiFont', v);
+  }, []);
+  const setUiSize = useCallback((v: UiSize) => {
+    setUiSizeState(v);
+    save('hamseda.uiSize', v);
+  }, []);
+  const setTrayStyle = useCallback((v: TrayStyle) => {
+    setTrayStyleState(v);
+    save('hamseda.trayStyle', v);
+  }, []);
   const setAutoLockMin = useCallback((min: number) => {
     const v = Math.min(1440, Math.max(0, Math.round(min)));
     setAutoLockMinState(v);
@@ -344,6 +418,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
       'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray',
       'hamseda.autoLockMin', 'hamseda.bgFade', 'hamseda.bgBlur',
+      'hamseda.iconStyle', 'hamseda.uiFont', 'hamseda.uiSize', 'hamseda.trayStyle',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -397,6 +472,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       bgUrl,
       setBgUrl,
       bgFade,
+      iconStyle,
+      setIconStyle,
+      uiFont,
+      setUiFont,
+      uiSize,
+      setUiSize,
+      trayStyle,
+      setTrayStyle,
       setBgFade,
       bgBlur,
       setBgBlur,
@@ -409,7 +492,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgFade, bgBlur, setBgUrl, setBgFade, setBgBlur],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgFade, bgBlur, setBgUrl, setBgFade, setBgBlur, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

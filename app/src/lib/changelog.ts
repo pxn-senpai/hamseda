@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.35': {
+    fa: [
+      'بخش جدید «ظاهر» در تنظیمات: تم و تصویر زمینه به این بخش منتقل شدند',
+      'سبک آیکون‌ها: آیکون‌های داخل برنامه را خطی، معمولی یا پررنگ کنید',
+      'فونت و اندازه‌ی متن: فونت برنامه (وزیرمتن، Inter یا Fira Sans) و اندازه‌ی متن (کوچک، متوسط، بزرگ) را انتخاب کنید',
+      'رنگ آیکون تری: آیکون کوچک کنار ساعت را آبی، طلایی، سبز یا صورتی کنید. آیکون فایل نصب ثابت می‌ماند',
+    ],
+    en: [
+      'New Appearance section in Settings: the theme and the background picture moved here',
+      'Icon style: make the icons inside the app thin, normal or bold',
+      'Font and text size: pick the app font (Vazirmatn, Inter or Fira Sans) and the text size (small, medium, large)',
+      'Tray icon color: make the small icon near the clock blue, gold, green or pink. The app file icon stays the same',
+    ],
+  },
   '0.2.34': {
     fa: [
       'شش تم رنگی جدید: کاشی ایرانی، شفق شمالی، گیلاس بهاری، جنگل، غروب کویر و شبکه‌ی نئون. هر کدوم فقط رنگ‌های خودشون رو دارن',

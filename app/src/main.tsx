@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/600.css';
+import '@fontsource/fira-sans/400.css';
+import '@fontsource/fira-sans/600.css';
 import './styles/theme.css';
 import './styles/layout.css';
 import './styles/motion.css';

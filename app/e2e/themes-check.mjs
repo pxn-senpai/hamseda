@@ -12,7 +12,7 @@ await p.goto(BASE);
 await p.waitForTimeout(1200);
 await p.locator('button[aria-label="تنظیمات"], button[aria-label="Settings"]').first().click();
 await p.waitForSelector('.st-nav');
-await p.locator('.st-nav button').first().click();
+await p.locator('.st-nav button:has-text("ظاهر"), .st-nav button:has-text("Appearance")').first().click();
 
 const themes = [['persian', 'کاشی ایرانی'], ['aurora', 'شفق شمالی'], ['sakura', 'گیلاس بهاری'], ['forest', 'جنگل'], ['sunset', 'غروب کویر'], ['cyber', 'شبکه‌ی نئون']];
 const seen = new Set();

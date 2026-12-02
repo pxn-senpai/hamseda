@@ -123,8 +123,9 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setMicGain,
     noiseSuppression,
     setNoiseSuppression,
+    iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle,
   } = useSettings();
-  const [section, setSection] = useState<'app' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'security' | 'advanced'>('app');
+  const [section, setSection] = useState<'app' | 'appearance' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'security' | 'advanced'>('app');
   // Start with Windows and close-to-tray only make sense on Windows.
   const IS_WINDOWS = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent);
   const {
@@ -160,6 +161,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
 
   const sections: { id: typeof section; label: string; icon: ReactNode }[] = [
     { id: 'app', label: t('setSecApp'), icon: <SlidersHorizontal size={15} /> },
+    { id: 'appearance', label: t('setSecAppearance'), icon: <Palette size={15} /> },
     { id: 'input', label: t('setSecInput'), icon: <Mic size={15} /> },
     { id: 'output', label: t('setSecOutput'), icon: <Volume2 size={15} /> },
     { id: 'keys', label: t('shortcuts'), icon: <Keyboard size={15} /> },
@@ -209,27 +211,6 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
               </div>
 
               <div className="field">
-                <span>{t('theme')}</span>
-                <div className="segmented wrap" role="radiogroup" aria-label={t('theme')}>
-                  {themes.map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={theme === x.id}
-                      className={theme === x.id ? 'on' : ''}
-                      onClick={() => setTheme(x.id)}
-                    >
-                      {x.icon}
-                      {x.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {IS_DESKTOP && <BackgroundSettings />}
-
-              <div className="field">
                 <span>{t('status')}</span>
                 <div className="segmented wrap" role="radiogroup" aria-label={t('status')}>
                   {statuses.map((x) => (
@@ -261,6 +242,199 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   </label>
                   <p className="hint">{t('closeToTrayNote')}</p>
                 </>
+              )}
+            </>
+          )}
+
+          {section === 'appearance' && (
+            <>
+              <div className="field">
+                <span>{t('theme')}</span>
+                <div className="segmented wrap" role="radiogroup" aria-label={t('theme')}>
+                  {themes.map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={theme === x.id}
+                      className={theme === x.id ? 'on' : ''}
+                      onClick={() => setTheme(x.id)}
+                    >
+                      {x.icon}
+                      {x.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {IS_DESKTOP && <BackgroundSettings />}
+
+              <div className="field">
+                <span>{t('iconStyle')}</span>
+                <div className="segmented wrap" role="radiogroup" aria-label={t('iconStyle')}>
+                  <button
+                    key="thin"
+                    type="button"
+                    role="radio"
+                    aria-checked={iconStyle === 'thin'}
+                    className={iconStyle === 'thin' ? 'on' : ''}
+                    onClick={() => setIconStyle('thin')}
+                  >
+                    {t('iconThin')}
+                  </button>
+                  <button
+                    key="normal"
+                    type="button"
+                    role="radio"
+                    aria-checked={iconStyle === 'normal'}
+                    className={iconStyle === 'normal' ? 'on' : ''}
+                    onClick={() => setIconStyle('normal')}
+                  >
+                    {t('iconNormal')}
+                  </button>
+                  <button
+                    key="bold"
+                    type="button"
+                    role="radio"
+                    aria-checked={iconStyle === 'bold'}
+                    className={iconStyle === 'bold' ? 'on' : ''}
+                    onClick={() => setIconStyle('bold')}
+                  >
+                    {t('iconBold')}
+                  </button>
+                </div>
+                <p className="hint">{t('iconStyleNote')}</p>
+              </div>
+
+              <div className="field">
+                <span>{t('uiFont')}</span>
+                <div className="segmented wrap" role="radiogroup" aria-label={t('uiFont')}>
+                  <button
+                    key="default"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiFont === 'default'}
+                    className={uiFont === 'default' ? 'on' : ''}
+                    onClick={() => setUiFont('default')}
+                  >
+                    {t('fontDefault')}
+                  </button>
+                  <button
+                    key="vazir"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiFont === 'vazir'}
+                    className={uiFont === 'vazir' ? 'on' : ''}
+                    onClick={() => setUiFont('vazir')}
+                  >
+                    {t('fontVazir')}
+                  </button>
+                  <button
+                    key="inter"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiFont === 'inter'}
+                    className={uiFont === 'inter' ? 'on' : ''}
+                    onClick={() => setUiFont('inter')}
+                  >
+                    {t('fontInter')}
+                  </button>
+                  <button
+                    key="fira"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiFont === 'fira'}
+                    className={uiFont === 'fira' ? 'on' : ''}
+                    onClick={() => setUiFont('fira')}
+                  >
+                    {t('fontFira')}
+                  </button>
+                </div>
+              </div>
+
+              <div className="field">
+                <span>{t('uiSize')}</span>
+                <div className="segmented wrap" role="radiogroup" aria-label={t('uiSize')}>
+                  <button
+                    key="small"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiSize === 'small'}
+                    className={uiSize === 'small' ? 'on' : ''}
+                    onClick={() => setUiSize('small')}
+                  >
+                    {t('sizeSmall')}
+                  </button>
+                  <button
+                    key="medium"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiSize === 'medium'}
+                    className={uiSize === 'medium' ? 'on' : ''}
+                    onClick={() => setUiSize('medium')}
+                  >
+                    {t('sizeMedium')}
+                  </button>
+                  <button
+                    key="large"
+                    type="button"
+                    role="radio"
+                    aria-checked={uiSize === 'large'}
+                    className={uiSize === 'large' ? 'on' : ''}
+                    onClick={() => setUiSize('large')}
+                  >
+                    {t('sizeLarge')}
+                  </button>
+                </div>
+              </div>
+
+              {IS_DESKTOP && (
+                <div className="field">
+                  <span>{t('trayStyle')}</span>
+                <div className="segmented wrap" role="radiogroup" aria-label={t('trayStyle')}>
+                  <button
+                    key="blue"
+                    type="button"
+                    role="radio"
+                    aria-checked={trayStyle === 'blue'}
+                    className={trayStyle === 'blue' ? 'on' : ''}
+                    onClick={() => setTrayStyle('blue')}
+                  >
+                    {t('trayBlue')}
+                  </button>
+                  <button
+                    key="gold"
+                    type="button"
+                    role="radio"
+                    aria-checked={trayStyle === 'gold'}
+                    className={trayStyle === 'gold' ? 'on' : ''}
+                    onClick={() => setTrayStyle('gold')}
+                  >
+                    {t('trayGold')}
+                  </button>
+                  <button
+                    key="green"
+                    type="button"
+                    role="radio"
+                    aria-checked={trayStyle === 'green'}
+                    className={trayStyle === 'green' ? 'on' : ''}
+                    onClick={() => setTrayStyle('green')}
+                  >
+                    {t('trayGreen')}
+                  </button>
+                  <button
+                    key="pink"
+                    type="button"
+                    role="radio"
+                    aria-checked={trayStyle === 'pink'}
+                    className={trayStyle === 'pink' ? 'on' : ''}
+                    onClick={() => setTrayStyle('pink')}
+                  >
+                    {t('trayPink')}
+                  </button>
+                </div>
+                  <p className="hint">{t('trayNote')}</p>
+                </div>
               )}
             </>
           )}
