@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.34': {
+    fa: [
+      'شش تم رنگی جدید: کاشی ایرانی، شفق شمالی، گیلاس بهاری، جنگل، غروب کویر و شبکه‌ی نئون. هر کدوم فقط رنگ‌های خودشون رو دارن',
+      'تصویر زمینه‌ی دلخواه: یک عکس JPG از خودت پشت برنامه بذار. کم‌رنگی و تاری‌اش رو تنظیم کن. عکس فقط روی همین دستگاه ذخیره می‌شه',
+      'عکس‌های بزرگ قبل از ذخیره خودکار کوچک می‌شن و حداکثر ۱۵ مگابایت پذیرفته می‌شه',
+    ],
+    en: [
+      'Six new color themes: Persian tile, Aurora, Sakura, Forest, Desert sunset and Neon cyber. Each one has only its own colors',
+      'Your own background picture: put a JPG behind the app, and adjust its fade and blur. The picture is saved only on this computer',
+      'Large pictures are made smaller automatically before saving, up to 15 MB',
+    ],
+  },
   '0.2.33': {
     fa: [
       'کلید صحبت: در حالت «فشار دادن برای صحبت»، کلید را خودتان انتخاب کنید. انتخاب سریع، پیش‌فرض، و تست همان‌جا: کلید را نگه دارید تا ببینید کار می‌کند',

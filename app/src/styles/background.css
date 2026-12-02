@@ -1,0 +1,89 @@
+/* Background picture controls and the picture itself. */
+
+.bg-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  border: 1.5px dashed var(--border);
+  border-radius: 12px;
+  background: var(--bg-input);
+}
+.bg-empty span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.bg-empty small {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.bg-preview {
+  height: 110px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-size: cover;
+  background-position: center;
+}
+.bg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bg-slider {
+  display: grid;
+  grid-template-columns: 80px 1fr 52px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.bg-slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.bg-slider output {
+  text-align: left;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bg-error {
+  color: var(--warn);
+}
+
+/* The picture sits behind everything. Main surfaces turn see-through so it shows through. */
+html.has-bg body {
+  background: transparent;
+}
+html.has-bg body::before {
+  content: "";
+  position: fixed;
+  inset: -16px;
+  z-index: -1;
+  background-image: var(--bg-image);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--bg-opacity, 0.55);
+  filter: blur(var(--bg-blur, 6px));
+  pointer-events: none;
+}
+html.has-bg .rail {
+  background: color-mix(in srgb, var(--bg-rail) 80%, transparent);
+}
+html.has-bg .left-col,
+html.has-bg .members,
+html.has-bg .srv-foot,
+html.has-bg .srv-profile {
+  background: color-mix(in srgb, var(--bg-pane) 80%, transparent);
+}
+html.has-bg .chat,
+html.has-bg .srv-home,
+html.has-bg .pm-page {
+  background: color-mix(in srgb, var(--bg-chat) 80%, transparent);
+}

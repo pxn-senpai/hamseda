@@ -276,6 +276,68 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 	app.path().app_data_dir().map_err(|e| format!("no app data folder: {e}"))
 }
 
+/// Largest background picture we keep, in bytes.
+const BACKGROUND_MAX_BYTES: usize = 15 * 1024 * 1024;
+
+fn background_file(app: &AppHandle) -> Result<PathBuf, String> {
+	Ok(data_dir(app)?.join("background.jpg"))
+}
+
+/// Only JPEG pictures are kept, and only up to the size limit. The app shrinks pictures before sending them.
+fn check_background(bytes: &[u8]) -> Result<(), String> {
+	if bytes.len() > BACKGROUND_MAX_BYTES {
+		return Err("the picture is larger than 15 MB".into());
+	}
+	if bytes.len() < 3 || bytes[..3] != [0xFF, 0xD8, 0xFF] {
+		return Err("only JPEG pictures are supported".into());
+	}
+	Ok(())
+}
+
+/// The stored background as a data URL, or None when there is none.
+#[tauri::command]
+fn background_get(app: AppHandle) -> Result<Option<String>, String> {
+	use base64::Engine as _;
+	let path = background_file(&app)?;
+	if !path.exists() {
+		return Ok(None);
+	}
+	let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+	Ok(Some(format!(
+		"data:image/jpeg;base64,{}",
+		base64::engine::general_purpose::STANDARD.encode(bytes)
+	)))
+}
+
+/// Stores a background picture sent as base64 JPEG.
+#[tauri::command]
+fn background_set(app: AppHandle, data: String) -> Result<(), String> {
+	use base64::Engine as _;
+	let bytes = base64::engine::general_purpose::STANDARD
+		.decode(data.as_bytes())
+		.map_err(|e| format!("bad picture data: {e}"))?;
+	check_background(&bytes)?;
+	let path = background_file(&app)?;
+	if let Some(dir) = path.parent() {
+		std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+	}
+	// Write to a temporary file first, so a failed write never leaves a broken picture.
+	let tmp = path.with_extension("jpg.tmp");
+	std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+	std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
+}
+
+/// Removes the stored background. Nothing stored is not an error.
+#[tauri::command]
+fn background_clear(app: AppHandle) -> Result<(), String> {
+	let path = background_file(&app)?;
+	match std::fs::remove_file(&path) {
+		Ok(()) => Ok(()),
+		Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+		Err(e) => Err(e.to_string()),
+	}
+}
+
 fn vault_file(app: &AppHandle) -> Result<PathBuf, String> {
 	Ok(data_dir(app)?.join("vault.json"))
 }
@@ -526,6 +588,9 @@ fn main() {
 			set_autostart,
 			set_close_to_tray,
 			vault_status,
+			background_get,
+			background_set,
+			background_clear,
 			vault_enable,
 			vault_unlock,
 			vault_lock,
@@ -539,4 +604,18 @@ fn main() {
 		])
 		.run(tauri::generate_context!())
 		.expect("error while running Hamseda");
+}
+
+#[cfg(test)]
+mod background_tests {
+	use super::check_background;
+
+	#[test]
+	fn keeps_jpeg_only_and_within_the_size_limit() {
+		assert!(check_background(&[0xFF, 0xD8, 0xFF, 0xE0, 0x00]).is_ok());
+		assert!(check_background(&[0x89, b'P', b'N', b'G']).is_err(), "PNG is not stored");
+		assert!(check_background(&[]).is_err(), "empty is not a picture");
+		let big = vec![0xFFu8; super::BACKGROUND_MAX_BYTES + 1];
+		assert!(check_background(&big).is_err(), "over 15 MB is refused");
+	}
 }

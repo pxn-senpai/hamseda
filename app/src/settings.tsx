@@ -5,8 +5,9 @@ import { setSoundsEnabled } from './sounds';
 import type { Key, Lang } from './i18n';
 import { DEFAULT_BINDINGS, parseBindings } from './lib/keys';
 import type { Bindings } from './lib/keys';
+import { loadBackground } from './lib/background';
 
-export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean';
+export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber';
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'invisible';
 export type TransmitSetting = 'voice' | 'ptt';
 export type ChannelNotifySetting = 'mentions' | 'all';
@@ -65,6 +66,15 @@ interface Settings {
   /** Lock the master password after this many idle minutes; 0 means never. */
   autoLockMin: number;
   setAutoLockMin: (min: number) => void;
+  /** Custom background picture (desktop only). null means none. */
+  bgUrl: string | null;
+  setBgUrl: (url: string | null) => void;
+  /** How much the picture is faded, 0 to 90 percent. */
+  bgFade: number;
+  setBgFade: (v: number) => void;
+  /** Blur of the picture, 0 to 20 px. */
+  bgBlur: number;
+  setBgBlur: (v: number) => void;
   setCloseToTray: (on: boolean) => void;
   /** Desktop notifications. This switch controls every popup. */
   desktopNotify: boolean;
@@ -134,7 +144,7 @@ function save(key: string, value: string) {
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => load('hamseda.lang', ['fa', 'en'], 'fa'));
   const [theme, setThemeState] = useState<ThemeSetting>(() =>
-    load('hamseda.theme', ['dark', 'light', 'system', 'amoled', 'ocean'], 'dark'),
+    load('hamseda.theme', ['dark', 'light', 'system', 'amoled', 'ocean', 'persian', 'aurora', 'sakura', 'forest', 'sunset', 'cyber'], 'dark'),
   );
   const [status, setStatusState] = useState<UserStatus>(() =>
     load('hamseda.status', ['online', 'idle', 'dnd', 'invisible'], 'online'),
@@ -173,6 +183,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [autostart, setAutostartState] = useState(() => load('hamseda.autostart', ['on', 'off'], 'off') === 'on');
   const [closeToTray, setCloseToTrayState] = useState(() => load('hamseda.closeToTray', ['on', 'off'], 'off') === 'on');
   const [autoLockMin, setAutoLockMinState] = useState(() => loadNumber('hamseda.autoLockMin', 0, 1440, 15));
+  const [bgUrl, setBgUrlState] = useState<string | null>(null);
+  const [bgFade, setBgFadeState] = useState(() => loadNumber('hamseda.bgFade', 0, 90, 45));
+  const [bgBlur, setBgBlurState] = useState(() => loadNumber('hamseda.bgBlur', 0, 20, 6));
+  useEffect(() => {
+    void loadBackground().then(setBgUrlState);
+  }, []);
+  useEffect(() => {
+    const el = document.documentElement;
+    if (bgUrl) {
+      el.classList.add('has-bg');
+      el.style.setProperty('--bg-image', `url("${bgUrl}")`);
+      el.style.setProperty('--bg-opacity', String((100 - bgFade) / 100));
+      el.style.setProperty('--bg-blur', `${bgBlur}px`);
+    } else {
+      el.classList.remove('has-bg');
+      el.style.removeProperty('--bg-image');
+    }
+  }, [bgUrl, bgFade, bgBlur]);
   const [desktopNotify, setDesktopNotifyState] = useState(
     () => load('hamseda.desktopNotify', ['on', 'off'], 'off') === 'on',
   );
@@ -282,6 +310,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setAutostartState(on);
     save('hamseda.autostart', on ? 'on' : 'off');
   }, []);
+  const setBgUrl = useCallback((url: string | null) => setBgUrlState(url), []);
+  const setBgFade = useCallback((v: number) => {
+    const n = Math.min(90, Math.max(0, Math.round(v)));
+    setBgFadeState(n);
+    save('hamseda.bgFade', String(n));
+  }, []);
+  const setBgBlur = useCallback((v: number) => {
+    const n = Math.min(20, Math.max(0, Math.round(v)));
+    setBgBlurState(n);
+    save('hamseda.bgBlur', String(n));
+  }, []);
   const setAutoLockMin = useCallback((min: number) => {
     const v = Math.min(1440, Math.max(0, Math.round(min)));
     setAutoLockMinState(v);
@@ -304,7 +343,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.keys',
       'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
       'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray',
-      'hamseda.autoLockMin',
+      'hamseda.autoLockMin', 'hamseda.bgFade', 'hamseda.bgBlur',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -355,6 +394,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setCloseToTray,
       autoLockMin,
       setAutoLockMin,
+      bgUrl,
+      setBgUrl,
+      bgFade,
+      setBgFade,
+      bgBlur,
+      setBgBlur,
       sounds,
       setSounds,
       botNames,
@@ -364,7 +409,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgFade, bgBlur, setBgUrl, setBgFade, setBgBlur],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

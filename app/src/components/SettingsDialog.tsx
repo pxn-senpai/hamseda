@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Moon, Sun, MonitorSmartphone, Droplets, Keyboard, Mic, Volume2, Bell, RefreshCw, SlidersHorizontal, FileText, Lock } from 'lucide-react';
+import { Moon, Sun, MonitorSmartphone, Droplets, Keyboard, Mic, Volume2, Bell, RefreshCw, SlidersHorizontal, FileText, Lock, Palette } from 'lucide-react';
 import { IS_DESKTOP, listAudioDevices } from '../bridge';
 import { openLogsDir } from '../lib/logs';
 import type { AudioDevices } from '../bridge';
@@ -11,6 +11,7 @@ import { Modal } from './Modal';
 import { UpdateSection } from './UpdateSection';
 import { VaultSettings } from './VaultSettings';
 import { PttKeyPicker } from './PttKeyPicker';
+import { BackgroundSettings } from './BackgroundSettings';
 import { ACTION_KEYS, DEFAULT_BINDINGS, bindingFromEvent, bindingLabel, validateBinding } from '../lib/keys';
 import type { ActionKey, BindingError } from '../lib/keys';
 
@@ -143,6 +144,12 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     { id: 'system', label: t('themeSystem'), icon: <MonitorSmartphone size={16} /> },
     { id: 'amoled', label: t('themeAmoled'), icon: <Moon size={16} /> },
     { id: 'ocean', label: t('themeOcean'), icon: <Droplets size={16} /> },
+    { id: 'persian', label: t('themePersian'), icon: <Palette size={16} /> },
+    { id: 'aurora', label: t('themeAurora'), icon: <Palette size={16} /> },
+    { id: 'sakura', label: t('themeSakura'), icon: <Palette size={16} /> },
+    { id: 'forest', label: t('themeForest'), icon: <Palette size={16} /> },
+    { id: 'sunset', label: t('themeSunset'), icon: <Palette size={16} /> },
+    { id: 'cyber', label: t('themeCyber'), icon: <Palette size={16} /> },
   ];
   const statuses: { id: UserStatus; label: string }[] = [
     { id: 'online', label: t('statusOnline') },
@@ -219,6 +226,8 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   ))}
                 </div>
               </div>
+
+              {IS_DESKTOP && <BackgroundSettings />}
 
               <div className="field">
                 <span>{t('status')}</span>

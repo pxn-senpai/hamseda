@@ -117,3 +117,59 @@
   --bad: #f0605d;
   --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
 }
+
+/* Plain color themes. They have no pictures; a custom background is a separate setting. */
+:root[data-theme='persian'] {
+  color-scheme: dark;
+  --bg-rail: #082033; --bg-pane: #0b2a44; --bg-chat: #0e3150; --bg-members: #0b2a44; --bg-panel: #071b2b;
+  --bg-input: #154466; --bg-hover: rgb(230 200 130 / 0.08); --bg-active: rgb(230 200 130 / 0.14);
+  --bg-modal: #0e3150; --border: rgb(230 200 130 / 0.16);
+  --text: #eef6f5; --text-muted: #9fc3c0; --text-faint: #5f8a88;
+  --accent: #2fc4b2; --accent-text: #06202c; --accent-soft: rgb(47 196 178 / 0.18);
+  --good: #3ccf91; --warn: #e8b04b; --bad: #f0605d; --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+:root[data-theme='aurora'] {
+  color-scheme: dark;
+  --bg-rail: #0a1530; --bg-pane: #101d3e; --bg-chat: #151f48; --bg-members: #101d3e; --bg-panel: #0a1229;
+  --bg-input: #1f2d5c; --bg-hover: rgb(255 255 255 / 0.06); --bg-active: rgb(255 255 255 / 0.11);
+  --bg-modal: #151f48; --border: rgb(255 255 255 / 0.1);
+  --text: #eef0ff; --text-muted: #a9b4d6; --text-faint: #6c77a0;
+  --accent: #7cf0c0; --accent-text: #0a1a2a; --accent-soft: rgb(124 240 192 / 0.18);
+  --good: #3ccf91; --warn: #f0b34a; --bad: #f0605d; --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+:root[data-theme='sakura'] {
+  color-scheme: light;
+  --bg-rail: #f6dce6; --bg-pane: #fbe9f0; --bg-chat: #fff6f9; --bg-members: #fbe9f0; --bg-panel: #f3d6e1;
+  --bg-input: #ffffff; --bg-hover: rgb(0 0 0 / 0.04); --bg-active: rgb(0 0 0 / 0.08);
+  --bg-modal: #fff6f9; --border: rgb(120 40 70 / 0.14);
+  --text: #4a2432; --text-muted: #8a5068; --text-faint: #b08496;
+  --accent: #d6457e; --accent-text: #ffffff; --accent-soft: rgb(214 69 126 / 0.14);
+  --good: #17a673; --warn: #c98a12; --bad: #d63f3c; --shadow: 0 12px 40px rgb(90 30 50 / 0.2);
+}
+:root[data-theme='forest'] {
+  color-scheme: dark;
+  --bg-rail: #0a1e16; --bg-pane: #0f2a1f; --bg-chat: #123326; --bg-members: #0f2a1f; --bg-panel: #081a13;
+  --bg-input: #1d4a36; --bg-hover: rgb(255 255 255 / 0.06); --bg-active: rgb(255 255 255 / 0.1);
+  --bg-modal: #123326; --border: rgb(143 214 148 / 0.14);
+  --text: #e5f3e8; --text-muted: #9cc2a6; --text-faint: #5f7f69;
+  --accent: #8fd694; --accent-text: #0d2416; --accent-soft: rgb(143 214 148 / 0.18);
+  --good: #3ccf91; --warn: #e0c15a; --bad: #f0605d; --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+:root[data-theme='sunset'] {
+  color-scheme: dark;
+  --bg-rail: #2a1640; --bg-pane: #351c49; --bg-chat: #3d1f4d; --bg-members: #351c49; --bg-panel: #230f30;
+  --bg-input: #5a2a50; --bg-hover: rgb(255 220 180 / 0.07); --bg-active: rgb(255 220 180 / 0.13);
+  --bg-modal: #3d1f4d; --border: rgb(255 200 160 / 0.16);
+  --text: #fff3ea; --text-muted: #e7b9a8; --text-faint: #a77f78;
+  --accent: #ffb36b; --accent-text: #3a1420; --accent-soft: rgb(255 179 107 / 0.2);
+  --good: #3ccf91; --warn: #ffc27a; --bad: #ff6f6f; --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+:root[data-theme='cyber'] {
+  color-scheme: dark;
+  --bg-rail: #03040b; --bg-pane: #070a16; --bg-chat: #0a0f1e; --bg-members: #070a16; --bg-panel: #03040a;
+  --bg-input: #111a33; --bg-hover: rgb(34 240 255 / 0.07); --bg-active: rgb(34 240 255 / 0.13);
+  --bg-modal: #0a0f1e; --border: rgb(34 240 255 / 0.18);
+  --text: #dff; --text-muted: #7fb6c0; --text-faint: #4a6d75;
+  --accent: #22f0ff; --accent-text: #00121a; --accent-soft: rgb(34 240 255 / 0.18);
+  --good: #3ccf91; --warn: #f0b34a; --bad: #ff4d6d; --shadow: 0 12px 40px rgb(0 0 0 / 0.8);
+}
