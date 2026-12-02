@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.32': {
+    fa: [
+      'قفل با رمز اصلی (اختیاری): با یک رمز، برنامه قفل می‌شود و هویت‌های شما رمزدار ذخیره می‌شوند. از بخش «امنیت» در تنظیمات فعال کنید',
+      'قفل خودکار بعد از ۰، ۵، ۱۵ یا ۳۰ دقیقه بیکاری، و دکمه‌ی «قفل کردن فوری»',
+      'پشتیبان رمزدار: یک فایل پشتیبان از هویت‌ها بسازید و هر وقت لازم شد برگردانید. هنگام بازیابی، برای هر هویت متناقض انتخاب کنید کدام نگه داشته شود',
+      'اگر رمز اصلی را فراموش کردید، با یک فایل پشتیبان و رمز آن می‌توانید رمز جدید تعیین کنید',
+    ],
+    en: [
+      'Master password (optional): lock ava with one password. Your identities are then stored encrypted. Turn it on in Settings, Security',
+      'Auto-lock after 0, 5, 15 or 30 minutes of inactivity, and a "Lock now" button',
+      'Encrypted backup: make a backup file of your identities and restore it any time. When restoring, choose which copy to keep for each conflicting identity',
+      'If you forget the master password, you can set a new one with a backup file and its password',
+    ],
+  },
   '0.2.31': {
     fa: [
       'اعلان پیام کانال: انتخاب کنید فقط وقتی اسمتان گفته می‌شود اعلان بدهد، یا برای همه‌ی پیام‌ها',
