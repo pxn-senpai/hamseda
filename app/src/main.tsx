@@ -5,6 +5,7 @@ import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/600.css';
 import './styles/theme.css';
 import './styles/layout.css';
+import './styles/motion.css';
 import { SettingsProvider } from './settings';
 import { App } from './App';
 
