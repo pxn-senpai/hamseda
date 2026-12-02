@@ -63,6 +63,12 @@ export function playLeave() {
   play([880, 659.25], 0.16);
 }
 
+// Three rising notes when WE enter a channel. Different from the two-note join sound
+// that plays when someone else enters the channel we are in.
+export function playSelfJoin() {
+  play([523.25, 783.99, 1046.5], 0.17);
+}
+
 /** Two short rising notes, for a mention or a private message. */
 export function playMention() {
   if (!enabled) return;
