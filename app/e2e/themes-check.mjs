@@ -17,7 +17,7 @@ await p.locator('.st-nav button:has-text("ظاهر"), .st-nav button:has-text("A
 const themes = [['persian', 'کاشی ایرانی'], ['aurora', 'شفق شمالی'], ['sakura', 'گیلاس بهاری'], ['forest', 'جنگل'], ['sunset', 'غروب کویر'], ['cyber', 'شبکه‌ی نئون']];
 const seen = new Set();
 for (const [id, label] of themes) {
-  await p.locator(`.segmented button:has-text("${label}")`).first().click();
+  await p.locator(`.theme-item:has-text("${label}")`).first().click();
   await p.waitForTimeout(120);
   const attr = await p.evaluate(() => document.documentElement.dataset.theme);
   const bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);

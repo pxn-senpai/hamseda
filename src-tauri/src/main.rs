@@ -365,6 +365,104 @@ fn background_clear(app: AppHandle) -> Result<(), String> {
 	}
 }
 
+/// Largest custom font we keep, in bytes.
+const FONT_MAX_BYTES: usize = 10 * 1024 * 1024;
+
+fn fonts_dir(app: &AppHandle) -> Result<PathBuf, String> {
+	let dir = data_dir(app)?.join("fonts");
+	std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+	Ok(dir)
+}
+
+/// Keeps only plain file names with a font extension, so a name can never point outside the fonts folder.
+/// Returns "type" when the name is not allowed.
+fn safe_font_name(name: &str) -> Result<String, String> {
+	let chars_ok = name
+		.chars()
+		.all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ' ' | '.'));
+	let lower = name.to_ascii_lowercase();
+	let ext_ok = [".ttf", ".otf", ".woff", ".woff2"].iter().any(|e| lower.ends_with(e));
+	if name.is_empty() || name.len() > 96 || name.starts_with('.') || !chars_ok || !ext_ok {
+		return Err("type".into());
+	}
+	Ok(name.to_string())
+}
+
+/// Accepts TrueType, OpenType and WOFF files only, and only up to the size limit.
+/// Returns "type" or "size" so the page can show the right message.
+fn check_font(bytes: &[u8]) -> Result<(), String> {
+	if bytes.len() > FONT_MAX_BYTES {
+		return Err("size".into());
+	}
+	let magic: &[u8] = bytes.get(..4).unwrap_or(&[]);
+	let known = matches!(
+		magic,
+		[0x00, 0x01, 0x00, 0x00] | [b't', b'r', b'u', b'e'] | [b'O', b'T', b'T', b'O'] | [b'w', b'O', b'F', b'F'] | [b'w', b'O', b'F', b'2']
+	);
+	if !known {
+		return Err("type".into());
+	}
+	Ok(())
+}
+
+/// File names of the custom fonts the user added.
+#[tauri::command]
+fn fonts_list(app: AppHandle) -> Result<Vec<String>, String> {
+	let dir = fonts_dir(&app)?;
+	let mut names: Vec<String> = std::fs::read_dir(&dir)
+		.map_err(|e| e.to_string())?
+		.filter_map(|e| e.ok())
+		.filter_map(|e| e.file_name().into_string().ok())
+		.filter(|n| safe_font_name(n).is_ok())
+		.collect();
+	names.sort();
+	Ok(names)
+}
+
+/// One custom font as base64, so the page can load it.
+#[tauri::command]
+fn font_read(app: AppHandle, name: String) -> Result<String, String> {
+	use base64::Engine as _;
+	let name = safe_font_name(&name)?;
+	let bytes = std::fs::read(fonts_dir(&app)?.join(&name)).map_err(|e| e.to_string())?;
+	Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
+/// Stores a font the user picked, sent as base64. Returns the stored name.
+#[tauri::command]
+fn font_add(app: AppHandle, name: String, data: String) -> Result<String, String> {
+	use base64::Engine as _;
+	let name = safe_font_name(&name)?;
+	// Refuse huge data before decoding: base64 text is about a third larger than the file.
+	if data.len() > FONT_MAX_BYTES / 3 * 4 + 8 {
+		return Err("size".into());
+	}
+	let bytes = base64::engine::general_purpose::STANDARD
+		.decode(data.as_bytes())
+		.map_err(|_| "type".to_string())?;
+	check_font(&bytes)?;
+	let dir = fonts_dir(&app)?;
+	let path = dir.join(&name);
+	if path.exists() {
+		return Err("exists".into());
+	}
+	let tmp = dir.join(format!("{name}.tmp"));
+	std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+	std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+	Ok(name)
+}
+
+/// Removes a custom font. Nothing stored is not an error.
+#[tauri::command]
+fn font_remove(app: AppHandle, name: String) -> Result<(), String> {
+	let name = safe_font_name(&name)?;
+	match std::fs::remove_file(fonts_dir(&app)?.join(&name)) {
+		Ok(()) => Ok(()),
+		Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+		Err(e) => Err(e.to_string()),
+	}
+}
+
 fn vault_file(app: &AppHandle) -> Result<PathBuf, String> {
 	Ok(data_dir(app)?.join("vault.json"))
 }
@@ -617,6 +715,10 @@ fn main() {
 			tray_set_style,
 			vault_status,
 			background_get,
+			fonts_list,
+			font_read,
+			font_add,
+			font_remove,
 			background_set,
 			background_clear,
 			vault_enable,
@@ -645,5 +747,24 @@ mod background_tests {
 		assert!(check_background(&[]).is_err(), "empty is not a picture");
 		let big = vec![0xFFu8; super::BACKGROUND_MAX_BYTES + 1];
 		assert!(check_background(&big).is_err(), "over 15 MB is refused");
+	}
+}
+
+#[cfg(test)]
+mod font_tests {
+	use super::{check_font, safe_font_name};
+
+	#[test]
+	fn accepts_font_files_and_plain_names_only() {
+		assert!(check_font(&[0x00, 0x01, 0x00, 0x00, 0x00]).is_ok());
+		assert!(check_font(b"OTTO....").is_ok());
+		assert!(check_font(b"wOF2....").is_ok());
+		assert!(check_font(b"\x89PNG").is_err(), "a picture is not a font");
+		assert!(check_font(&[]).is_err(), "empty is not a font");
+		assert!(safe_font_name("Shabnam.ttf").is_ok());
+		assert!(safe_font_name("../evil.ttf").is_err(), "no folders in names");
+		assert!(safe_font_name("a/b.ttf").is_err(), "no folders in names");
+		assert!(safe_font_name(".hidden.ttf").is_err(), "no hidden files");
+		assert!(safe_font_name("notes.exe").is_err(), "only font extensions");
 	}
 }

@@ -34,7 +34,7 @@ await p.waitForTimeout(100);
 const stroke = await p.evaluate(() => document.documentElement.style.getPropertyValue('--icon-stroke'));
 check('bold icon style sets the stroke variable', stroke === '2.75', `stroke=${stroke}`);
 const iconWidth = await p.evaluate(() => {
-  const svg = document.querySelector('.st-body svg[stroke-width]');
+  const svg = document.querySelector('.st-nav svg[stroke-width]');
   return svg ? getComputedStyle(svg).strokeWidth : 'none';
 });
 check('line icons really get the bold stroke', parseFloat(iconWidth) === 2.75, `computed=${iconWidth}`);
@@ -48,14 +48,17 @@ check('normal icon style is the default 2', (await p.evaluate(() => document.doc
 
 // Font
 const fontGroup = p.locator('[aria-label="فونت"], [aria-label="Font"]');
-await fontGroup.locator('button:has-text("Fira Sans")').click();
+check('font picker has the three ready fonts', (await fontGroup.locator('button').count()) === 3);
+check('custom font upload is hidden outside the desktop app', (await p.locator('.font-add').count()) === 0);
+await fontGroup.locator('button:has-text("نوتو نسخ")').click();
 await p.waitForTimeout(100);
 const fontVar = await p.evaluate(() => document.documentElement.style.getPropertyValue('--font'));
 const bodyFont = await p.evaluate(() => getComputedStyle(document.body).fontFamily);
-check('Fira Sans sets the interface font', fontVar.includes('Fira Sans') && bodyFont.includes('Fira Sans'), bodyFont.slice(0, 40));
-await fontGroup.locator('button:has-text("پیش‌فرض تم"), button:has-text("Theme default")').click();
+check('Noto Naskh sets the interface font', fontVar.includes('Noto Naskh Arabic') && bodyFont.includes('Noto Naskh Arabic'), bodyFont.slice(0, 40));
+await fontGroup.locator('button:has-text("وزیرمتن")').click();
 await p.waitForTimeout(80);
-check('theme default font removes the override', (await p.evaluate(() => document.documentElement.style.getPropertyValue('--font'))) === '');
+check('Vazirmatn is back as the default font', (await p.evaluate(() => document.documentElement.style.getPropertyValue('--font'))).includes('Vazirmatn'));
+check('font choice is saved', (await p.evaluate(() => localStorage.getItem('hamseda.uiFont'))) === 'vazir');
 
 // Text size
 const sizeGroup = p.locator('[aria-label="اندازه‌ی متن"], [aria-label="Text size"]');
@@ -68,6 +71,14 @@ check('small text sets zoom 0.92', (await p.evaluate(() => document.documentElem
 await sizeGroup.locator('button').nth(1).click(); // medium
 await p.waitForTimeout(80);
 check('medium text removes zoom', (await p.evaluate(() => document.documentElement.style.getPropertyValue('zoom'))) === '');
+
+// Theme picker: diamond swatches, active one marked
+const themeItems = p.locator('.theme-item');
+check('theme picker shows all 11 themes', (await themeItems.count()) === 11);
+await p.locator('.theme-item:has-text("کاشی ایرانی")').click();
+check('active theme is marked', (await p.locator('.theme-item.on').count()) === 1);
+await p.locator('.theme-reset').click();
+check('reset goes back to the dark theme', (await p.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
 
 // Desktop-only controls stay hidden in the browser
 check('tray color is hidden outside the desktop app', (await p.locator('[aria-label="رنگ آیکون تری"], [aria-label="Tray icon color"]').count()) === 0);

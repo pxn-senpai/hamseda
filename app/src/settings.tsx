@@ -7,23 +7,41 @@ import { DEFAULT_BINDINGS, parseBindings } from './lib/keys';
 import type { Bindings } from './lib/keys';
 import { loadBackground } from './lib/background';
 import { invoke } from '@tauri-apps/api/core';
+import { customFamily, loadCustomFonts } from './lib/fonts';
 
 export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber';
 /** Lines of icons inside the app: thin, normal (default) or bold. */
 export type IconStyle = 'thin' | 'normal' | 'bold';
 /** Font of the interface; 'default' keeps the font of the chosen theme. */
-export type UiFont = 'default' | 'vazir' | 'inter' | 'fira';
+export type UiFont = 'vazir' | 'noto-sans' | 'noto-naskh' | `custom:${string}`;
 /** Text size of the whole interface. */
 export type UiSize = 'small' | 'medium' | 'large';
 /** Color of the small tray icon next to the clock (desktop only). */
 export type TrayStyle = 'blue' | 'gold' | 'green' | 'pink';
 
 const ICON_STROKE: Record<IconStyle, string> = { thin: '1.25', normal: '2', bold: '2.75' };
-const FONT_STACK: Record<Exclude<UiFont, 'default'>, string> = {
-  vazir: "'Vazirmatn', 'Inter Variable', system-ui, sans-serif",
-  inter: "'Inter Variable', 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  fira: "'Fira Sans', 'Vazirmatn', system-ui, sans-serif",
+const BUILT_IN_FONTS = ['vazir', 'noto-sans', 'noto-naskh'] as const;
+const FONT_STACK: Record<(typeof BUILT_IN_FONTS)[number], string> = {
+  vazir: "'Vazirmatn', system-ui, sans-serif",
+  'noto-sans': "'Noto Sans Arabic', 'Vazirmatn', system-ui, sans-serif",
+  'noto-naskh': "'Noto Naskh Arabic', 'Vazirmatn', serif",
 };
+/** The CSS font list for the chosen font; a custom font uses the family it was registered under. */
+export function fontStack(v: UiFont): string {
+  if (v.startsWith('custom:')) return `'${customFamily(v.slice(7))}', 'Vazirmatn', system-ui, sans-serif`;
+  return FONT_STACK[v as (typeof BUILT_IN_FONTS)[number]] ?? FONT_STACK.vazir;
+}
+/** Reads the saved font; anything unknown falls back to Vazirmatn. */
+function readFont(): UiFont {
+  try {
+    const raw = localStorage.getItem('hamseda.uiFont');
+    if (raw && (BUILT_IN_FONTS as readonly string[]).includes(raw)) return raw as UiFont;
+    if (raw && raw.startsWith('custom:') && raw.length > 7) return raw as UiFont;
+  } catch {
+    /* storage can be blocked; the default is fine */
+  }
+  return 'vazir';
+}
 const UI_ZOOM: Record<Exclude<UiSize, 'medium'>, string> = { small: '0.92', large: '1.12' };
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'invisible';
 export type TransmitSetting = 'voice' | 'ptt';
@@ -214,8 +232,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [bgBlur, setBgBlurState] = useState(() => loadNumber('hamseda.bgBlur', 0, 20, 6));
   const [iconStyle, setIconStyleState] = useState<IconStyle>(() =>
     load('hamseda.iconStyle', ['thin', 'normal', 'bold'], 'normal'));
-  const [uiFont, setUiFontState] = useState<UiFont>(() =>
-    load('hamseda.uiFont', ['default', 'vazir', 'inter', 'fira'], 'default'));
+  const [uiFont, setUiFontState] = useState<UiFont>(() => readFont());
   const [uiSize, setUiSizeState] = useState<UiSize>(() =>
     load('hamseda.uiSize', ['small', 'medium', 'large'], 'medium'));
   const [trayStyle, setTrayStyleState] = useState<TrayStyle>(() =>
@@ -242,9 +259,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const el = document.documentElement;
-    if (uiFont === 'default') el.style.removeProperty('--font');
-    else el.style.setProperty('--font', FONT_STACK[uiFont]);
+    el.style.setProperty('--font', fontStack(uiFont));
   }, [uiFont]);
+
+  // Custom fonts are loaded once, when the desktop app starts, so a saved one works at once.
+  useEffect(() => {
+    if (!('__TAURI_INTERNALS__' in window)) return;
+    void loadCustomFonts().catch(() => {
+      /* a font that cannot be read is skipped; the rest still load */
+    });
+  }, []);
 
   useEffect(() => {
     const el = document.documentElement;

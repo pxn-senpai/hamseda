@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.36': {
+    fa: [
+      'طراحی جدید بخش تم: تم‌ها دایره‌ای‌ها حالا لوزی هستند، گروه‌بندی شده‌اند و تم فعال مشخص است',
+      'فونت‌های فارسی واقعی: وزیرمتن، نوتو سنز و نوتو نسخ؛ متن فارسی حالا با فونت انتخابی نمایش داده می‌شود',
+      'افزودن فونت دلخواه: فونت TTF، OTF یا WOFF2 خودتان را تا ۱۰ مگابایت اضافه کنید',
+      'صدای خروج از ویس: وقتی خودتان از کانال خارج می‌شوید، صدایی متفاوت با صدای ورود پخش می‌شود',
+    ],
+    en: [
+      'Redesigned theme picker: diamond swatches, grouped themes and a clear active theme',
+      'Real Persian fonts: Vazirmatn, Noto Sans and Noto Naskh; Persian text now uses the chosen font',
+      'Add your own font: TTF, OTF or WOFF2 up to 10 MB',
+      'Leaving voice: when you leave a channel, you hear a sound that is different from the join sound',
+    ],
+  },
   '0.2.35': {
     fa: [
       'بخش جدید «ظاهر» در تنظیمات: تم و تصویر زمینه به این بخش منتقل شدند',
