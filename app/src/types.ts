@@ -90,6 +90,8 @@ export interface ServerState {
   privateMessages?: Record<number, ChatMessage[]>;
   /** Avatar pictures from the server, by client id (data URLs). */
   avatars?: Record<number, string>;
+  /** Client ids of people sending voice right now (speaking indicator). */
+  talkingIds?: number[];
   /** Recent TS6 screen-share signalling commands, consumed by the stream UI. */
   streamCommands?: StreamCommandEvent[];
 }
@@ -102,4 +104,5 @@ export type BridgeEvent =
   | { type: 'message'; connId: string; channelId: number; pmWith?: number; message: ChatMessage }
   | { type: 'notice'; connId: string; code: string; message: string }
   | { type: 'avatar'; connId: string; clientId: number; dataUrl: string }
+  | { type: 'talking'; connId: string; clientIds: number[] }
   | { type: 'streamCommand'; connId: string; command: string; arguments: [string, string][] };

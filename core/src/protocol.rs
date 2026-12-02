@@ -94,6 +94,11 @@ pub enum Event {
 		code: String,
 		message: String,
 	},
+	/// Who is sending voice right now, by client id. Sent only when that set changes.
+	Talking {
+		conn_id: String,
+		client_ids: Vec<u16>,
+	},
 	/// A client's avatar, downloaded from the server, as a `data:` URL.
 	Avatar {
 		conn_id: String,

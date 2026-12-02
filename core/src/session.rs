@@ -15,7 +15,7 @@ use tsclientlib::{ChannelId, ClientId, Connection, DisconnectOptions, FileDownlo
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use tsproto_packets::packets::{Direction, Flags, InAudioBuf, OutCommand, PacketType};
+use tsproto_packets::packets::{AudioData, Direction, Flags, InAudioBuf, OutCommand, PacketType};
 
 use crate::audio::{self, PacketSink, Playback, Sender, TransmitMode};
 use crate::protocol::{Action, ChatFrom, ChatMessage, ChatTarget, ConnState, Event, TransmitConfig};
@@ -28,6 +28,56 @@ const RETRY_DELAY: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// How long to wait for the server's first book before giving up.
 const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// A person counts as talking for this long after their last voice packet.
+const SPEAK_HOLD: std::time::Duration = std::time::Duration::from_millis(600);
+/// How often the talking set is checked.
+const SPEAK_TICK: std::time::Duration = std::time::Duration::from_millis(150);
+
+/// Tracks who is sending voice, for the speaking indicator.
+#[derive(Default)]
+pub struct Speakers {
+	last: HashMap<u16, std::time::Instant>,
+	sent: Vec<u16>,
+}
+
+impl Speakers {
+	/// A voice packet arrived from this client.
+	pub fn heard(&mut self, id: u16, now: std::time::Instant) {
+		self.last.insert(id, now);
+	}
+
+	/// Forgets people who have been quiet for `SPEAK_HOLD`. Returns the new set only when it changed.
+	pub fn tick(&mut self, now: std::time::Instant) -> Option<Vec<u16>> {
+		self.last.retain(|_, seen| now.duration_since(*seen) < SPEAK_HOLD);
+		let mut ids: Vec<u16> = self.last.keys().copied().collect();
+		ids.sort_unstable();
+		if ids == self.sent {
+			return None;
+		}
+		self.sent = ids.clone();
+		Some(ids)
+	}
+}
+
+#[cfg(test)]
+mod speakers_tests {
+	use super::*;
+
+	#[test]
+	fn talking_set_follows_voice_packets() {
+		let mut s = Speakers::default();
+		let t0 = std::time::Instant::now();
+		assert_eq!(s.tick(t0), None, "nobody talking: nothing to report");
+		s.heard(7, t0);
+		s.heard(3, t0);
+		assert_eq!(s.tick(t0), Some(vec![3, 7]), "sorted, and reported once");
+		assert_eq!(s.tick(t0 + SPEAK_TICK), None, "unchanged set is not reported again");
+		s.heard(7, t0 + SPEAK_HOLD);
+		// 3 has been quiet for the whole hold time; 7 is still talking.
+		assert_eq!(s.tick(t0 + SPEAK_HOLD), Some(vec![7]));
+		assert_eq!(s.tick(t0 + SPEAK_HOLD * 3), Some(vec![]), "silence after the hold time is reported");
+	}
+}
 
 /// Largest avatar we send or accept, in bytes (TeamSpeak's own default limit is 500 KB).
 const MAX_AVATAR_BYTES: usize = 500 * 1024;
@@ -191,6 +241,8 @@ async fn run(
 	let mut uploads: HashMap<FiletransferHandle, Vec<u8>> = HashMap::new();
 	// (client id, avatar name) pairs already requested, so each avatar is asked for once.
 	let mut asked: HashSet<(u16, String)> = HashSet::new();
+	let mut speakers = Speakers::default();
+	let mut speak_tick = tokio::time::interval(SPEAK_TICK);
 	loop {
 		let (frames, audio_errors) = match engine.as_mut() {
 			Some(engine) => (Some(&mut engine.frames), Some(&mut engine.errors)),
@@ -218,6 +270,7 @@ async fn run(
 			frame = next_frame(frames) => Step::Frame(frame),
 			error = next_audio_error(audio_errors) => Step::AudioError(error),
 			_ = &mut connect_deadline, if !connected => Step::TimedOut,
+			_ = speak_tick.tick() => Step::SpeakTick,
 		};
 
 		match step {
@@ -287,8 +340,20 @@ async fn run(
 			}
 			Step::CommandError(message) => send_notice(events, conn_id, "server_command", message),
 			Step::Audio(packet) => {
+				// Remember who is sending voice, for the speaking indicator.
+				if let AudioData::S2C { from, .. } | AudioData::S2CWhisper { from, .. } = packet.data().data() {
+					speakers.heard(*from, std::time::Instant::now());
+				}
 				// Hand the packet to the speaker thread. Never blocks.
 				let _ = audio_state.sink.send(packet);
+			}
+			Step::SpeakTick => {
+				if let Some(ids) = speakers.tick(std::time::Instant::now()) {
+					let _ = events.send(Event::Talking {
+						conn_id: conn_id.to_owned(),
+						client_ids: ids,
+					});
+				}
 			}
 			Step::Frame(Some(frame)) => {
 				// The microphone can deliver frames while the server is still answering.
@@ -408,6 +473,7 @@ enum Step {
 	Failed(String),
 	Closed,
 	TimedOut,
+	SpeakTick,
 	Action(Option<Action>),
 	Download(FiletransferHandle, FileDownloadResult),
 	Upload(FiletransferHandle, tsclientlib::FileUploadResult),

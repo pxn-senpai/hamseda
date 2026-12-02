@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { BridgeEvent, ServerConfig, ServerState, ChatMessage } from './types';
+import type { BridgeEvent, ServerConfig, ServerState, ChatMessage, Snapshot } from './types';
 import { createDemoSession } from '../../bridge/src/demo.mjs';
 import type { DemoSession } from '../../bridge/src/demo.mjs';
 
@@ -23,6 +23,12 @@ type Action =
   | { type: 'remove'; id: string }
   | { type: 'bridgeDown' }
   | { type: 'event'; event: BridgeEvent };
+
+/** Marks who is sending voice right now on a snapshot's client list. */
+function withTalking(snapshot: Snapshot, ids: number[]): Snapshot {
+  const talking = new Set(ids);
+  return { ...snapshot, clients: snapshot.clients.map((c) => ({ ...c, talking: talking.has(c.id) })) };
+}
 
 function reducer(state: Servers, action: Action): Servers {
   switch (action.type) {
@@ -100,12 +106,23 @@ function reducer(state: Servers, action: Action): Servers {
               status: ev.state,
               message: ev.message,
               // a fresh connection starts with a clean slate
-              ...(ev.state === 'connecting' ? { snapshot: undefined, messages: {}, avatars: {} } : {}),
+              ...(ev.state === 'connecting' ? { snapshot: undefined, messages: {}, avatars: {}, talkingIds: undefined } : {}),
             },
           };
         case 'snapshot': {
           const { type: _t, connId: _c, ...snapshot } = ev;
-          return { ...state, [ev.connId]: { ...s, snapshot } };
+          // Once the app has reported who talks, that report is the truth for the client list.
+          return { ...state, [ev.connId]: { ...s, snapshot: s.talkingIds ? withTalking(snapshot, s.talkingIds) : snapshot } };
+        }
+        case 'talking': {
+          return {
+            ...state,
+            [ev.connId]: {
+              ...s,
+              talkingIds: ev.clientIds,
+              snapshot: s.snapshot ? withTalking(s.snapshot, ev.clientIds) : s.snapshot,
+            },
+          };
         }
         case 'clientPatch': {
           if (!s.snapshot) return state;
