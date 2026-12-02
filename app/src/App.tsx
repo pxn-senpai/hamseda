@@ -42,6 +42,8 @@ import { writeLog } from './lib/logs';
 // TeamSpeak 6 screen share is kept in the code for later, but it is not offered to users yet.
 // Set to true only after TS6 signalling is authorized and tested.
 const TS6_SCREEN_SHARE = false;
+// The screen share button in the server rail is hidden for now. Set to true to show it again.
+const SHOW_SCREEN_SHARE_BUTTON = false;
 import type { ChatMessage } from './types';
 
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
@@ -453,6 +455,7 @@ export function App() {
               if (shareOn) stopShare();
               else if (roomKey) void startShare(roomKey);
             }}
+            showShare={SHOW_SCREEN_SHARE_BUTTON}
             onOpenPrivate={() => {
               // Open the most recent private chat; with none yet, say so.
               if (dms.length > 0) openDm(dms[0].connId, dms[0].clientId);

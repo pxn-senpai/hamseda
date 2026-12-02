@@ -27,9 +27,11 @@ interface Props {
   sharing: boolean;
   canShare: boolean;
   onToggleShare: () => void;
+  /** Hides the screen share button. The sharing code stays in place. */
+  showShare?: boolean;
 }
 
-export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, onOpenPrivate, pmUnread, sharing, canShare, onToggleShare }: Props) {
+export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, onOpenPrivate, pmUnread, sharing, canShare, onToggleShare, showShare = true }: Props) {
   const { t } = useSettings();
   return (
     <nav className="rail" aria-label={t('appName')}>
@@ -73,6 +75,7 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
           <i className={`rail-status ${status}`} />
         </button>
       ))}
+      {showShare && (
       <button
         className={`rail-item share${sharing ? ' on' : ''}`}
         onClick={onToggleShare}
@@ -82,6 +85,7 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
       >
         {sharing ? <MonitorOff size={22} /> : <MonitorUp size={22} />}
       </button>
+      )}
       <button className="rail-item add" onClick={onAdd} data-tip={t('addServer')} aria-label={t('addServer')}>
         <Plus size={22} />
       </button>
