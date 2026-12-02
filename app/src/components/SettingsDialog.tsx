@@ -10,6 +10,7 @@ import type { Lang } from '../i18n';
 import { Modal } from './Modal';
 import { UpdateSection } from './UpdateSection';
 import { VaultSettings } from './VaultSettings';
+import { PttKeyPicker } from './PttKeyPicker';
 import { ACTION_KEYS, DEFAULT_BINDINGS, bindingFromEvent, bindingLabel, validateBinding } from '../lib/keys';
 import type { ActionKey, BindingError } from '../lib/keys';
 
@@ -281,6 +282,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   </button>
                 ))}
               </div>
+              {transmit === 'ptt' && <PttKeyPicker />}
               {transmit === 'voice' && (
                 <div className="select-row">
                   <span>
