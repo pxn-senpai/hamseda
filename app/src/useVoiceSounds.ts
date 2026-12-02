@@ -36,7 +36,9 @@ export function useVoiceSounds(servers: Record<string, ServerState>, options: Pr
         continue;
       }
       const me = snap.clients.find((c) => c.isSelf);
-      const channel = me ? me.channelId : null;
+      // A snapshot without our own client is not a move: keep the last known state, so no sound plays.
+      if (!me) continue;
+      const channel = me.channelId;
       const others = new Map<number, number>();
       const names = new Map<number, string>();
       for (const c of snap.clients) {
