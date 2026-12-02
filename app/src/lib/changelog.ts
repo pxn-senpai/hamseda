@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.33': {
+    fa: [
+      'کلید صحبت: در حالت «فشار دادن برای صحبت»، کلید را خودتان انتخاب کنید. انتخاب سریع، پیش‌فرض، و تست همان‌جا: کلید را نگه دارید تا ببینید کار می‌کند',
+      'نشانگر صحبت: حلقه‌ی دور آواتار و نوار موج کنار اسم کسی که حرف می‌زند، حالا روی سرورهای واقعی هم نشان داده می‌شود',
+      'بات‌های موزیک: اتاق‌هایی که داخل دسته‌ی بالایی‌شان آدم هست، دیگر با بستن آن دسته مخفی نمی‌شوند',
+      'صدای ورود: وقتی خودتان وارد کانال می‌شوید، صدای جدای سه‌نتی پخش می‌شود. صدای ورود دیگران به کانال شما همان قبلی است',
+      'انیمیشن دکمه‌ها: هر دکمه بسته به کاری که می‌کند حرکت متفاوتی دارد (ارسال با موج، حذف با لرزش، و …). اگر «کاهش حرکت» در سیستم روشن باشد، انیمیشنی نیست',
+    ],
+    en: [
+      'Talk key: in push-to-talk mode, choose your own key. Quick picks, a default button, and a test in place: hold the key to see that it works',
+      'Speaking indicator: the ring around the avatar and the wave next to the name of whoever is talking now also show on real servers',
+      'Music bots: rooms with people in them are no longer hidden when the category above them is collapsed',
+      'Join sound: when you enter a channel you hear a separate three-note sound. The sound for someone else joining your channel is unchanged',
+      'Button animations: each button moves in a way that fits what it does (send ripples, delete shakes, and so on). If reduced motion is on in your system, there is no animation',
+    ],
+  },
   '0.2.32': {
     fa: [
       'قفل با رمز اصلی (اختیاری): با یک رمز، برنامه قفل می‌شود و هویت‌های شما رمزدار ذخیره می‌شوند. از بخش «امنیت» در تنظیمات فعال کنید',
