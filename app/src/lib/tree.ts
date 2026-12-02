@@ -24,11 +24,15 @@ export function buildRows(channels: Channel[], occupied?: Set<number>): Row[] {
 
   const walk = (list: Channel[], depth: number) => {
     for (const ch of list) {
-      // A spacer with people in it is shown as a room too, so those people can be seen and joined.
-      if (ch.isSpacer && depth === 0 && !occupied?.has(ch.id)) {
-        category = `cat-${ch.id}`;
-        rows.push({ kind: 'category', key: category, label: spacerLabel(ch.name) });
-        continue;
+      if (ch.isSpacer && depth === 0) {
+        if (!occupied?.has(ch.id)) {
+          category = `cat-${ch.id}`;
+          rows.push({ kind: 'category', key: category, label: spacerLabel(ch.name) });
+          continue;
+        }
+        // A spacer with people in it is shown as a room, so those people can be seen and joined.
+        // It must not belong to the category above it, or hiding that category would hide the room too.
+        category = null;
       }
       rows.push({ kind: 'channel', key: `ch-${ch.id}`, channel: ch, depth, category });
       walk(byParent.get(ch.id) ?? [], depth + 1);
