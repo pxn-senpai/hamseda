@@ -69,6 +69,12 @@ export function playSelfJoin() {
   play([523.25, 783.99, 1046.5], 0.17);
 }
 
+// Three falling low notes when WE leave a channel. Different from the rising sound we make
+// when we join, and from the two-note leave sound that plays when someone else leaves.
+export function playSelfLeave() {
+  play([659.25, 493.88, 369.99], 0.17);
+}
+
 /** Two short rising notes, for a mention or a private message. */
 export function playMention() {
   if (!enabled) return;

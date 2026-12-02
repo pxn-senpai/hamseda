@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ServerState } from './types';
-import { playJoin, playLeave, playSelfJoin } from './sounds';
+import { playJoin, playLeave, playSelfJoin, playSelfLeave } from './sounds';
 
 interface Previous {
   channel: number | null;
@@ -54,7 +54,7 @@ export function useVoiceSounds(servers: Record<string, ServerState>, options: Pr
       if (channel !== prev.channel) {
         // We moved: a join sound when we arrive somewhere, a leave sound when we only leave.
         if (channel !== null) playSelfJoin();
-        else if (prev.channel !== null) playLeave();
+        else if (prev.channel !== null) playSelfLeave();
         continue;
       }
       if (channel === null) continue;
