@@ -287,10 +287,18 @@ export function App() {
     primedRef.current = true;
   }, [servers, channelNotify, desktopNotify, t]);
 
+  // The last desktop server the user opened. Voice and push-to-talk keep working on it
+  // after the user goes to Home or Settings, so it must not depend on the open view.
+  const [voiceConnId, setVoiceConnId] = useState<string | null>(null);
+  useEffect(() => {
+    if (IS_DESKTOP && active?.status === 'connected' && active.config.mode !== 'demo') setVoiceConnId(active.config.id);
+  }, [active]);
+
   // Desktop connections only: the core handles the microphone and the input mode.
+  const voiceConn = voiceConnId ? servers[voiceConnId] : undefined;
   const liveDesktopId =
-    IS_DESKTOP && active?.status === 'connected' && active.config.mode !== 'demo'
-      ? active.config.id
+    IS_DESKTOP && voiceConn?.status === 'connected' && voiceConn.config.mode !== 'demo'
+      ? voiceConn.config.id
       : null;
 
   // Send the input mode to the live connection, on connect and whenever the setting changes.
