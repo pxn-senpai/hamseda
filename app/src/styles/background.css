@@ -69,27 +69,54 @@ html.has-bg body::before {
   background-image: var(--bg-image);
   background-size: cover;
   background-position: center;
-  opacity: var(--bg-opacity, 0.55);
   filter: blur(var(--bg-blur, 6px));
   pointer-events: none;
 }
+/* Darkness from the settings sits on top of the picture, so the picture itself stays clear. */
+html.has-bg body::after {
+  content: "";
+  position: fixed;
+  inset: -16px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg-chat) var(--bg-dim, 30%), transparent);
+  pointer-events: none;
+}
 html.has-bg .rail {
-  background: color-mix(in srgb, var(--bg-rail) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-rail) 20%, transparent);
 }
 html.has-bg .left-col,
 html.has-bg .members,
 html.has-bg .srv-foot,
 html.has-bg .srv-profile {
-  background: color-mix(in srgb, var(--bg-pane) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-pane) 20%, transparent);
 }
 html.has-bg .chat,
 html.has-bg .srv-home,
 html.has-bg .pm-page {
-  background: color-mix(in srgb, var(--bg-chat) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-chat) 20%, transparent);
 }
 
 /* Icon line weight from the Appearance section. Only the line icons of the app
    (stroke based, no fill) are changed; the logo and other drawings keep their own look. */
 svg[stroke-width][fill='none'][stroke='currentColor'] {
   stroke-width: var(--icon-stroke, 2);
+}
+
+/* Text over a picture: a soft shadow keeps small labels and times readable on bright spots. */
+html.has-bg .rail,
+html.has-bg .left-col,
+html.has-bg .members,
+html.has-bg .srv-foot,
+html.has-bg .srv-profile,
+html.has-bg .chat,
+html.has-bg .srv-home,
+html.has-bg .pm-page,
+html.has-bg .chat-with-share {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Muted labels (times, section names, counts) take most of the main text colour, so they stay readable over a picture. */
+:root.has-bg {
+  --text-muted: color-mix(in srgb, var(--text) 80%, transparent);
+  --text-faint: color-mix(in srgb, var(--text) 62%, transparent);
 }

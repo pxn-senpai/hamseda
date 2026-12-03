@@ -4,7 +4,7 @@ import { BackgroundFailure, removeBackground, saveBackground } from '../lib/back
 
 /** Background picture controls for the Appearance section (desktop only). */
 export function BackgroundSettings() {
-  const { t, bgUrl, setBgUrl, bgFade, setBgFade, bgBlur, setBgBlur } = useSettings();
+  const { t, bgUrl, setBgUrl, bgDim, setBgDim, bgBlur, setBgBlur } = useSettings();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -46,9 +46,9 @@ export function BackgroundSettings() {
             </button>
           </div>
           <label className="bg-slider">
-            <span>{t('bgFade')}</span>
-            <input type="range" min={0} max={90} value={bgFade} onChange={(e) => setBgFade(Number(e.target.value))} />
-            <output dir="ltr">{bgFade}%</output>
+            <span>{t('bgDim')}</span>
+            <input type="range" min={0} max={90} value={bgDim} onChange={(e) => setBgDim(Number(e.target.value))} />
+            <output dir="ltr">{bgDim}%</output>
           </label>
           <label className="bg-slider">
             <span>{t('bgBlur')}</span>
@@ -60,7 +60,7 @@ export function BackgroundSettings() {
               type="button"
               className="btn ghost"
               onClick={() => {
-                setBgFade(10);
+                setBgDim(30);
                 setBgBlur(6);
               }}
             >
