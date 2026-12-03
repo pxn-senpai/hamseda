@@ -74,18 +74,18 @@ html.has-bg body::before {
   pointer-events: none;
 }
 html.has-bg .rail {
-  background: color-mix(in srgb, var(--bg-rail) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-rail) 55%, transparent);
 }
 html.has-bg .left-col,
 html.has-bg .members,
 html.has-bg .srv-foot,
 html.has-bg .srv-profile {
-  background: color-mix(in srgb, var(--bg-pane) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-pane) 55%, transparent);
 }
 html.has-bg .chat,
 html.has-bg .srv-home,
 html.has-bg .pm-page {
-  background: color-mix(in srgb, var(--bg-chat) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-chat) 55%, transparent);
 }
 
 /* Icon line weight from the Appearance section. Only the line icons of the app

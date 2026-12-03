@@ -60,7 +60,7 @@ export function BackgroundSettings() {
               type="button"
               className="btn ghost"
               onClick={() => {
-                setBgFade(45);
+                setBgFade(10);
                 setBgBlur(6);
               }}
             >

@@ -228,7 +228,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [closeToTray, setCloseToTrayState] = useState(() => load('hamseda.closeToTray', ['on', 'off'], 'off') === 'on');
   const [autoLockMin, setAutoLockMinState] = useState(() => loadNumber('hamseda.autoLockMin', 0, 1440, 15));
   const [bgUrl, setBgUrlState] = useState<string | null>(null);
-  const [bgFade, setBgFadeState] = useState(() => loadNumber('hamseda.bgFade', 0, 90, 45));
+  const [bgFade, setBgFadeState] = useState(() => loadNumber('hamseda.bgFade', 0, 90, 10));
   const [bgBlur, setBgBlurState] = useState(() => loadNumber('hamseda.bgBlur', 0, 20, 6));
   const [iconStyle, setIconStyleState] = useState<IconStyle>(() =>
     load('hamseda.iconStyle', ['thin', 'normal', 'bold'], 'normal'));
