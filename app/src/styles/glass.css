@@ -31,7 +31,7 @@
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .channels > li > button.channel.joined {
-  box-shadow: inset 3px 0 0 var(--accent);
+  border-inline-start: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   font-weight: 700;
 }
