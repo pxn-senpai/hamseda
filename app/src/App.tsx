@@ -656,7 +656,8 @@ export function App() {
             </div>
 
             <div className="chat-with-share">
-              {!readOnly && <ScreenShareView roomKey={roomKey} />}
+              {/* The screen share bar stays hidden together with the screen share button. */}
+              {!readOnly && SHOW_SCREEN_SHARE_BUTTON && <ScreenShareView roomKey={roomKey} />}
               <ChatArea
                 channel={pmWith !== null ? null : channel}
                 selfName={self?.nickname ?? active.config.nickname}
