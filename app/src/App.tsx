@@ -30,6 +30,7 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { useVoiceSounds } from './useVoiceSounds';
 import { playMention, playMute, playUnmute, playPttOn, playPttOff, playPrivate, playConnected, playLost, playMicError } from './sounds';
 import { QuickSwitch } from './components/QuickSwitch';
+import { ServerWelcome } from './components/ServerWelcome';
 import { Splash } from './components/Splash';
 import { mentions } from './components/ChatArea';
 import { AvatarPicturesProvider } from './components/ClientAvatar';
@@ -47,6 +48,23 @@ const SHOW_SCREEN_SHARE_BUTTON = false;
 import type { ChatMessage } from './types';
 
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
+
+/** Whether the welcome card was already shown for this server. Storage blocked: it may show again. */
+function welcomed(id: string): boolean {
+  try {
+    return localStorage.getItem(`hamseda.welcomed.${id}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markWelcomed(id: string) {
+  try {
+    localStorage.setItem(`hamseda.welcomed.${id}`, '1');
+  } catch {
+    /* storage blocked: the card may show again next time */
+  }
+}
 
 export function App() {
   const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin } = useSettings();
@@ -97,6 +115,19 @@ export function App() {
         else if (s.status === 'error' && before === 'connected') playLost();
       }
       lastStatus.current[id] = s.status;
+    }
+  }, [servers]);
+  // Welcome cards waiting to be shown: one per server, the first time we connect to it.
+  const [welcomeQueue, setWelcomeQueue] = useState<{ id: string; name: string }[]>([]);
+  const lastWelcomeStatus = useRef<Record<string, string>>({});
+  useEffect(() => {
+    for (const [id, s] of Object.entries(servers)) {
+      const before = lastWelcomeStatus.current[id];
+      if (s.status === 'connected' && before !== undefined && before !== 'connected' && !welcomed(id)) {
+        markWelcomed(id);
+        setWelcomeQueue((q) => [...q, { id, name: s.config.name }]);
+      }
+      lastWelcomeStatus.current[id] = s.status;
     }
   }, [servers]);
   useVoiceSounds(servers, {
@@ -465,6 +496,14 @@ export function App() {
           <strong>{t('bridgeDown')}</strong>
           <span>{t('bridgeDownHelp')}</span>
         </div>
+      )}
+
+      {welcomeQueue[0] && (
+        <ServerWelcome
+          key={welcomeQueue[0].id}
+          name={welcomeQueue[0].name}
+          onDone={() => setWelcomeQueue((q) => q.slice(1))}
+        />
       )}
 
       <div className={`shell${leaving ? ' leaving' : ''}`}>

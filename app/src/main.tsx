@@ -13,6 +13,7 @@ import './styles/motion.css';
 import './styles/background.css';
 import './styles/appearance.css';
 import './styles/whats-new.css';
+import './styles/welcome.css';
 import { SettingsProvider } from './settings';
 import { App } from './App';
 
