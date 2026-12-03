@@ -520,7 +520,6 @@ export function App() {
             onAdd={() => setDialog({ kind: 'connect' })}
             dms={dms.filter((d) => d.unread > 0)}
             onOpenDm={openDm}
-            pmUnread={dms.reduce((sum, d) => sum + d.unread, 0)}
             sharing={shareOn}
             canShare={!!roomKey && active.status === 'connected'}
             onToggleShare={() => {
@@ -528,11 +527,6 @@ export function App() {
               else if (roomKey) void startShare(roomKey);
             }}
             showShare={SHOW_SCREEN_SHARE_BUTTON}
-            onOpenPrivate={() => {
-              // Open the most recent private chat; with none yet, say so.
-              if (dms.length > 0) openDm(dms[0].connId, dms[0].clientId);
-              else showToast(t('noPrivate'));
-            }}
           />
         )}
 
