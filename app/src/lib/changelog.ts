@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.40': {
+    fa: [
+      'تصویر زمینه‌ی جدا برای صفحه‌ی اصلی و داخل سرور: در تنظیمات ظاهر هر کدام تصویر خودشان را دارند',
+      'کلید «یک تصویر برای هر دو بخش»: اگر روشن باشد، همان تصویر صفحه‌ی اصلی داخل سرورها هم نشان داده می‌شود',
+      'هر بخش تیرگی و تاری جدا دارد و با اسلایدرهای خودش تنظیم می‌شود',
+    ],
+    en: [
+      'Separate background pictures for the home screen and inside a server, in Appearance settings',
+      'New switch “One picture for both places”: when on, the home picture is also used inside servers',
+      'Each place has its own darkness and blur sliders',
+    ],
+  },
   '0.2.39': {
     fa: [
       'پیام «اشتراک صفحه تنظیم نشده است» از بالای گفتگو حذف شد، چون اشتراک صفحه در این نسخه فعال نیست',

@@ -48,13 +48,16 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** Which place a picture is for: the home screen, or the inside of a server. */
+export type BackgroundSlot = 'home' | 'server';
+
 /** Resizes the picked picture, stores it on this computer, and returns it as a data URL to show. */
-export async function saveBackground(file: File): Promise<string> {
+export async function saveBackground(file: File, slot: BackgroundSlot = 'home'): Promise<string> {
   const jpeg = await toJpeg(file);
   if (jpeg.length > BG_MAX_BYTES) throw new BackgroundFailure('size');
   const data = toBase64(jpeg);
   try {
-    await invoke('background_set', { data });
+    await invoke('background_set', { data, slot });
   } catch {
     throw new BackgroundFailure('failed');
   }
@@ -62,17 +65,17 @@ export async function saveBackground(file: File): Promise<string> {
 }
 
 /** The stored picture as a data URL, or null when none is set (or outside the desktop app). */
-export async function loadBackground(): Promise<string | null> {
+export async function loadBackground(slot: BackgroundSlot = 'home'): Promise<string | null> {
   try {
-    return (await invoke<string | null>('background_get')) ?? null;
+    return (await invoke<string | null>('background_get', { slot })) ?? null;
   } catch {
     return null;
   }
 }
 
-export async function removeBackground(): Promise<void> {
+export async function removeBackground(slot: BackgroundSlot = 'home'): Promise<void> {
   try {
-    await invoke('background_clear');
+    await invoke('background_clear', { slot });
   } catch {
     /* nothing to remove */
   }

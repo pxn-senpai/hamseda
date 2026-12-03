@@ -67,7 +67,7 @@ function markWelcomed(id: string) {
 }
 
 export function App() {
-  const { t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin } = useSettings();
+  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin } = useSettings();
   const vault = useVault(autoLockMin);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -168,6 +168,8 @@ export function App() {
 
   const list = useMemo(() => Object.values(servers), [servers]);
   const active = activeId ? servers[activeId] : undefined;
+  // The background picture depends on the screen: the home screen, or inside a server.
+  useEffect(() => setBgScope(active ? 'server' : 'home'), [active, setBgScope]);
   // Switching servers clears the open private chat, except when the bar opens one.
   const keepPmWith = useRef(false);
   useEffect(() => {

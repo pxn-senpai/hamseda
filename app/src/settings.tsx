@@ -110,6 +110,19 @@ interface Settings {
   /** Blur of the picture, 0 to 20 px. */
   bgBlur: number;
   setBgBlur: (v: number) => void;
+  /** One picture for the home screen and inside servers (on), or a separate one for each (off). */
+  bgSame: boolean;
+  setBgSame: (on: boolean) => void;
+  /** The picture shown inside a server when bgSame is off. */
+  bgServerUrl: string | null;
+  setBgServerUrl: (url: string | null) => void;
+  bgServerDim: number;
+  setBgServerDim: (v: number) => void;
+  bgServerBlur: number;
+  setBgServerBlur: (v: number) => void;
+  /** Where the user is now: on the home screen, or inside a server. */
+  bgScope: 'home' | 'server';
+  setBgScope: (scope: 'home' | 'server') => void;
   /** Appearance: icon line weight, interface font, text size and tray icon color. */
   iconStyle: IconStyle;
   setIconStyle: (v: IconStyle) => void;
@@ -230,6 +243,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [bgUrl, setBgUrlState] = useState<string | null>(null);
   const [bgDim, setBgDimState] = useState(() => loadNumber('hamseda.bgDim', 0, 90, 30));
   const [bgBlur, setBgBlurState] = useState(() => loadNumber('hamseda.bgBlur', 0, 20, 6));
+  const [bgSame, setBgSameState] = useState(() => load('hamseda.bgSame', ['on', 'off'], 'on') === 'on');
+  const [bgServerUrl, setBgServerUrlState] = useState<string | null>(null);
+  const [bgServerDim, setBgServerDimState] = useState(() => loadNumber('hamseda.bgServerDim', 0, 90, 30));
+  const [bgServerBlur, setBgServerBlurState] = useState(() => loadNumber('hamseda.bgServerBlur', 0, 20, 6));
+  const [bgScope, setBgScopeState] = useState<'home' | 'server'>('home');
   const [iconStyle, setIconStyleState] = useState<IconStyle>(() =>
     load('hamseda.iconStyle', ['thin', 'normal', 'bold'], 'normal'));
   const [uiFont, setUiFontState] = useState<UiFont>(() => readFont());
@@ -238,20 +256,26 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [trayStyle, setTrayStyleState] = useState<TrayStyle>(() =>
     load('hamseda.trayStyle', ['blue', 'gold', 'green', 'pink'], 'blue'));
   useEffect(() => {
-    void loadBackground().then(setBgUrlState);
+    void loadBackground('home').then(setBgUrlState);
+    void loadBackground('server').then(setBgServerUrlState);
   }, []);
+  // Inside a server the server picture is used only when the two are separate; otherwise the home picture stays.
+  const inServer = bgScope === 'server' && !bgSame;
+  const shownUrl = inServer ? bgServerUrl : bgUrl;
+  const shownDim = inServer ? bgServerDim : bgDim;
+  const shownBlur = inServer ? bgServerBlur : bgBlur;
   useEffect(() => {
     const el = document.documentElement;
-    if (bgUrl) {
+    if (shownUrl) {
       el.classList.add('has-bg');
-      el.style.setProperty('--bg-image', `url("${bgUrl}")`);
-      el.style.setProperty('--bg-dim', `${bgDim}%`);
-      el.style.setProperty('--bg-blur', `${bgBlur}px`);
+      el.style.setProperty('--bg-image', `url("${shownUrl}")`);
+      el.style.setProperty('--bg-dim', `${shownDim}%`);
+      el.style.setProperty('--bg-blur', `${shownBlur}px`);
     } else {
       el.classList.remove('has-bg');
       el.style.removeProperty('--bg-image');
     }
-  }, [bgUrl, bgDim, bgBlur]);
+  }, [shownUrl, shownDim, shownBlur]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--icon-stroke', ICON_STROKE[iconStyle]);
@@ -403,6 +427,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setBgBlurState(n);
     save('hamseda.bgBlur', String(n));
   }, []);
+  const setBgServerUrl = useCallback((url: string | null) => setBgServerUrlState(url), []);
+  const setBgServerDim = useCallback((v: number) => {
+    const n = Math.min(90, Math.max(0, Math.round(v)));
+    setBgServerDimState(n);
+    save('hamseda.bgServerDim', String(n));
+  }, []);
+  const setBgServerBlur = useCallback((v: number) => {
+    const n = Math.min(20, Math.max(0, Math.round(v)));
+    setBgServerBlurState(n);
+    save('hamseda.bgServerBlur', String(n));
+  }, []);
+  const setBgSame = useCallback((on: boolean) => {
+    setBgSameState(on);
+    save('hamseda.bgSame', on ? 'on' : 'off');
+  }, []);
+  const setBgScope = useCallback((scope: 'home' | 'server') => setBgScopeState(scope), []);
   const setIconStyle = useCallback((v: IconStyle) => {
     setIconStyleState(v);
     save('hamseda.iconStyle', v);
@@ -442,6 +482,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
       'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray',
       'hamseda.autoLockMin', 'hamseda.bgDim', 'hamseda.bgBlur',
+      'hamseda.bgSame', 'hamseda.bgServerDim', 'hamseda.bgServerBlur',
       'hamseda.iconStyle', 'hamseda.uiFont', 'hamseda.uiSize', 'hamseda.trayStyle',
     ];
     try {
@@ -507,6 +548,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setBgDim,
       bgBlur,
       setBgBlur,
+      bgSame,
+      setBgSame,
+      bgServerUrl,
+      setBgServerUrl,
+      bgServerDim,
+      setBgServerDim,
+      bgServerBlur,
+      setBgServerBlur,
+      bgScope,
+      setBgScope,
       sounds,
       setSounds,
       botNames,
@@ -516,7 +567,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

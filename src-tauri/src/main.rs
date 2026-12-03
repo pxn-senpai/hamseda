@@ -306,8 +306,10 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 /// Largest background picture we keep, in bytes.
 const BACKGROUND_MAX_BYTES: usize = 15 * 1024 * 1024;
 
-fn background_file(app: &AppHandle) -> Result<PathBuf, String> {
-	Ok(data_dir(app)?.join("background.jpg"))
+/// The picture for one place: "server" is the picture inside a server, anything else is the home screen.
+fn background_file(app: &AppHandle, slot: Option<&str>) -> Result<PathBuf, String> {
+	let name = if slot == Some("server") { "background-server.jpg" } else { "background.jpg" };
+	Ok(data_dir(app)?.join(name))
 }
 
 /// Only JPEG pictures are kept, and only up to the size limit. The app shrinks pictures before sending them.
@@ -323,9 +325,9 @@ fn check_background(bytes: &[u8]) -> Result<(), String> {
 
 /// The stored background as a data URL, or None when there is none.
 #[tauri::command]
-fn background_get(app: AppHandle) -> Result<Option<String>, String> {
+fn background_get(app: AppHandle, slot: Option<String>) -> Result<Option<String>, String> {
 	use base64::Engine as _;
-	let path = background_file(&app)?;
+	let path = background_file(&app, slot.as_deref())?;
 	if !path.exists() {
 		return Ok(None);
 	}
@@ -338,13 +340,13 @@ fn background_get(app: AppHandle) -> Result<Option<String>, String> {
 
 /// Stores a background picture sent as base64 JPEG.
 #[tauri::command]
-fn background_set(app: AppHandle, data: String) -> Result<(), String> {
+fn background_set(app: AppHandle, data: String, slot: Option<String>) -> Result<(), String> {
 	use base64::Engine as _;
 	let bytes = base64::engine::general_purpose::STANDARD
 		.decode(data.as_bytes())
 		.map_err(|e| format!("bad picture data: {e}"))?;
 	check_background(&bytes)?;
-	let path = background_file(&app)?;
+	let path = background_file(&app, slot.as_deref())?;
 	if let Some(dir) = path.parent() {
 		std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
 	}
@@ -356,8 +358,8 @@ fn background_set(app: AppHandle, data: String) -> Result<(), String> {
 
 /// Removes the stored background. Nothing stored is not an error.
 #[tauri::command]
-fn background_clear(app: AppHandle) -> Result<(), String> {
-	let path = background_file(&app)?;
+fn background_clear(app: AppHandle, slot: Option<String>) -> Result<(), String> {
+	let path = background_file(&app, slot.as_deref())?;
 	match std::fs::remove_file(&path) {
 		Ok(()) => Ok(()),
 		Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
