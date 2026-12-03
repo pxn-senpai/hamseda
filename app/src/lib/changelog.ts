@@ -1,6 +1,30 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.42': {
+    fa: [
+      'کلید صحبت کردن یکجا: کلیدی که برای پوش تو تاک انتخاب می‌کنید، هم داخل برنامه و هم وقتی داخل بازی یا برنامه‌ی دیگری هستید کار می‌کند',
+      'پوش تو تاک بعد از رفتن به صفحه‌ی اصلی یا تنظیمات هم کار می‌کند، تا وقتی به سرور وصل هستید',
+      'یادآوری: اگر یک حرف یا Space را کلید صحبت کردن کنید، آن حرف در جای دیگر تایپ نمی‌شود',
+      'فاصله‌ی باکس‌های سرور در صفحه‌ی اصلی در همه‌ی اندازه‌های پنجره یکسان شد',
+      'دکمه‌ی پیام‌های خصوصی از بالای نوار سرورها حذف شد؛ پیام‌های خصوصی از صفحه‌ی اصلی در دسترس است',
+      'متن‌های کم‌رنگ داخل چت (تاریخ، ساعت و راهنما) خواناتر شدند',
+      'متن راهنمای کادر پیام و نوار کانال وصل‌شده در فارسی راست‌به‌چپ درست نمایش داده می‌شوند',
+      'نور بالای صفحه‌ی چت نرم‌تر شد',
+      'خطای «buffer underrun or overrun» میکروفون دیگر پیام خطا نشان نمی‌دهد',
+    ],
+    en: [
+      'One talk key for everything: the key you pick for push-to-talk works inside the app and while you are in a game or another program',
+      'Push-to-talk keeps working after you go to Home or Settings, as long as you are connected',
+      'Note: if you use a letter or Space as the talk key, that letter is not typed in other programs',
+      'Server cards on the home screen keep the same gap at every window width',
+      'The private messages button is removed from the top of the server bar; private messages are on the home screen',
+      'Faint text in the chat (dates, times and hints) is easier to read',
+      'The message box hint and the joined-channel bar follow the right-to-left direction in Persian',
+      'The glow at the top of the chat is softer',
+      'Microphone “buffer underrun or overrun” messages no longer show as errors',
+    ],
+  },
   '0.2.41': {
     fa: [
       'لیکوید رنگی برای هر تم: کارت‌های کانال و بخش اعضا با رنگ اکسنت همان تم ساخته می‌شوند',
