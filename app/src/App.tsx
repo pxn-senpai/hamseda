@@ -28,7 +28,7 @@ import { VaultLock } from './components/VaultLock';
 import { useVault } from './lib/vault';
 import { SettingsDialog } from './components/SettingsDialog';
 import { useVoiceSounds } from './useVoiceSounds';
-import { playMention } from './sounds';
+import { playMention, playMute, playUnmute, playPttOn, playPttOff, playPrivate, playConnected, playLost, playMicError } from './sounds';
 import { QuickSwitch } from './components/QuickSwitch';
 import { Splash } from './components/Splash';
 import { mentions } from './components/ChatArea';
@@ -78,7 +78,27 @@ export function App() {
       writeLog('debug', `${at} ${ev.type} ${ev.connId} ${detail}`, o.logMaxMb);
     }
   };
-  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(showToast, onBridgeEvent);
+  const onNotice = useCallback(
+    (message: string, code?: string) => {
+      // Only a microphone that actually stopped gets a sound; small device glitches stay silent.
+      if (code === 'audio_stopped') playMicError();
+      showToast(message);
+    },
+    [showToast],
+  );
+  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
+  const lastStatus = useRef<Record<string, string>>({});
+  useEffect(() => {
+    // Sounds only when the status changes while the app runs, not for the first load.
+    for (const [id, s] of Object.entries(servers)) {
+      const before = lastStatus.current[id];
+      if (before !== undefined && before !== s.status) {
+        if (s.status === 'connected') playConnected();
+        else if (s.status === 'error' && before === 'connected') playLost();
+      }
+      lastStatus.current[id] = s.status;
+    }
+  }, [servers]);
   useVoiceSounds(servers, {
     // Popups for people coming into or leaving our channel, when the user asked for them.
     onJoin: (name) => { if (notifyJoin && canPopup()) popupMsg(name, t('popupJoinBody'), 'hamseda-join'); },
@@ -154,6 +174,8 @@ export function App() {
 
   const toggleMic = useCallback(() => {
     if (!active || !self) return;
+    if (self.inputMuted) playUnmute();
+    else playMute();
     send({ type: 'setSelfState', connId: active.config.id, inputMuted: !self.inputMuted });
   }, [active, self, send]);
 
@@ -218,7 +240,8 @@ export function App() {
       for (const list of Object.values(s.messages)) scan(list, false);
       for (const list of Object.values(s.privateMessages ?? {})) scan(list, true);
     }
-    if (primedRef.current && fresh.some((n) => n.kind !== 'channel')) playMention();
+    if (primedRef.current && fresh.some((n) => n.kind === 'pm')) playPrivate();
+    if (primedRef.current && fresh.some((n) => n.kind === 'mention')) playMention();
     // Private messages have their own popup below; this covers mentions and, when chosen, all channel messages.
     const popups = fresh.filter((n) => n.kind !== 'pm');
     if (primedRef.current && desktopNotify && popups.length > 0) {
@@ -271,7 +294,15 @@ export function App() {
   // Push-to-talk: hold V to send voice while the input mode is push-to-talk.
   useEffect(() => {
     if (!liveDesktopId || transmit !== 'ptt') return;
-    const setDown = (down: boolean) => send({ type: 'ptt', connId: liveDesktopId, down });
+    let held = false;
+    const setDown = (down: boolean) => {
+      if (down !== held) {
+        held = down;
+        if (down) playPttOn();
+        else playPttOff();
+      }
+      send({ type: 'ptt', connId: liveDesktopId, down });
+    };
     const onDown = (e: KeyboardEvent) => {
       if (e.repeat || !matchesBinding(e, bindings.ptt)) return;
       const tag = (e.target as HTMLElement | null)?.tagName;

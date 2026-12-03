@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.38': {
+    fa: [
+      'صدای قطع و وصل میکروفون: وقتی میکروفون را خاموش یا روشن می‌کنید صدای کوتاه و متفاوتی پخش می‌شود',
+      'صدای دکمه‌ی پوش تو تاک: هنگام فشردن و رها کردن دکمه یک صدای کوتاه متفاوت شنیده می‌شود',
+      'صدای پیام خصوصی: هنگام رسیدن پیام خصوصی سه نت صعودی پخش می‌شود',
+      'صدای اتصال و قطع اتصال به سرور: وقتی به سرور وصل می‌شوید یا اتصال قطع می‌شود، صدای مخصوص آن شنیده می‌شود',
+      'صدای خطای میکروفون: وقتی میکروفون دچار خطا می‌شود، دو نت کوتاه پخش می‌شود',
+    ],
+    en: [
+      'Microphone mute and unmute sounds: a short, different sound plays when you turn the microphone off or on',
+      'Push-to-talk sound: a short distinct sound plays when you press and when you release the key',
+      'Private message sound: three rising notes when a private message arrives',
+      'Connect and disconnect sounds: a sound plays when you connect to a server and when the connection is lost',
+      'Microphone error sound: two short notes play when the microphone reports an error',
+    ],
+  },
   '0.2.37': {
     fa: [
       'دکمه‌ی اشتراک صفحه از نوار سرورها موقتاً پنهان شد',

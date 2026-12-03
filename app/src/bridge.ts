@@ -254,7 +254,7 @@ try {
 }
 }
 
-export function useBridge(onNotice: (message: string) => void, onEvent?: (event: BridgeEvent) => void) {
+export function useBridge(onNotice: (message: string, code?: string) => void, onEvent?: (event: BridgeEvent) => void) {
   const [servers, dispatch] = useReducer(reducer, undefined, loadBookmarks);
   const [bridgeUp, setBridgeUp] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
@@ -276,7 +276,7 @@ export function useBridge(onNotice: (message: string) => void, onEvent?: (event:
       let stopped = false;
       setBridgeUp(true);
       listen<BridgeEvent>(DESKTOP_EVENT, (e) => {
-        if (e.payload.type === 'notice') noticeRef.current(e.payload.message);
+        if (e.payload.type === 'notice') noticeRef.current(e.payload.message, e.payload.code);
         eventRef.current?.(e.payload);
         dispatch({ type: 'event', event: e.payload });
       }).then((off) => {
@@ -304,7 +304,7 @@ export function useBridge(onNotice: (message: string) => void, onEvent?: (event:
       ws.onmessage = (e) => {
         try {
           const event = JSON.parse(e.data as string) as BridgeEvent;
-          if (event.type === 'notice') noticeRef.current(event.message);
+          if (event.type === 'notice') noticeRef.current(event.message, event.code);
           eventRef.current?.(event);
           dispatch({ type: 'event', event });
         } catch {
@@ -356,7 +356,7 @@ export function useBridge(onNotice: (message: string) => void, onEvent?: (event:
   const staticSend = useCallback((msg: Record<string, unknown>) => {
     const emit = (event: Record<string, unknown>) => {
       const typed = event as unknown as BridgeEvent;
-      if (typed.type === 'notice') noticeRef.current(typed.message);
+      if (typed.type === 'notice') noticeRef.current(typed.message, typed.code);
       dispatch({ type: 'event', event: typed });
     };
     const connId = String(msg.connId ?? '');
