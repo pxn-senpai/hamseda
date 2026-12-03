@@ -3289,3 +3289,20 @@ kbd {
   background: color-mix(in srgb, var(--good) 18%, transparent);
   color: var(--good);
 }
+
+/* Server cards stay inside their grid column at every window width, so the gap between them never changes.
+   Long names shorten with an ellipsis instead of pushing a card wider than its column. */
+.srv-grid > .srv-card {
+  width: 100%;
+  min-width: 0;
+}
+.srv-grid > .srv-card .srv-btn {
+  min-width: 0;
+  max-width: 100%;
+}
+.srv-grid > .srv-card .srv-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
