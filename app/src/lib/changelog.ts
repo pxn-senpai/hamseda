@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.39': {
+    fa: [
+      'پیام «اشتراک صفحه تنظیم نشده است» از بالای گفتگو حذف شد، چون اشتراک صفحه در این نسخه فعال نیست',
+      'تصویر زمینه حالا به‌خوبی دیده می‌شود: پنل‌ها شفاف‌تر شده‌اند و تصویر زیر لایه‌ی تم قرار نمی‌گیرد',
+      'تیرگی تصویر زمینه: در تنظیمات ظاهر، با اسلایدر «تیرگی» (۰ تا ۹۰٪) خودتان تنظیمش کنید؛ پیش‌فرض ۳۰٪ است',
+      'تاری تصویر زمینه: با اسلایدر «تاری» (۰ تا ۲۰ پیکسل) تنظیم کنید',
+      'برچسب‌ها و ساعت پیام‌ها روی تصویر زمینه خواناتر شده‌اند',
+    ],
+    en: [
+      'The “screen share is not set up” message above the chat is gone, because screen share is off in this version',
+      'The background picture is clearly visible now: panels are more see-through and the theme no longer covers it',
+      'Background darkness: set it in Appearance with the Darkness slider (0 to 90%); default is 30%',
+      'Background blur: set it with the Blur slider (0 to 20 px)',
+      'Labels and message times are easier to read over a background picture',
+    ],
+  },
   '0.2.38': {
     fa: [
       'صدای قطع و وصل میکروفون: وقتی میکروفون را خاموش یا روشن می‌کنید صدای کوتاه و متفاوتی پخش می‌شود',
