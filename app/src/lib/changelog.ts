@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.37': {
+    fa: [
+      'دکمه‌ی اشتراک صفحه از نوار سرورها موقتاً پنهان شد',
+      'آیکون زنگوله‌ی «تازه‌ها» در صفحه‌ی اصلی: تعداد نسخه‌های جدیدی که ندیده‌اید را نشان می‌دهد',
+      'بخش «تازه‌ها»: تغییرات همه‌ی نسخه‌ها از جدیدترین به قدیمی‌ترین، همراه با شماره‌ی نسخه',
+    ],
+    en: [
+      'The screen share button in the server bar is hidden for now',
+      'Bell icon “What’s new” on the home page: shows how many new versions you have not read',
+      'What’s new section: the changes of every version, newest first, with the version number',
+    ],
+  },
   '0.2.36': {
     fa: [
       'طراحی جدید بخش تم: تم‌ها دایره‌ای‌ها حالا لوزی هستند، گروه‌بندی شده‌اند و تم فعال مشخص است',

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ImagePlus, MessageCircle, MoreVertical, Plus, Search, Settings, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Bell, ImagePlus, MessageCircle, MoreVertical, Plus, Search, Settings, Sparkles, X } from 'lucide-react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useSettings } from '../settings';
 import type { UserStatus } from '../settings';
 import type { ServerConfig, ServerState } from '../types';
 import { Avatar } from './Avatar';
 import { CHANGELOG } from '../lib/changelog';
+import { useWhatsNew } from '../lib/whatsNew';
+import { WhatsNewDialog } from './WhatsNewDialog';
 import { loadProfile, saveProfile, readPicture, readBanner } from '../lib/profile';
 import { BANNER_PRESETS, bannerCss } from '../lib/banners';
 import { avatarColor } from '../lib/util';
@@ -343,6 +345,10 @@ export function ServerHome({
   const [page, setPage] = useState<'home' | 'profile'>('home');
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [confirmFor, setConfirmFor] = useState<string | null>(null);
+  const whatsNew = useWhatsNew();
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // The dialog marks the next-to-read items as new, so it keeps the value from before opening.
+  const [seenAtOpen, setSeenAtOpen] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Ctrl+K puts the cursor in the search box.
@@ -401,6 +407,9 @@ export function ServerHome({
   return (
     <main className="srv-home">
       <UpdateBanner />
+      {whatsNewOpen && (
+        <WhatsNewDialog seen={seenAtOpen} onClose={() => setWhatsNewOpen(false)} />
+      )}
 
       <header className="srv-top">
         <div className="srv-title">
@@ -417,6 +426,20 @@ export function ServerHome({
             <button type="button" className="srv-profile-btn" onClick={() => setPage('profile')}>
               <Avatar name={nickname} size={30} />
               <span>{t('srvProfile')}</span>
+            </button>
+            <button
+              type="button"
+              className="srv-icon-btn"
+              onClick={() => {
+                setSeenAtOpen(whatsNew.seen);
+                whatsNew.markSeen();
+                setWhatsNewOpen(true);
+              }}
+              aria-label={t('whatsNew')}
+              title={t('whatsNew')}
+            >
+              <Bell size={17} />
+              {whatsNew.unread > 0 && <span className="srv-icon-badge">{whatsNew.unread}</span>}
             </button>
             <button type="button" className="srv-icon-btn" onClick={onOpenPrivate} aria-label={t('privateChats')} title={t('privateChats')}>
               <MessageCircle size={17} />
