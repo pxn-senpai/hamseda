@@ -299,6 +299,13 @@ impl Playback {
 	}
 }
 
+/// Buffer underruns and overruns happen when the sound card is briefly late.
+/// They are not shown to the user; the stream keeps running.
+fn is_transient_glitch(err: &impl std::fmt::Display) -> bool {
+	let text = err.to_string().to_lowercase();
+	text.contains("underrun") || text.contains("overrun")
+}
+
 /// Running microphone and speaker streams. Dropping it stops them.
 pub struct Engine {
 	/// Mono microphone frames of `FRAME_SAMPLES` samples each.
@@ -430,7 +437,12 @@ where
 				}
 			},
 			move |err| {
-				let _ = error_tx.send(format!("Microphone stream error: {err}"));
+				// A short underrun or overrun is a brief hiccup in the sound card, not a broken microphone.
+				if is_transient_glitch(&err) {
+					eprintln!("microphone glitch ignored: {err}");
+				} else {
+					let _ = error_tx.send(format!("Microphone stream error: {err}"));
+				}
 			},
 			None,
 		)
@@ -479,7 +491,11 @@ where
 				}
 			},
 			move |err| {
-				let _ = error_tx.send(format!("Speaker stream error: {err}"));
+				if is_transient_glitch(&err) {
+					eprintln!("speaker glitch ignored: {err}");
+				} else {
+					let _ = error_tx.send(format!("Speaker stream error: {err}"));
+				}
 			},
 			None,
 		)
