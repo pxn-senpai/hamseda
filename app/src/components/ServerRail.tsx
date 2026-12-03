@@ -1,4 +1,4 @@
-import { AudioLines, MonitorOff, MonitorUp, Plus } from 'lucide-react';
+import { AudioLines, MessageCircle, MonitorOff, MonitorUp, Plus } from 'lucide-react';
 import { useSettings } from '../settings';
 import { hash, initial } from '../lib/util';
 import type { ServerState } from '../types';
@@ -19,6 +19,10 @@ interface Props {
   onAdd: () => void;
   dms: DmItem[];
   onOpenDm: (connId: string, clientId: number) => void;
+  /** Opens the latest private chat (or explains there is none). */
+  onOpenPrivate: () => void;
+  /** Unread private messages across all servers. */
+  pmUnread: number;
   /** Screen share state: whether this user is sharing, and whether a share can start here. */
   sharing: boolean;
   canShare: boolean;
@@ -27,7 +31,7 @@ interface Props {
   showShare?: boolean;
 }
 
-export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, sharing, canShare, onToggleShare, showShare = true }: Props) {
+export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, onOpenPrivate, pmUnread, sharing, canShare, onToggleShare, showShare = true }: Props) {
   const { t } = useSettings();
   return (
     <nav className="rail" aria-label={t('appName')}>
@@ -38,6 +42,10 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
         aria-label={t('appName')}
       >
         <AudioLines size={24} />
+      </button>
+      <button className="rail-item pm" onClick={onOpenPrivate} data-tip={t('privateChats')} aria-label={t('privateChats')}>
+        <MessageCircle size={22} />
+        {pmUnread > 0 && <span className="rail-badge">{pmUnread}</span>}
       </button>
       <div className="rail-sep" />
       {dms.slice(0, 8).map((d) => (
