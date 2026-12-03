@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.41': {
+    fa: [
+      'لیکوید رنگی برای هر تم: کارت‌های کانال و بخش اعضا با رنگ اکسنت همان تم ساخته می‌شوند',
+      'کانال‌های وصل‌شده با نوار رنگی کنار کارت مشخص می‌شوند',
+      'فاصله‌ی کارت‌های کانال کمتر شده تا بهتر دیده شوند',
+    ],
+    en: [
+      'Liquid-glass channel and member cards, tinted with each theme’s own accent colour',
+      'Joined channels are marked with a coloured bar at the side of the card',
+      'Smaller gap between channel cards',
+    ],
+  },
   '0.2.40': {
     fa: [
       'تصویر زمینه‌ی جدا برای صفحه‌ی اصلی و داخل سرور: در تنظیمات ظاهر هر کدام تصویر خودشان را دارند',
