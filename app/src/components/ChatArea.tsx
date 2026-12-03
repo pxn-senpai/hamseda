@@ -414,7 +414,8 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
           disabled={!canSend}
           rows={1}
           maxLength={1000}
-          dir="auto"
+          // Empty box: follow the page direction so the placeholder reads right-to-left in Persian.
+          dir={draft ? 'auto' : document.documentElement.dir || 'auto'}
           aria-label={t('chatPlaceholder')}
         />
         <button className="icon-btn send" type="submit" disabled={!canSend || !draft.trim()} aria-label={t('send')}>
