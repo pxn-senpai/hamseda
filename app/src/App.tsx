@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import { invoke } from '@tauri-apps/api/core';
 import { ArrowRight, MessageCircle, PlugZap } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
@@ -287,10 +289,18 @@ export function App() {
     primedRef.current = true;
   }, [servers, channelNotify, desktopNotify, t]);
 
+  // The last desktop server the user opened. Voice and push-to-talk keep working on it
+  // after the user goes to Home or Settings, so it must not depend on the open view.
+  const [voiceConnId, setVoiceConnId] = useState<string | null>(null);
+  useEffect(() => {
+    if (IS_DESKTOP && active?.status === 'connected' && active.config.mode !== 'demo') setVoiceConnId(active.config.id);
+  }, [active]);
+
   // Desktop connections only: the core handles the microphone and the input mode.
+  const voiceConn = voiceConnId ? servers[voiceConnId] : undefined;
   const liveDesktopId =
-    IS_DESKTOP && active?.status === 'connected' && active.config.mode !== 'demo'
-      ? active.config.id
+    IS_DESKTOP && voiceConn?.status === 'connected' && voiceConn.config.mode !== 'demo'
+      ? voiceConn.config.id
       : null;
 
   // Send the input mode to the live connection, on connect and whenever the setting changes.
@@ -324,6 +334,15 @@ export function App() {
     });
   }, [liveDesktopId, audioInput, audioOutput, send]);
 
+  // The push-to-talk key is registered for the whole system, but only in push-to-talk mode.
+  // Letter and space keys are taken from every program while they are registered, so the user is warned.
+  useEffect(() => {
+    if (!IS_DESKTOP) return;
+    const code = transmit === 'ptt' ? bindings.ptt.code : null;
+    invoke('ptt_set_key', { code }).catch(() => showToast(t('pttKeyUnavailable')));
+    if (code && /^(Key[A-Z]|Space|Digit[0-9])$/.test(code)) showToast(t('pttKeyGlobalWarning'));
+  }, [transmit, bindings.ptt.code, showToast, t]);
+
   // Push-to-talk: hold V to send voice while the input mode is push-to-talk.
   useEffect(() => {
     if (!liveDesktopId || transmit !== 'ptt') return;
@@ -349,7 +368,18 @@ export function App() {
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     window.addEventListener('blur', onBlur);
+    // The global key (F8) also works while another program has the focus.
+    let unlistenGlobal: (() => void) | undefined;
+    let cancelled = false;
+    if (IS_DESKTOP) {
+      void listen<boolean>('ptt-global', (e) => setDown(e.payload)).then((fn) => {
+        if (cancelled) fn();
+        else unlistenGlobal = fn;
+      });
+    }
     return () => {
+      cancelled = true;
+      unlistenGlobal?.();
       window.removeEventListener('keydown', onDown);
       window.removeEventListener('keyup', onUp);
       window.removeEventListener('blur', onBlur);
