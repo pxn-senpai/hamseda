@@ -672,10 +672,11 @@ h1, h2, h3, h4, p {
   align-items: center;
   gap: 10px;
   text-align: center;
-  background: radial-gradient(420px 200px at 50% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%);
+  /* Soft glow centred on the icon, so it does not start as a hard band under the header. */
+  background: radial-gradient(ellipse 300px 150px at 50% 50%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 75%);
 }
 .chat-start.private {
-  background: radial-gradient(420px 200px at 50% 0%, rgba(56, 211, 154, 0.16), transparent 70%);
+  background: radial-gradient(ellipse 300px 150px at 50% 50%, rgba(56, 211, 154, 0.14), transparent 75%);
 }
 .chat-start .cs-icon {
   width: 64px;
