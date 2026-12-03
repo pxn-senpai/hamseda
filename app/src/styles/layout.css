@@ -3306,3 +3306,8 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Chat text: dates, times and hints were too faint to read. Inside the chat they use the muted text colour instead. */
+.chat {
+  --text-faint: var(--text-muted);
+}
