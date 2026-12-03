@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
 import { ArrowRight, MessageCircle, PlugZap } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
@@ -357,7 +358,18 @@ export function App() {
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     window.addEventListener('blur', onBlur);
+    // The global key (F8) also works while another program has the focus.
+    let unlistenGlobal: (() => void) | undefined;
+    let cancelled = false;
+    if (IS_DESKTOP) {
+      void listen<boolean>('ptt-global', (e) => setDown(e.payload)).then((fn) => {
+        if (cancelled) fn();
+        else unlistenGlobal = fn;
+      });
+    }
     return () => {
+      cancelled = true;
+      unlistenGlobal?.();
       window.removeEventListener('keydown', onDown);
       window.removeEventListener('keyup', onUp);
       window.removeEventListener('blur', onBlur);

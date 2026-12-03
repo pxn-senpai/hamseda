@@ -22,6 +22,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::image::Image;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
 use tokio::sync::mpsc;
 
 mod logs;
@@ -685,11 +686,25 @@ fn main() {
 		.plugin(tauri_plugin_updater::Builder::new().build())
 		.plugin(tauri_plugin_process::init())
 		.plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+		// Push-to-talk key that works while another program has the focus (F8).
+		// The frontend turns the press and release into a voice send.
+		.plugin(
+			tauri_plugin_global_shortcut::Builder::new()
+				.with_handler(|app, _shortcut, event| {
+					let down = event.state() == ShortcutState::Pressed;
+					let _ = app.emit("ptt-global", down);
+				})
+				.build(),
+		)
 		.manage(AppState::default())
 		.setup(|app| {
 			// A missing tray must not stop the app from starting, so a failure is only logged.
 			if let Err(e) = build_tray(app) {
 				eprintln!("tray icon unavailable: {e}");
+			}
+			// Another program may already use the key, so a failure is only logged.
+			if let Err(e) = app.global_shortcut().register(Shortcut::new(None, Code::F8)) {
+				eprintln!("global push-to-talk key unavailable: {e}");
 			}
 			Ok(())
 		})
