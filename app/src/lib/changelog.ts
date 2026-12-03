@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.43': {
+    fa: [
+      'آیکن گرد پیام‌های خصوصی دوباره بالای نوار سرورها برگشت',
+      'دکمه‌ی بزرگ «پیام‌های خصوصی» بالای صفحه‌ی سرور حذف شد',
+    ],
+    en: [
+      'The round private-messages button is back at the top of the server bar',
+      'The wide “Private messages” bar above the server page is removed',
+    ],
+  },
   '0.2.42': {
     fa: [
       'کلید صحبت کردن یکجا: کلیدی که برای پوش تو تاک انتخاب می‌کنید، هم داخل برنامه و هم وقتی داخل بازی یا برنامه‌ی دیگری هستید کار می‌کند',
