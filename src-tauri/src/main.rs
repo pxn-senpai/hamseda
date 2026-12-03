@@ -22,7 +22,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::image::Image;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tokio::sync::mpsc;
 
 mod logs;
@@ -39,6 +39,8 @@ struct AppState {
 	close_to_tray: AtomicBool,
 	/// The master password state: the unlocked key and a backup waiting for the user's choices.
 	vault: Mutex<VaultState>,
+	/// The push-to-talk key registered for the whole system, if any.
+	ptt_key: Mutex<Option<Shortcut>>,
 }
 
 #[derive(Default)]
@@ -681,6 +683,26 @@ fn vault_reset_from_backup(
 }
 
 
+/// Registers the push-to-talk key for the whole system (`None` removes it).
+/// The key works while another program has the focus. The code is a key name such as "KeyV" or "F13".
+#[tauri::command]
+fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>) -> Result<(), String> {
+	let next = match code.as_deref() {
+		Some(text) => Some(text.parse::<Shortcut>().map_err(|e| e.to_string())?),
+		None => None,
+	};
+	let mut current = state.ptt_key.lock().map_err(|_| "push-to-talk key is busy".to_string())?;
+	let shortcuts = app.global_shortcut();
+	if let Some(old) = current.take() {
+		let _ = shortcuts.unregister(old);
+	}
+	if let Some(key) = next {
+		shortcuts.register(key.clone()).map_err(|e| e.to_string())?;
+		*current = Some(key);
+	}
+	Ok(())
+}
+
 fn main() {
 	tauri::Builder::default()
 		.plugin(tauri_plugin_updater::Builder::new().build())
@@ -702,10 +724,6 @@ fn main() {
 			if let Err(e) = build_tray(app) {
 				eprintln!("tray icon unavailable: {e}");
 			}
-			// Another program may already use the key, so a failure is only logged.
-			if let Err(e) = app.global_shortcut().register(Shortcut::new(None, Code::F8)) {
-				eprintln!("global push-to-talk key unavailable: {e}");
-			}
 			Ok(())
 		})
 		.on_window_event(|window, event| {
@@ -723,6 +741,7 @@ fn main() {
 		})
 		.invoke_handler(tauri::generate_handler![
 			connect_server,
+			ptt_set_key,
 			send_action,
 			list_audio_devices,
 			append_log,

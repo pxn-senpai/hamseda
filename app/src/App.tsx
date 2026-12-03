@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
+import { invoke } from '@tauri-apps/api/core';
 import { ArrowRight, MessageCircle, PlugZap } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
@@ -332,6 +333,15 @@ export function App() {
       output: audioOutput || null,
     });
   }, [liveDesktopId, audioInput, audioOutput, send]);
+
+  // The push-to-talk key is registered for the whole system, but only in push-to-talk mode.
+  // Letter and space keys are taken from every program while they are registered, so the user is warned.
+  useEffect(() => {
+    if (!IS_DESKTOP) return;
+    const code = transmit === 'ptt' ? bindings.ptt.code : null;
+    invoke('ptt_set_key', { code }).catch(() => showToast(t('pttKeyUnavailable')));
+    if (code && /^(Key[A-Z]|Space|Digit[0-9])$/.test(code)) showToast(t('pttKeyGlobalWarning'));
+  }, [transmit, bindings.ptt.code, showToast, t]);
 
   // Push-to-talk: hold V to send voice while the input mode is push-to-talk.
   useEffect(() => {
