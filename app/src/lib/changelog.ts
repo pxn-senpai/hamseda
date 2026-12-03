@@ -8,6 +8,7 @@ export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
       'صدای پیام خصوصی: هنگام رسیدن پیام خصوصی سه نت صعودی پخش می‌شود',
       'صدای اتصال و قطع اتصال به سرور: وقتی به سرور وصل می‌شوید یا اتصال قطع می‌شود، صدای مخصوص آن شنیده می‌شود',
       'صدای خطای میکروفون: وقتی میکروفون دچار خطا می‌شود، دو نت کوتاه پخش می‌شود',
+      'پیام خوش‌آمدگویی: هنگام اولین ورود به هر سرور، یک کارت شیشه‌ای با نام سرور نشان داده می‌شود و خودش محو می‌شود',
     ],
     en: [
       'Microphone mute and unmute sounds: a short, different sound plays when you turn the microphone off or on',
@@ -15,6 +16,7 @@ export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
       'Private message sound: three rising notes when a private message arrives',
       'Connect and disconnect sounds: a sound plays when you connect to a server and when the connection is lost',
       'Microphone error sound: two short notes play when the microphone reports an error',
+      'Welcome card: the first time you join a server, a glass card greets you with the server name and fades by itself',
     ],
   },
   '0.2.37': {
