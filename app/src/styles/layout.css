@@ -3289,3 +3289,8 @@ kbd {
   background: color-mix(in srgb, var(--good) 18%, transparent);
   color: var(--good);
 }
+
+/* Chat text: dates, times and hints were too faint to read. Inside the chat they use the muted text colour instead. */
+.chat {
+  --text-faint: var(--text-muted);
+}
