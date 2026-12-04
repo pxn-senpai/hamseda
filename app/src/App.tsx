@@ -106,7 +106,7 @@ export function App() {
     },
     [showToast],
   );
-  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
+  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, noteChannel, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
   const lastStatus = useRef<Record<string, string>>({});
   useEffect(() => {
     // Sounds only when the status changes while the app runs, not for the first load.
@@ -708,6 +708,8 @@ export function App() {
                     if (IS_DESKTOP) notePrivate(active.config.id, pmWith, text);
                   } else if (channelId) {
                     send({ type: 'sendMessage', connId: active.config.id, channelId, text });
+                    // The server does not echo our own channel messages either; show them at once.
+                    if (IS_DESKTOP) noteChannel(active.config.id, channelId, text);
                   }
                 }}
               />
