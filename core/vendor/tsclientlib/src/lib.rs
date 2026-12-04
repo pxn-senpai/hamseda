@@ -856,6 +856,20 @@ impl Connection {
 		})
 	}
 
+	/// Register for text messages (private, channel and server chat).
+	///
+	/// TeamSpeak only delivers chat notifications after `servernotifyregister`
+	/// was sent for each event type. Channel subscription alone is not enough.
+	pub fn register_text_notifications(&mut self) -> Result<()> {
+		for event in ["textprivate", "textchannel", "textserver"] {
+			let packet = c2s::OutServerNotifyRegisterMessage::new(&mut iter::once(
+				c2s::OutServerNotifyRegisterPart { event_type: Cow::Borrowed(event), id: None },
+			));
+			self.send_command(packet)?;
+		}
+		Ok(())
+	}
+
 	/// Get the current state of clients and channels of this connection.
 	///
 	/// Fails if the connection is currently not connected to the server.

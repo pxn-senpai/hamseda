@@ -281,6 +281,9 @@ async fn run(
 					// server only tells us about people in our own channel.
 					let subscribe = con.get_state()?.server.set_subscribed(true);
 					subscribe.send(&mut con)?;
+					// Without these registrations the server never sends chat
+					// (text) notifications, so incoming messages would not arrive.
+					con.register_text_notifications()?;
 					send_status(events, conn_id, ConnState::Connected, None);
 				}
 				// Full snapshot after each book update. Simple and always correct;
