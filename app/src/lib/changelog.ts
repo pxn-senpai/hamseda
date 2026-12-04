@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.44': {
+    fa: [
+      'صفحه‌ی اصلی: نوار بالا، جستجو، فیلتر و کارت‌ها با لیکوید گلس و رنگ تم فعال',
+      'دکمه‌ی «ورود» روی کارت سرور با رنگ تم، برق کوتاه هنگام روی‌رفتن ماوس و کمی حرکت',
+      'لوزی‌های تم در تنظیمات سه‌بعدی شدند؛ روی هر لوزی که بروی بلند و کج می‌شود و تم فعال آرام شناور است',
+    ],
+    en: [
+      'Home page: the top bar, search, filter and cards use liquid glass tinted by the active theme',
+      'The Log in button on server cards takes the theme colour, with a shine and a small lift on hover',
+      'Theme diamonds in Settings are 3D: they lift and tilt on hover, and the active theme floats gently',
+    ],
+  },
   '0.2.43': {
     fa: [
       'آیکن گرد پیام‌های خصوصی دوباره بالای نوار سرورها برگشت',
