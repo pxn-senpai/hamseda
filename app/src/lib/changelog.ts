@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.45': {
+    fa: [
+      'پنجره‌ی تنظیمات با لیکوید گلس و رنگ تم فعال',
+      'منوی تنظیمات: با روی‌رفتن ماوس کمی جابه‌جا می‌شود و بخش فعال با نوار رنگی مشخص است',
+      'کادرهای تنظیمات هنگام تایپ حاشیه‌ی رنگی تم می‌گیرند',
+    ],
+    en: [
+      'Settings panel uses liquid glass tinted by the active theme',
+      'Settings menu: hover moves an item slightly and the active section has a coloured bar',
+      'Settings fields show a theme-coloured border while you type',
+    ],
+  },
   '0.2.44': {
     fa: [
       'صفحه‌ی اصلی: نوار بالا، جستجو، فیلتر و کارت‌ها با لیکوید گلس و رنگ تم فعال',
