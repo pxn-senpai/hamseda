@@ -17,6 +17,7 @@ import './styles/welcome.css';
 import './styles/glass.css';
 import './styles/home-glass.css';
 import './styles/theme-diamonds.css';
+import './styles/settings-glass.css';
 import { SettingsProvider } from './settings';
 import { App } from './App';
 

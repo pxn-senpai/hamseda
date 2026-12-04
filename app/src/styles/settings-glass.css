@@ -1,0 +1,17 @@
+/* Liquid glass for the settings panel, tinted by the active theme. */
+.st-nav, .st-body .field, .st-body .select-row, .st-body .shortcuts, .st-body .segmented, .modal .field, .modal .select-row, .modal .segmented {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 2%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 20px rgba(0,0,0,0.18);
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+  border-radius: 14px;
+}
+.st-nav button.on, .st-nav .on { background: color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+/* UX: softer transitions, clear hover and active states */
+.st-nav button, .st-nav a { transition: background .2s ease, transform .2s ease, box-shadow .2s ease; border-radius: 10px; }
+.st-nav button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; transform: translateX(-2px); }
+.st-nav button.on, .st-nav .on { box-shadow: inset 3px 0 0 var(--accent), 0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent); }
+.st-body .field, .st-body .select-row, .modal .field, .modal .select-row { transition: border-color .2s ease, background .2s ease, transform .2s ease; }
+.st-body .field:hover, .st-body .select-row:hover, .modal .field:hover, .modal .select-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); transform: translateY(-1px); }
+.st-body .field:focus-within, .modal .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.22); }
+.st-body .hint { opacity: .85; }
