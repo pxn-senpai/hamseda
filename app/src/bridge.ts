@@ -17,6 +17,7 @@ type Servers = Record<string, ServerState>;
 
 type Action =
   | { type: 'privateSent'; connId: string; peerId: number; text: string }
+  | { type: 'channelSent'; connId: string; channelId: number; text: string }
   | { type: 'privateRemove'; connId: string; peerId: number; msgId?: string }
   | { type: 'privateClearAll' }
   | { type: 'upsert'; config: ServerConfig }
@@ -49,6 +50,26 @@ function reducer(state: Servers, action: Action): Servers {
         [action.connId]: {
           ...s,
           privateMessages: { ...(s.privateMessages ?? {}), [action.peerId]: [...list, message].slice(-200) },
+        },
+      };
+    }
+    case 'channelSent': {
+      // Our own channel message: the server does not echo it back, so the UI adds it.
+      const s = state[action.connId];
+      if (!s) return state;
+      const me = s.snapshot?.clients.find((c) => c.isSelf);
+      const message = {
+        id: `${Date.now()}-${Math.random()}`,
+        from: { id: me?.id ?? 0, nickname: me?.nickname ?? '' },
+        text: action.text,
+        ts: Date.now(),
+      };
+      const list = s.messages[action.channelId] ?? [];
+      return {
+        ...state,
+        [action.connId]: {
+          ...s,
+          messages: { ...s.messages, [action.channelId]: [...list, message].slice(-200) },
         },
       };
     }
@@ -449,6 +470,12 @@ export function useBridge(onNotice: (message: string, code?: string) => void, on
     [send],
   );
 
+  const noteChannel = useCallback(
+    (connId: string, channelId: number, text: string) =>
+      dispatch({ type: 'channelSent', connId, channelId, text }),
+    [],
+  );
+
   const notePrivate = useCallback(
     (connId: string, peerId: number, text: string) =>
       dispatch({ type: 'privateSent', connId, peerId, text }),
@@ -463,7 +490,7 @@ export function useBridge(onNotice: (message: string, code?: string) => void, on
 
   const clearAllPrivate = useCallback(() => dispatch({ type: 'privateClearAll' }), []);
 
-  return { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate };
+  return { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, noteChannel, removePrivate, clearAllPrivate };
 }
 
 /**
