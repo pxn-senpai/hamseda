@@ -40,7 +40,8 @@ import { loadProfile } from './lib/profile';
 import { characterFor } from './lib/characters';
 import { matchesBinding } from './lib/keys';
 import { canPopup, popup as popupMsg } from './lib/notify';
-import { writeLog } from './lib/logs';
+import { setLogErrorHandler, writeLog } from './lib/logs';
+import { getVersion } from '@tauri-apps/api/app';
 
 // TeamSpeak 6 screen share is kept in the code for later, but it is not offered to users yet.
 // Set to true only after TS6 signalling is authorized and tested.
@@ -86,6 +87,17 @@ export function App() {
   // Start with Windows and close-to-tray: applied on start and whenever the user changes them.
   useEffect(() => setAutostart(autostart), [autostart]);
   useEffect(() => setCloseToTray(closeToTray), [closeToTray]);
+  // Log problems must not be silent: a failed write is shown once, and every start writes a line to debug.log.
+  useEffect(() => {
+    if (!IS_DESKTOP) return;
+    setLogErrorHandler((message) => showToast(`${t('logWriteFailed')} ${message}`));
+    getVersion()
+      .then((v) => writeLog('debug', `${new Date().toISOString()} start version ${v}`, logRef.current.logMaxMb))
+      .catch(() => {});
+    return () => setLogErrorHandler(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const onBridgeEvent = (ev: BridgeEvent) => {
     const o = logRef.current;
     const at = new Date().toISOString();
@@ -106,7 +118,7 @@ export function App() {
     },
     [showToast],
   );
-  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
+  const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, noteChannel, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
   const lastStatus = useRef<Record<string, string>>({});
   useEffect(() => {
     // Sounds only when the status changes while the app runs, not for the first load.
@@ -708,6 +720,8 @@ export function App() {
                     if (IS_DESKTOP) notePrivate(active.config.id, pmWith, text);
                   } else if (channelId) {
                     send({ type: 'sendMessage', connId: active.config.id, channelId, text });
+                    // The server does not echo our own channel messages either; show them at once.
+                    if (IS_DESKTOP) noteChannel(active.config.id, channelId, text);
                   }
                 }}
               />
