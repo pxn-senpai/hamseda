@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.46': {
+    fa: [
+      'پیام‌های کانال که خودت می‌فرستی بلافاصله در صفحه‌ی خودت دیده می‌شوند',
+      'اگر نوشتن فایل لاگ انجام نشود، یک پیام روی صفحه نشان داده می‌شود',
+      'هر بار شروع برنامه، نسخه و اطلاعات شروع در لاگ دیباگ ثبت می‌شود',
+    ],
+    en: [
+      'Your own channel messages appear at once in your chat',
+      'If a log file cannot be written, a message is shown on screen',
+      'Each start writes the version and a start line to the debug log',
+    ],
+  },
   '0.2.45': {
     fa: [
       'پنجره‌ی تنظیمات با لیکوید گلس و رنگ تم فعال',
