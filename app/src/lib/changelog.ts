@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.47': {
+    fa: [
+      'پیام‌های دیگران در کانال و پیام خصوصی دوباره دریافت می‌شوند (ثبت‌نام پیام‌های متنی روی سرور اضافه شد)',
+    ],
+    en: [
+      'Messages from others in channels and private chats are received again (text notifications are now registered with the server)',
+    ],
+  },
   '0.2.46': {
     fa: [
       'پیام‌های کانال که خودت می‌فرستی بلافاصله در صفحه‌ی خودت دیده می‌شوند',
