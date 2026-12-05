@@ -865,7 +865,8 @@ impl Connection {
 			let packet = c2s::OutServerNotifyRegisterMessage::new(&mut iter::once(
 				c2s::OutServerNotifyRegisterPart { event_type: Cow::Borrowed(event), id: None },
 			));
-			self.send_command(packet)?;
+			// With a return code, a server refusal is reported as a notice instead of being dropped.
+			self.send_command_with_result(packet)?;
 		}
 		Ok(())
 	}
