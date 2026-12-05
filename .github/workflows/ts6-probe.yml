@@ -72,6 +72,23 @@ jobs:
             echo "RESULT: not connected" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Notification registration diagnostic on TS6
+        working-directory: core
+        run: |
+          cargo build --bin notify_probe
+          timeout 60 ./target/debug/notify_probe 127.0.0.1:9987 2>&1 | grep "\[diag\]" || true
+
+      - name: Chat round trip on TS6 (one client sends, another must receive)
+        working-directory: core
+        run: |
+          MSG="ts6-chat-$RANDOM$RANDOM"
+          timeout 70 ./target/debug/hamseda-probe 127.0.0.1 9987 CIListener > listen.out 2> listen.err &
+          sleep 8
+          CHAT_SEND="$MSG" timeout 40 ./target/debug/hamseda-probe 127.0.0.1 9987 CISender > send.out 2> send.err || true
+          sleep 6
+          grep "\[chat" listen.err || true
+          if grep -q "$MSG" listen.err; then echo "RESULT: chat round trip PASSED on TS6" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "RESULT: chat round trip FAILED on TS6" | tee -a "$GITHUB_STEP_SUMMARY"; grep -E "^\[(status|notice)\]" listen.err | tail -n 20; fi
+
       - name: Upload the logs
         if: always()
         uses: actions/upload-artifact@v4
