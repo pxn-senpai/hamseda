@@ -35,6 +35,7 @@ async fn run(address: &str, version: Version, label: &str) -> anyhow::Result<()>
 		match item {
 			StreamItem::BookEvents(_) if !sent => {
 				sent = true;
+				if let Ok(_) = con.diag_rename("NotifyDiag2") { pending.push_back("clientupdate-rename".to_owned()); }
 				for (event, id) in &variants {
 					let name = format!("{label} {event} id={id:?}");
 					match con.register_notify(event, id.map(ChannelId)) {

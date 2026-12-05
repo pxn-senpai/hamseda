@@ -856,6 +856,27 @@ impl Connection {
 		})
 	}
 
+	/// Diagnostic: rename ourselves with a return code, to compare with notification registration.
+	pub fn diag_rename(&mut self, name: &str) -> Result<MessageHandle> {
+		let packet = c2s::OutClientUpdateMessage::new(&mut iter::once(c2s::OutClientUpdatePart {
+			name: Some(Cow::Borrowed(name)),
+			input_muted: None,
+			output_muted: None,
+			is_away: None,
+			away_message: None,
+			input_hardware_enabled: None,
+			output_hardware_enabled: None,
+			is_channel_commander: None,
+			avatar_hash: None,
+			phonetic_name: None,
+			talk_power_request: None,
+			talk_power_request_message: None,
+			is_recording: None,
+			badges: None,
+		}));
+		self.send_command_with_result(packet)
+	}
+
 	/// Register for one kind of server notification (`servernotifyregister`).
 	/// The answer arrives later as `StreamItem::MessageResult` with this handle.
 	pub fn register_notify(&mut self, event: &str, id: Option<ChannelId>) -> Result<MessageHandle> {
