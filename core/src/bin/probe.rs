@@ -10,7 +10,7 @@
 
 use std::env;
 
-use hamseda_core::protocol::{Event, Snapshot};
+use hamseda_core::protocol::{Action, ChatTarget, Event, Snapshot};
 use hamseda_core::session::spawn_session;
 use tokio::sync::mpsc;
 
@@ -33,6 +33,7 @@ async fn main() -> anyhow::Result<()> {
 	// AVATAR_FILE=<path>: upload this file as our avatar once connected (for testing).
 	let avatar_file = env::var("AVATAR_FILE").ok();
 	let mut avatar_sent = false;
+	let mut chat_sent = false;
 	while let Some(event) = rx.recv().await {
 		match event {
 			Event::Status { state, message, .. } => {
@@ -40,6 +41,13 @@ async fn main() -> anyhow::Result<()> {
 			}
 			Event::Snapshot { snapshot, .. } => {
 				print_tree(&snapshot);
+				if let (Ok(text), false) = (env::var("CHAT_SEND"), chat_sent) {
+					chat_sent = true;
+					// Give the listening client time to join the same channel.
+					tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+					eprintln!("[probe] sending chat: {text}");
+					let _ = session.actions.send(Action::Chat { target: ChatTarget::Channel, text });
+				}
 				if let (Some(path), false) = (&avatar_file, avatar_sent) {
 					avatar_sent = true;
 					let bytes = std::fs::read(path).expect("read AVATAR_FILE");

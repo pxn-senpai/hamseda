@@ -62,6 +62,18 @@ jobs:
           grep -q "\[status\] Connected" probe.err || { echo "FAILED: not connected"; exit 1; }
           echo "PASSED: connected to the local TeamSpeak server"
 
+      - name: Chat round trip (one client sends, another must receive)
+        working-directory: core
+        run: |
+          MSG="ci-chat-$RANDOM$RANDOM"
+          timeout 70 ./target/debug/hamseda-probe 127.0.0.1 9987 CIListener > listen.out 2> listen.err &
+          sleep 8
+          CHAT_SEND="$MSG" timeout 40 ./target/debug/hamseda-probe 127.0.0.1 9987 CISender > send.out 2> send.err || true
+          sleep 6
+          echo "--- listener chat lines ---"
+          grep "\[chat" listen.err || true
+          if grep -q "$MSG" listen.err; then echo "PASSED: chat message received by the other client"; else echo "FAILED: chat message did not arrive"; echo "--- listener stderr ---"; tail -n 80 listen.err; echo "--- sender stderr ---"; tail -n 30 send.err; exit 1; fi
+
       - name: Keep the TeamSpeak log and the probe output
         if: always()
         uses: actions/upload-artifact@v4
