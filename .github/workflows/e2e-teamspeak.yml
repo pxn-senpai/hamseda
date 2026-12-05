@@ -67,6 +67,8 @@ jobs:
         run: |
           cargo build --bin notify_probe
           timeout 60 ./target/debug/notify_probe 127.0.0.1:9987 2>&1 | grep "\[diag\]" || true
+          echo "--- TeamSpeak server log (relevant lines) ---"
+          for f in "$HOME"/ts3/logs/*.log "$HOME"/ts3/ts3.log; do [ -f "$f" ] && grep -i -B2 -A2 "notify\|invalid\|error\|warn\|register" "$f" | tail -n 60; done || true
 
       - name: Chat round trip (one client sends, another must receive)
         working-directory: core
