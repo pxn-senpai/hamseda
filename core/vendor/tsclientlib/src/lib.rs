@@ -856,6 +856,11 @@ impl Connection {
 		})
 	}
 
+	/// Diagnostic: send `servernotifyunregister` with a return code.
+	pub fn diag_unregister(&mut self) -> Result<MessageHandle> {
+		self.send_command_with_result(c2s::OutServerNotifyUnregisterMessage::new())
+	}
+
 	/// Diagnostic: rename ourselves with a return code, to compare with notification registration.
 	pub fn diag_rename(&mut self, name: &str) -> Result<MessageHandle> {
 		let packet = c2s::OutClientUpdateMessage::new(&mut iter::once(c2s::OutClientUpdatePart {

@@ -1,16 +1,17 @@
-//! Diagnostic: for several client versions, connects and registers each notification
-//! variant, then prints the server's answer.
+//! Diagnostic: connects to the server and tries notification registration in two ways:
+//! immediately after the book, and again after a 3 second pause. Also tries unregister.
 use std::collections::VecDeque;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
-use tsclientlib::{ChannelId, Connection, Identity, StreamItem, Version};
+use tsclientlib::{ChannelId, Connection, Identity, StreamItem};
 
-async fn run(address: &str, version: Version, label: &str) -> anyhow::Result<()> {
-	let mut con = Connection::build(address.to_owned())
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+	let address = std::env::args().nth(1).unwrap_or_else(|| "127.0.0.1:9987".to_owned());
+	let mut con = Connection::build(address)
 		.identity(Identity::create())
 		.name("NotifyDiag".to_owned())
-		.version(version)
 		.connect()?;
 
 	let variants: Vec<(&str, Option<u64>)> = vec![
@@ -19,25 +20,46 @@ async fn run(address: &str, version: Version, label: &str) -> anyhow::Result<()>
 		("textchannel", None),
 		("textprivate", None),
 	];
-	let mut sent = false;
+	let mut book_at: Option<Instant> = None;
+	let mut delayed_done = false;
 	let mut pending: VecDeque<String> = VecDeque::new();
-	let deadline = tokio::time::Instant::now() + Duration::from_secs(25);
+	let deadline = Instant::now() + Duration::from_secs(40);
 	loop {
-		let next = tokio::time::timeout_at(deadline, con.events().next()).await;
+		if Instant::now() > deadline {
+			break;
+		}
+		// Second round, three seconds after the book: does waiting change the answer?
+		if let Some(t) = book_at {
+			if !delayed_done && t.elapsed() >= Duration::from_secs(3) {
+				delayed_done = true;
+				for (event, id) in &variants {
+					let name = format!("delayed {event} id={id:?}");
+					match con.register_notify(event, id.map(ChannelId)) {
+						Ok(_) => pending.push_back(name),
+						Err(e) => eprintln!("[diag] {name} could not be sent: {e}"),
+					}
+				}
+			}
+		}
+		let next = tokio::time::timeout(Duration::from_millis(500), con.events().next()).await;
 		let item = match next {
-			Err(_) | Ok(None) => break,
+			Err(_) => continue,
+			Ok(None) => break,
 			Ok(Some(Err(e))) => {
-				eprintln!("[diag {label}] stream error: {e}");
+				eprintln!("[diag] stream error: {e}");
 				break;
 			}
 			Ok(Some(Ok(item))) => item,
 		};
 		match item {
-			StreamItem::BookEvents(_) if !sent => {
-				sent = true;
-				if let Ok(_) = con.diag_rename("NotifyDiag2") { pending.push_back("clientupdate-rename".to_owned()); }
+			StreamItem::BookEvents(_) if book_at.is_none() => {
+				book_at = Some(Instant::now());
+				match con.diag_unregister() {
+					Ok(_) => pending.push_back("servernotifyunregister".to_owned()),
+					Err(e) => eprintln!("[diag] unregister could not be sent: {e}"),
+				}
 				for (event, id) in &variants {
-					let name = format!("{label} {event} id={id:?}");
+					let name = format!("immediate {event} id={id:?}");
 					match con.register_notify(event, id.map(ChannelId)) {
 						Ok(_) => pending.push_back(name),
 						Err(e) => eprintln!("[diag] {name} could not be sent: {e}"),
@@ -49,23 +71,6 @@ async fn run(address: &str, version: Version, label: &str) -> anyhow::Result<()>
 				eprintln!("[diag] {name} -> {res:?}");
 			}
 			_ => {}
-		}
-	}
-	Ok(())
-}
-
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-	let address = std::env::args().nth(1).unwrap_or_else(|| "127.0.0.1:9987".to_owned());
-	let versions = [
-		(Version::Windows_3_X_X__1, "default-3.X"),
-		(Version::Windows_3_5_7__3, "win-3.5.7"),
-		(Version::Linux_3_5_7__1, "linux-3.5.7"),
-		(Version::Windows_5_0_0_beta_21__1, "win-5.0.0-beta21"),
-	];
-	for (version, label) in versions {
-		if let Err(e) = run(&address, version, label).await {
-			eprintln!("[diag {label}] could not connect: {e}");
 		}
 	}
 	Ok(())
