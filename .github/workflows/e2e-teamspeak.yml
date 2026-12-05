@@ -62,6 +62,12 @@ jobs:
           grep -q "\[status\] Connected" probe.err || { echo "FAILED: not connected"; exit 1; }
           echo "PASSED: connected to the local TeamSpeak server"
 
+      - name: Registration diagnostic (which notification types the server accepts)
+        working-directory: core
+        run: |
+          cargo build --bin notify_probe
+          timeout 60 ./target/debug/notify_probe 127.0.0.1:9987 2>&1 | grep "\[diag\]" || true
+
       - name: Chat round trip (one client sends, another must receive)
         working-directory: core
         run: |

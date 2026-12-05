@@ -856,6 +856,15 @@ impl Connection {
 		})
 	}
 
+	/// Register for one kind of server notification (`servernotifyregister`).
+	/// The answer arrives later as `StreamItem::MessageResult` with this handle.
+	pub fn register_notify(&mut self, event: &str, id: Option<ChannelId>) -> Result<MessageHandle> {
+		let packet = c2s::OutServerNotifyRegisterMessage::new(&mut iter::once(
+			c2s::OutServerNotifyRegisterPart { event_type: Cow::Borrowed(event), id },
+		));
+		self.send_command_with_result(packet)
+	}
+
 	/// Register for text messages (private, channel and server chat).
 	///
 	/// TeamSpeak only delivers chat notifications after `servernotifyregister`
