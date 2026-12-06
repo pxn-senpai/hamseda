@@ -15,3 +15,36 @@
 .st-body .field:hover, .st-body .select-row:hover, .modal .field:hover, .modal .select-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); transform: translateY(-1px); }
 .st-body .field:focus-within, .modal .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.22); }
 .st-body .hint { opacity: .85; }
+
+/* ---------- layout fixes: rows, shortcuts and panel size that follow the window ---------- */
+/* A settings row is a label plus one control (tick box, list or slider). It wraps instead of sticking out. */
+.select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.select-row > span { flex: 1 1 auto; min-width: 0; }
+.select-row input[type='checkbox'] { flex: none; width: auto; min-width: 0; margin: 0; padding: 0; }
+.select-row input[type='range'] { flex: 1 1 100%; width: 100%; min-width: 0; }
+label.select-row select, div.select-row select { flex: 1 1 150px; width: auto; min-width: 0; max-width: 100%; }
+
+/* Keyboard shortcuts: name, key and button share a row and wrap on narrow panels. */
+.shortcuts { list-style: none; margin: 0; padding: 6px 12px; }
+.shortcuts li { flex-wrap: wrap; gap: 6px 10px; padding: 6px 0; }
+.shortcuts em { flex: 1 1 140px; min-width: 0; margin-inline-start: 0; overflow-wrap: anywhere; }
+.shortcuts kbd { flex: none; }
+.shortcuts .btn { flex: none; width: auto; padding: 4px 12px; font-size: 12px; white-space: nowrap; }
+
+/* The panel uses the height of the window instead of a fixed 520px. */
+.st-wrap { height: min(76vh, 780px); min-height: 280px; }
+.st-nav { padding: 8px; overflow-y: auto; }
+.st-nav button { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .st-nav { padding: 0 0 8px; } }

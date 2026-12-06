@@ -25,3 +25,9 @@
 .srv-grid > .srv-card .srv-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.45); filter: brightness(1.06); }
 .srv-grid > .srv-card .srv-btn:hover::after { inset-inline-start: 130%; }
 .srv-grid > .srv-card .srv-btn:active { transform: translateY(0) scale(.97); }
+
+/* ---------- server cards: the connect button keeps its size, and the grid follows the window ---------- */
+.srv-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(168px, 14vw, 240px), 1fr)); }
+.srv-grid > .srv-card { aspect-ratio: auto; min-height: 190px; }
+.srv-grid > .srv-card .srv-btn { flex: none; max-width: 100%; }
+.srv-card .srv-name { max-width: 100%; }
