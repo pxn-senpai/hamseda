@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.49': {
+    fa: [
+      'متن‌های تنظیمات (میکروفون، اعلان‌ها، میانبرها و…) دیگر از کادر بیرون نمی‌زنند و در صفحه‌ی باریک به خط بعد می‌روند',
+      'دکمه‌ی «اتصال» روی کارت سرور اندازه‌ی درست دارد و تعداد کارت‌ها در هر ردیف با اندازه‌ی پنجره تنظیم می‌شود',
+      'ارتفاع پنجره‌ی تنظیمات با اندازه‌ی صفحه‌ی نمایش تغییر می‌کند',
+    ],
+    en: [
+      'Settings texts (microphone, notifications, shortcuts and more) no longer stick out of their boxes and wrap on narrow windows',
+      'The Connect button on server cards has the right size, and the number of cards per row follows the window size',
+      'The settings window height now follows the screen size',
+    ],
+  },
   '0.2.48': {
     fa: [
       'خروج تمیز: هنگام بستن برنامه یا «خروج» در سینی، از سرورها درست قطع می‌شود',
