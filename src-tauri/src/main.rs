@@ -208,7 +208,13 @@ fn append_log(app: AppHandle, file: String, line: String, max_bytes: u64) -> Res
 #[tauri::command]
 fn open_logs_dir(app: AppHandle) -> Result<(), String> {
 	let dir = logs_dir(&app)?;
-	let opener = if cfg!(target_os = "windows") { "explorer" } else { "xdg-open" };
+	let opener = if cfg!(target_os = "windows") {
+		"explorer"
+	} else if cfg!(target_os = "macos") {
+		"open"
+	} else {
+		"xdg-open"
+	};
 	std::process::Command::new(opener)
 		.arg(&dir)
 		.spawn()
@@ -728,7 +734,7 @@ fn main() {
 		.plugin(tauri_plugin_updater::Builder::new().build())
 		.plugin(tauri_plugin_process::init())
 		.plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
-		// Push-to-talk key that works while another program has the focus (F8).
+		// Push-to-talk key that works while another program has the focus.
 		// The frontend turns the press and release into a voice send.
 		.plugin(
 			tauri_plugin_global_shortcut::Builder::new()

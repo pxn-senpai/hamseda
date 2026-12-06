@@ -384,7 +384,7 @@ export function App() {
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     window.addEventListener('blur', onBlur);
-    // The global key (F8) also works while another program has the focus.
+    // The global key also works while another program has the focus.
     let unlistenGlobal: (() => void) | undefined;
     let cancelled = false;
     if (IS_DESKTOP) {

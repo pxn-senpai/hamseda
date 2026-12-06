@@ -179,6 +179,9 @@ pub struct Sender {
 	denoiser: Option<Box<DenoiseState<'static>>>,
 	packet_id: u16,
 	buf: Vec<u8>,
+	/// True while voice packets are going out. When it ends, one empty packet tells the server
+	/// (and the other users) that we stopped talking.
+	sending: bool,
 }
 
 impl Sender {
@@ -191,6 +194,7 @@ impl Sender {
 			denoiser: None,
 			packet_id: 0,
 			buf: vec![0; MAX_OPUS_BYTES],
+			sending: false,
 		})
 	}
 
@@ -222,9 +226,17 @@ impl Sender {
 			denoise_frame(denoiser, &mut filtered);
 		}
 		if input_muted || !self.gate.allow(&filtered) {
-			return Ok(None);
+			if !self.sending {
+				return Ok(None);
+			}
+			// Talking just ended: an empty voice packet is the protocol's "end of speech" mark.
+			self.sending = false;
+			let id = self.packet_id;
+			self.packet_id = self.packet_id.wrapping_add(1);
+			return Ok(Some(OutAudio::new(&AudioData::C2S { id, codec: CodecType::OpusVoice, data: &[] })));
 		}
 		let n = self.encoder.encode(&filtered, &mut self.buf)?;
+		self.sending = true;
 		let id = self.packet_id;
 		self.packet_id = self.packet_id.wrapping_add(1);
 		let packet = OutAudio::new(&AudioData::C2S {
@@ -872,3 +884,29 @@ mod priority1_tests {
 	}
 }
 
+
+#[cfg(test)]
+mod end_packet_tests {
+	use super::*;
+
+	#[test]
+	fn one_end_packet_is_sent_when_talking_stops() {
+		let mut sender = Sender::new(TransmitMode::PushToTalk).unwrap();
+		let tone: Vec<f32> = (0..FRAME_SAMPLES).map(|i| (i as f32 * 0.1).sin() * 0.5).collect();
+		// Nothing is sent while the key is up.
+		assert!(sender.process(&tone, false).unwrap().is_none());
+		sender.set_ptt(true);
+		assert!(sender.process(&tone, false).unwrap().is_some());
+		assert!(sender.process(&tone, false).unwrap().is_some());
+		sender.set_ptt(false);
+		// The first frame after release carries the end mark, then silence again.
+		assert!(sender.process(&tone, false).unwrap().is_some(), "end packet");
+		assert!(sender.process(&tone, false).unwrap().is_none());
+		assert!(sender.process(&tone, false).unwrap().is_none());
+		// Muting while talking also ends the speech once.
+		sender.set_ptt(true);
+		assert!(sender.process(&tone, false).unwrap().is_some());
+		assert!(sender.process(&tone, true).unwrap().is_some(), "end packet on mute");
+		assert!(sender.process(&tone, true).unwrap().is_none());
+	}
+}

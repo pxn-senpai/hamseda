@@ -39,8 +39,9 @@ jobs:
           grep -E "^\[(status|notice|probe)\]" probe.err || true
           echo "--- last 60 lines of the connection log ---"
           tail -n 60 probe.err || true
-          echo "--- users seen in the last snapshot ---"
-          grep -E "^\s+- " probe.err | tail -n 80 || echo "no users in the snapshot"
+          # Nicknames of people on someone else's server are not printed: this log can be public.
+          echo "--- number of users seen in the last snapshot ---"
+          grep -cE "^\s+- " probe.err || true
           echo "--- number of snapshots ---"
           grep -c "^--- server" probe.err || true
           echo "--- channel tree ---"
