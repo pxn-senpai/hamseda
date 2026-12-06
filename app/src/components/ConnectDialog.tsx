@@ -24,10 +24,12 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
   const [nickname, setNickname] = useState(initial?.nickname ?? '');
   const [password, setPassword] = useState(initial?.password ?? '');
   const [remember, setRemember] = useState(initial?.rememberPassword ?? false);
-  const [queryPort, setQueryPort] = useState(String(initial?.query.port ?? 10011));
-  const [queryProtocol, setQueryProtocol] = useState<'raw' | 'ssh'>(initial?.query.protocol ?? 'raw');
-  const [queryUser, setQueryUser] = useState(initial?.query.username ?? '');
-  const [queryPass, setQueryPass] = useState(initial?.query.password ?? '');
+  // Servers saved by older versions may have no `query` at all, so read it defensively.
+  const savedQuery = initial?.query;
+  const [queryPort, setQueryPort] = useState(String(savedQuery?.port ?? 10011));
+  const [queryProtocol, setQueryProtocol] = useState<'raw' | 'ssh'>(savedQuery?.protocol ?? 'raw');
+  const [queryUser, setQueryUser] = useState(savedQuery?.username ?? '');
+  const [queryPass, setQueryPass] = useState(savedQuery?.password ?? '');
   const [error, setError] = useState('');
 
   const submit = (e: FormEvent) => {
@@ -51,7 +53,8 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
     onSubmit({
       id: initial?.id ?? crypto.randomUUID(),
       mode,
-      name: name.trim() || address.trim(),
+      // The label is the host, without a port typed into the address box.
+      name: name.trim() || host,
       address: host,
       port: portNum,
       nickname: nickname.trim(),
