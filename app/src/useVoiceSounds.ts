@@ -30,6 +30,13 @@ export function useVoiceSounds(servers: Record<string, ServerState>, options: Pr
   useEffect(() => {
     for (const server of Object.values(servers)) {
       const id = server.config.id;
+      // The connection ended: if we were in a channel, that is when the leave sound plays (once).
+      if (server.status !== 'connected') {
+        const before = previous.current.get(id);
+        previous.current.delete(id);
+        if (before && server.status === 'disconnected') playSelfLeave();
+        continue;
+      }
       const snap = server.snapshot;
       if (!snap) {
         previous.current.delete(id);
@@ -52,9 +59,9 @@ export function useVoiceSounds(servers: Record<string, ServerState>, options: Pr
       if (!prev) continue;
 
       if (channel !== prev.channel) {
-        // We moved: a join sound when we arrive somewhere, a leave sound when we only leave.
-        if (channel !== null) playSelfJoin();
-        else if (prev.channel !== null) playSelfLeave();
+        // We moved to another channel: a join sound on arrival. Leaving the server entirely is
+        // handled above, so there is nothing else to play here.
+        playSelfJoin();
         continue;
       }
       if (channel === null) continue;
