@@ -23,6 +23,16 @@ function personName(server: ServerState, id: number): string {
   const last = server.privateMessages?.[id]?.at(-1);
   return live?.nickname ?? last?.from.nickname ?? '';
 }
+
+/**
+ * Key for "this person, on this server", used for the unread marks. Client ids change on every
+ * connection, so the person's stable identity is used when it is known; the id is only a fallback.
+ */
+function seenKey(server: ServerState, clientId: number): string {
+  const stable =
+    server.pmKeys?.[clientId] ?? server.snapshot?.clients.find((c) => c.id === clientId)?.avatarKey;
+  return `${server.config.id}:${stable ?? clientId}`;
+}
 import { MemberList } from './components/MemberList';
 import { ScreenSharePanel } from './components/ScreenSharePanel';
 import { UserPanel } from './components/UserPanel';
@@ -153,7 +163,8 @@ export function App() {
   // The private conversation on screen (a client id), or null for the channel.
   const [pmWith, setPmWith] = useState<number | null>(null);
   const [pmPage, setPmPage] = useState(false);
-  // Last time each private chat was read, keyed "server:person". Stored per browser.
+  // Last time each private chat was read, keyed "server:person" (the person's stable identity).
+  // Stored per browser.
   const [pmSeen, setPmSeen] = useState<Record<string, number>>(() => {
     try {
       return JSON.parse(localStorage.getItem('hamseda.pmSeen') ?? '{}');
@@ -434,7 +445,7 @@ export function App() {
             .map(([id, msgs]) => {
               const clientId = Number(id);
               const last = msgs[msgs.length - 1];
-              const key = `${server.config.id}:${clientId}`;
+              const key = seenKey(server, clientId);
               const seen = pmSeen[key] ?? 0;
               const live = server.snapshot?.clients.find((c) => c.id === clientId);
               return {
@@ -458,15 +469,16 @@ export function App() {
     setActiveId(connId);
     setPmWith(clientId);
     setPmPage(true);
-    const msgs = servers[connId]?.privateMessages?.[clientId] ?? [];
-    if (msgs.length > 0) markSeen(`${connId}:${clientId}`, msgs[msgs.length - 1].ts);
+    const server = servers[connId];
+    const msgs = server?.privateMessages?.[clientId] ?? [];
+    if (server && msgs.length > 0) markSeen(seenKey(server, clientId), msgs[msgs.length - 1].ts);
   };
 
   // While a private chat is open, anything new in it counts as read.
   useEffect(() => {
     if (!active || !pmPage || pmWith === null) return;
     const msgs = active.privateMessages?.[pmWith] ?? [];
-    if (msgs.length > 0) markSeen(`${active.config.id}:${pmWith}`, msgs[msgs.length - 1].ts);
+    if (msgs.length > 0) markSeen(seenKey(active, pmWith), msgs[msgs.length - 1].ts);
   }, [active, pmPage, pmWith, markSeen]);
 
   const pmCount = active
