@@ -1,3 +1,4 @@
+import { shareRoomKey } from './lib/shareRoom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
@@ -216,7 +217,10 @@ export function App() {
   const canInteract = active?.status === 'connected' && !readOnly;
   // One share per channel: the room is the server id plus the channel id.
   const share = useScreenShare();
-  const roomKey = active && channelId && pmWith === null ? `${active.config.id}#${channelId}` : null;
+  const roomKey =
+    active && channelId && pmWith === null && active.config.address
+      ? shareRoomKey(active.config.address, active.config.port, channelId)
+      : null;
   const shareOn = share.mode === 'sharing' || share.mode === 'starting';
 
   const toggleMic = useCallback(() => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { BridgeEvent, ServerConfig, ServerState, ChatMessage, Snapshot } from './types';
+import { persistable, reconcilePrivate } from './lib/privateChats';
 import { createDemoSession } from '../../bridge/src/demo.mjs';
 import type { DemoSession } from '../../bridge/src/demo.mjs';
 
@@ -43,6 +44,7 @@ function reducer(state: Servers, action: Action): Servers {
         from: { id: me?.id ?? 0, nickname: me?.nickname ?? '' },
         text: action.text,
         ts: Date.now(),
+        fromSelf: true,
       };
       const list = s.privateMessages?.[action.peerId] ?? [];
       return {
@@ -63,6 +65,7 @@ function reducer(state: Servers, action: Action): Servers {
         from: { id: me?.id ?? 0, nickname: me?.nickname ?? '' },
         text: action.text,
         ts: Date.now(),
+        fromSelf: true,
       };
       const list = s.messages[action.channelId] ?? [];
       return {
@@ -89,7 +92,7 @@ function reducer(state: Servers, action: Action): Servers {
     }
     case 'privateClearAll': {
       const next: Servers = {};
-      for (const [id, s] of Object.entries(state)) next[id] = { ...s, privateMessages: {} };
+      for (const [id, s] of Object.entries(state)) next[id] = { ...s, privateMessages: {}, privateArchive: {}, pmKeys: {} };
       return next;
     }
     case 'upsert': {
@@ -127,13 +130,32 @@ function reducer(state: Servers, action: Action): Servers {
               status: ev.state,
               message: ev.message,
               // a fresh connection starts with a clean slate
-              ...(ev.state === 'connecting' ? { snapshot: undefined, messages: {}, avatars: {}, talkingIds: undefined } : {}),
+              // Client ids change with every connection, so private conversations are filed under the
+              // person's stable key and brought back when that person shows up again.
+              ...(ev.state === 'connecting'
+                ? {
+                    snapshot: undefined,
+                    messages: {},
+                    avatars: {},
+                    talkingIds: undefined,
+                    privateArchive: persistable(s),
+                    privateMessages: {},
+                    pmKeys: {},
+                  }
+                : {}),
             },
           };
         case 'snapshot': {
           const { type: _t, connId: _c, ...snapshot } = ev;
           // Once the app has reported who talks, that report is the truth for the client list.
-          return { ...state, [ev.connId]: { ...s, snapshot: s.talkingIds ? withTalking(snapshot, s.talkingIds) : snapshot } };
+          return {
+            ...state,
+            [ev.connId]: {
+              ...s,
+              ...reconcilePrivate(s, snapshot),
+              snapshot: s.talkingIds ? withTalking(snapshot, s.talkingIds) : snapshot,
+            },
+          };
         }
         case 'talking': {
           return {
@@ -215,29 +237,32 @@ function loadBookmarks(): Servers {
     const list = JSON.parse(raw) as ServerConfig[];
     const out: Servers = {};
     for (const config of list)
-      out[config.id] = { config, status: 'disconnected', messages: {}, privateMessages: loadPrivate(config.id) };
+      out[config.id] = { config, status: 'disconnected', messages: {}, privateMessages: {}, privateArchive: loadPrivate(config.id) };
     return out;
   } catch {
     return {};
   }
 }
 
-const pmKey = (id: string) => `hamseda.pm.${id}`;
+/** Old versions saved conversations by client id, which changes on every connection. Those cannot be trusted. */
+const legacyPmKey = (id: string) => `hamseda.pm.${id}`;
+const pmKey = (id: string) => `hamseda.pm.v2.${id}`;
 
-/** Private messages are kept on this computer, the last 200 per server. */
-function loadPrivate(id: string): Record<number, ChatMessage[]> {
+/** Private messages are kept on this computer, the last 200 per person, by the person's stable key. */
+function loadPrivate(id: string): Record<string, ChatMessage[]> {
   try {
+    localStorage.removeItem(legacyPmKey(id));
     const raw = localStorage.getItem(pmKey(id));
-    return raw ? (JSON.parse(raw) as Record<number, ChatMessage[]>) : {};
+    return raw ? (JSON.parse(raw) as Record<string, ChatMessage[]>) : {};
   } catch {
     return {};
   }
 }
 
-function savePrivate(id: string, data: Record<number, ChatMessage[]> | undefined) {
+function savePrivate(id: string, data: Record<string, ChatMessage[]>) {
   try {
-    const trimmed: Record<number, ChatMessage[]> = {};
-    for (const [peer, list] of Object.entries(data ?? {})) trimmed[Number(peer)] = list.slice(-200);
+    const trimmed: Record<string, ChatMessage[]> = {};
+    for (const [key, list] of Object.entries(data)) if (list.length > 0) trimmed[key] = list.slice(-200);
     localStorage.setItem(pmKey(id), JSON.stringify(trimmed));
   } catch {
     /* storage blocked: private messages just will not persist */
@@ -287,7 +312,7 @@ export function useBridge(onNotice: (message: string, code?: string) => void, on
 
   useEffect(() => saveBookmarks(servers), [servers]);
   useEffect(() => {
-    for (const s of Object.values(servers)) savePrivate(s.config.id, s.privateMessages);
+    for (const s of Object.values(servers)) savePrivate(s.config.id, persistable(s));
   }, [servers]);
 
   // Desktop app: events come from the Rust core. Browser: a WebSocket to the Node bridge.

@@ -52,6 +52,8 @@ export interface ChatMessage {
   from: { id: number; nickname: string };
   text: string;
   ts: number;
+  /** True for messages we sent ourselves. Our client id changes on every connection, so the id alone is not enough. */
+  fromSelf?: boolean;
 }
 
 export interface StreamCommandEvent {
@@ -88,6 +90,10 @@ export interface ServerState {
   messages: Record<number, ChatMessage[]>; // by channel id
   /** Private conversations, by the other person's client id. */
   privateMessages?: Record<number, ChatMessage[]>;
+  /** Saved private conversations of people who are not online now, by their stable identity key. */
+  privateArchive?: Record<string, ChatMessage[]>;
+  /** The stable identity key of each client id seen in this connection. */
+  pmKeys?: Record<number, string>;
   /** Avatar pictures from the server, by client id (data URLs). */
   avatars?: Record<number, string>;
   /** Client ids of people sending voice right now (speaking indicator). */

@@ -236,13 +236,13 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
           const newDay = !prev || formatDay(prev.ts, lang) !== formatDay(m.ts, lang);
           // Same sender within 5 minutes: show as a continuation without repeating the name.
           const grouped = !newDay && prev && prev.from.id === m.from.id && m.ts - prev.ts < 5 * 60_000;
-          const mentioned = mentions(m.text, selfName) && m.from.id !== selfId;
+          const mentioned = mentions(m.text, selfName) && !m.fromSelf && m.from.id !== selfId;
           const msgReactions = reactions[m.id] ?? {};
           return (
             <div key={m.id}>
               {newDay && <div className="day-sep"><span>{formatDay(m.ts, lang)}</span></div>}
               <article
-                className={`msg${grouped ? ' grouped' : ''}${m.from.id === selfId ? ' mine' : ''}${mentioned ? ' mention' : ''}`}
+                className={`msg${grouped ? ' grouped' : ''}${m.fromSelf || m.from.id === selfId ? ' mine' : ''}${mentioned ? ' mention' : ''}`}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   const items: MenuEntry[] = [

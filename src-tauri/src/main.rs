@@ -545,7 +545,18 @@ fn vault_unlock(app: AppHandle, state: State<'_, AppState>, password: String) ->
 /// Locks: the key is removed from memory, and new connections need the password again.
 #[tauri::command]
 fn vault_lock(state: State<'_, AppState>) -> Result<(), String> {
-	lock_vault(&state)?.key = None;
+	let mut guard = lock_vault(&state)?;
+	guard.key = None;
+	// An opened backup holds identity secrets in memory; locking must not leave it behind.
+	guard.pending_restore = None;
+	Ok(())
+}
+
+/// Refuses the action while the master password is on and the vault is locked.
+fn require_unlocked(app: &AppHandle, state: &AppState) -> Result<(), String> {
+	if vault_file(app)?.exists() && lock_vault(state)?.key.is_none() {
+		return Err("the vault is locked".into());
+	}
 	Ok(())
 }
 
@@ -623,11 +634,16 @@ fn vault_restore_preview(
 	file_name: String,
 	backup_password: String,
 ) -> Result<Vec<String>, String> {
+	require_unlocked(&app, &state)?;
 	let data = std::fs::read(backup_path(&app, &file_name)?).map_err(err)?;
 	let plain = password_attempt(&state, true, || vault::open_backup(&backup_password, &data).map_err(err))?;
 	let bundle = vault::parse_bundle(&plain).map_err(err)?;
 	let mut guard = lock_vault(&state)?;
 	let VaultState { key, pending_restore, .. } = &mut *guard;
+	// The vault could have been locked while the password was being checked.
+	if vault_file(&app)?.exists() && key.is_none() {
+		return Err("the vault is locked".into());
+	}
 	let conflicts = vault::conflicts(&bundle, &identities_dir(&app)?, key.as_ref()).map_err(err)?;
 	*pending_restore = Some(bundle);
 	Ok(conflicts)
@@ -641,6 +657,10 @@ fn vault_restore_apply(
 	choices: BTreeMap<String, String>,
 ) -> Result<usize, String> {
 	let mut guard = lock_vault(&state)?;
+	// Check before taking the backup, so a locked vault keeps the opened backup for later.
+	if vault_file(&app)?.exists() && guard.key.is_none() {
+		return Err("the vault is locked".into());
+	}
 	let VaultState { key, pending_restore, .. } = &mut *guard;
 	let bundle = pending_restore.take().ok_or("no backup is open")?;
 	let map: BTreeMap<String, Choice> = choices
@@ -768,8 +788,30 @@ fn main() {
 			vault_restore_apply,
 			vault_reset_from_backup
 		])
-		.run(tauri::generate_context!())
-		.expect("error while running Hamseda");
+		.build(tauri::generate_context!())
+		.expect("error while building Hamseda")
+		.run(|app, event| {
+			// Quitting (window close, tray "Exit", system shutdown) must leave the servers properly,
+			// or each server keeps our client listed until its timeout.
+			if let tauri::RunEvent::Exit = event {
+				disconnect_all(app);
+			}
+		});
+}
+
+/// Asks every running session to disconnect and gives the packets a moment to go out.
+fn disconnect_all(app: &AppHandle) {
+	let state = app.state::<AppState>();
+	let Ok(mut sessions) = state.sessions.lock() else { return };
+	if sessions.is_empty() {
+		return;
+	}
+	for (_, session) in sessions.drain() {
+		let _ = session.handle.actions.send(Action::Disconnect);
+	}
+	drop(sessions);
+	// The session task itself waits up to 2 seconds for the packet; stay a little shorter than that.
+	std::thread::sleep(Duration::from_millis(1500));
 }
 
 #[cfg(test)]

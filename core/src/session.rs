@@ -232,6 +232,7 @@ async fn run(
 	// False once every UI handle is gone. The connection then keeps running, and only
 	// an explicit Disconnect action (or the connect deadline) ends it.
 	let mut actions_open = true;
+	let mut encoder_warned = false;
 	// tsclientlib 0.2 can panic inside its own connect task (it then never reports
 	// anything), so give up if the server has not sent its book within the deadline.
 	let connect_deadline = tokio::time::sleep(CONNECT_TIMEOUT);
@@ -304,8 +305,11 @@ async fn run(
 						.map(|c| c.channel.0)
 						.unwrap_or(0);
 					for part in text.iter() {
+						// A server-wide message has no channel of its own. It is shown in the chat of the
+						// channel we are in, with a label, so it is not lost.
+						let to_server = matches!(part.target, TextMessageTargetMode::Server);
 						let channel_id = match part.target {
-							TextMessageTargetMode::Channel => own_channel,
+							TextMessageTargetMode::Channel | TextMessageTargetMode::Server => own_channel,
 							_ => 0,
 						};
 						// A private message is shown in the conversation with its sender. Our own
@@ -327,7 +331,11 @@ async fn run(
 									id: part.invoker_id.0,
 									nickname: part.invoker_name.clone(),
 								},
-								text: part.message.clone(),
+								text: if to_server {
+									format!("[سرور] {}", part.message)
+								} else {
+									part.message.clone()
+								},
 								ts: now_millis(),
 							},
 						});
@@ -368,8 +376,19 @@ async fn run(
 						.get(&state.own_client)
 						.map(|c| c.input_muted)
 						.unwrap_or(false);
-					if let Some(packet) = audio_state.sender.process(&frame, muted)? {
-						let _ = con.send_audio(packet);
+					// One bad frame (encoder error) is dropped; it must not end the whole connection.
+					// The user is told once, not for every frame.
+					match audio_state.sender.process(&frame, muted) {
+						Ok(Some(packet)) => {
+							let _ = con.send_audio(packet);
+						}
+						Ok(None) => {}
+						Err(e) => {
+							if !encoder_warned {
+								encoder_warned = true;
+								send_notice(events, conn_id, "audio_encoder_error", format!("{e:#}"));
+							}
+						}
 					}
 				}
 			}
@@ -639,8 +658,10 @@ async fn read_avatar(
 	}
 	let mut stream = result.stream;
 	let mut bytes = vec![0u8; size];
-	if stream.read_exact(&mut bytes).await.is_err() {
-		return;
+	// A server that stops sending must not keep this task (and its connection) open forever.
+	match tokio::time::timeout(std::time::Duration::from_secs(20), stream.read_exact(&mut bytes)).await {
+		Ok(Ok(_)) => {}
+		_ => return,
 	}
 	let _ = events.send(Event::Avatar {
 		conn_id,
