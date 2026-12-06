@@ -1,6 +1,24 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.48': {
+    fa: [
+      'خروج تمیز: هنگام بستن برنامه یا «خروج» در سینی، از سرورها درست قطع می‌شود',
+      'پیام‌های «کل سرور» حالا در چت کانال فعلی با برچسب [سرور] دیده می‌شوند',
+      'تاریخچه‌ی چت خصوصی با هویت ثابت هر کاربر ذخیره می‌شود و با عوض‌شدن شماره‌ی اتصال گم نمی‌شود',
+      'وقتی صحبت تمام می‌شود، پایان صدا به سرور اعلام می‌شود',
+      'خطای یک فریم صدا دیگر کل اتصال را قطع نمی‌کند',
+      'امنیت: سیاست امنیت محتوا (CSP) سخت‌گیرانه، و بازگردانی بک‌آپ هنگام قفل بودن رمز اصلی رد می‌شود',
+    ],
+    en: [
+      'Clean exit: closing the app or choosing Exit in the tray now disconnects from servers properly',
+      'Server-wide messages now show in the current channel chat with a [server] label',
+      'Private chat history is saved under each person\'s stable identity, so it is not lost when the connection id changes',
+      'The end of speech is now announced to the server when you stop talking',
+      'One bad audio frame no longer ends the whole connection',
+      'Security: a strict content security policy, and restoring a backup is refused while the master password is locked',
+    ],
+  },
   '0.2.47': {
     fa: [
       'پیام‌های دیگران در کانال و پیام خصوصی دوباره دریافت می‌شوند (ثبت‌نام پیام‌های متنی روی سرور اضافه شد)',
