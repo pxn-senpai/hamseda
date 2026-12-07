@@ -102,6 +102,7 @@ pub enum InnerLicense {
 	// 4: Token, 5: LicenseSign, 6: MyTsIdSign (not existing in the license
 	// parameter)
 	Ephemeral, // 32
+	Ts5Server, // 8
 }
 
 #[derive(Clone, Debug, Default)]
@@ -133,6 +134,7 @@ impl InnerLicense {
 			InnerLicense::Server { .. } => 2,
 			InnerLicense::Code { .. } => 3,
 			InnerLicense::Ephemeral { .. } => 32,
+			InnerLicense::Ts5Server => 8,
 		}
 	}
 }
@@ -313,6 +315,27 @@ impl License {
 				(InnerLicense::Server { issuer, license_type, data: license_data }, 6 + len)
 			}
 			32 => (InnerLicense::Ephemeral, 0),
+			8 => {
+				// TS5/TS6 server license block: 1 byte license type,
+				// 1 byte property count, then properties (1-byte length + data)
+				if data.len() < 44 {
+					return Err(Error::TooShort);
+				}
+				let property_count = data[43] as usize;
+				let mut pos = 44usize;
+				for _ in 0..property_count {
+					if pos >= data.len() {
+						return Err(Error::TooShort);
+					}
+					let plen = data[pos] as usize;
+					pos += 1;
+					if pos + plen > data.len() {
+						return Err(Error::TooShort);
+					}
+					pos += plen;
+				}
+				(InnerLicense::Ts5Server, pos - 42)
+			}
 			i => {
 				return Err(Error::UnknownBlockType(i));
 			}
@@ -372,6 +395,7 @@ impl License {
 				w.write_be(0u8).map_err(Error::Serialize)?;
 			}
 			InnerLicense::Ephemeral => {}
+			InnerLicense::Ts5Server => {}
 		}
 
 		Ok(())
