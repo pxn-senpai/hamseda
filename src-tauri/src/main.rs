@@ -39,8 +39,11 @@ struct AppState {
 	close_to_tray: AtomicBool,
 	/// The master password state: the unlocked key and a backup waiting for the user's choices.
 	vault: Mutex<VaultState>,
-	/// The push-to-talk key registered for the whole system, if any.
+	/// The push-to-talk key the user chose, if any.
 	ptt_key: Mutex<Option<Shortcut>>,
+	/// Whether the app window has the focus. The talk key is only taken from other
+	/// programs while the window does not have it, so it still types here.
+	window_focused: AtomicBool,
 }
 
 #[derive(Default)]
@@ -709,7 +712,20 @@ fn vault_reset_from_backup(
 }
 
 
-/// Registers the push-to-talk key for the whole system (`None` removes it).
+/// Adds or removes the push-to-talk key for the whole system.
+///
+/// The key is only taken from other programs while this window does not have the focus,
+/// so the same key still types normally in the chat and in the settings here.
+fn apply_global_ptt(app: &AppHandle, key: &Shortcut, register: bool) -> Result<(), String> {
+	let shortcuts = app.global_shortcut();
+	if register {
+		shortcuts.register(key.clone()).map_err(|e| e.to_string())
+	} else {
+		shortcuts.unregister(key.clone()).map_err(|e| e.to_string())
+	}
+}
+
+/// Registers the push-to-talk key chosen by the user (`None` removes it).
 /// The key works while another program has the focus. The code is a key name such as "KeyV" or "F13".
 #[tauri::command]
 fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>) -> Result<(), String> {
@@ -717,26 +733,28 @@ fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>)
 		Some(text) => Some(text.parse::<Shortcut>().map_err(|e| e.to_string())?),
 		None => None,
 	};
+	let focused = state.window_focused.load(Ordering::Relaxed);
 	let mut current = state.ptt_key.lock().map_err(|_| "push-to-talk key is busy".to_string())?;
-	let shortcuts = app.global_shortcut();
-	if let Some(key) = next {
-		let previous = current.take();
-		if let Some(old) = previous.as_ref() {
-			let _ = shortcuts.unregister(old.clone());
-		}
-		if let Err(e) = shortcuts.register(key.clone()) {
-			// A refused key must not leave push-to-talk without a key: put the old one back.
-			if let Some(old) = previous {
-				if shortcuts.register(old.clone()).is_ok() {
-					*current = Some(old);
-				}
-			}
-			return Err(e.to_string());
-		}
-		*current = Some(key);
-	} else if let Some(old) = current.take() {
-		let _ = shortcuts.unregister(old);
+	let previous = current.take();
+	if let Some(old) = previous.as_ref() {
+		let _ = apply_global_ptt(&app, old, false);
 	}
+	let Some(key) = next else {
+		return Ok(());
+	};
+	// While the window has the focus the UI reads the key itself, so it is left alone
+	// and the letter is typed as usual. It is taken system-wide again when focus leaves.
+	if !focused {
+		if let Err(e) = apply_global_ptt(&app, &key, true) {
+			// A refused key must not leave push-to-talk without a key: put the old one back.
+			*current = previous;
+			if let Some(old) = current.as_ref() {
+				let _ = apply_global_ptt(&app, old, true);
+			}
+			return Err(e);
+		}
+	}
+	*current = Some(key);
 	Ok(())
 }
 
@@ -761,9 +779,25 @@ fn main() {
 			if let Err(e) = build_tray(app) {
 				eprintln!("tray icon unavailable: {e}");
 			}
+			let focused = app
+				.get_webview_window("main")
+				.and_then(|w| w.is_focused().ok())
+				.unwrap_or(true);
+			app.state::<AppState>().window_focused.store(focused, Ordering::Relaxed);
 			Ok(())
 		})
 		.on_window_event(|window, event| {
+			// The talk key is registered system-wide only while this window is in the
+			// background; with the focus the page reads the key, so it still types.
+			if let WindowEvent::Focused(focused) = event {
+				let app = window.app_handle();
+				let state = app.state::<AppState>();
+				state.window_focused.store(*focused, Ordering::Relaxed);
+				let key = state.ptt_key.lock().ok().and_then(|k| k.clone());
+				if let Some(key) = key {
+					let _ = apply_global_ptt(app, &key, !*focused);
+				}
+			}
 			if let WindowEvent::CloseRequested { api, .. } = event {
 				let to_tray = window
 					.app_handle()
