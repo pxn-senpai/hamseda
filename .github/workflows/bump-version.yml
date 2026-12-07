@@ -1,0 +1,48 @@
+name: Bump version
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Bump versions
+        run: |
+          sed -i 's/^version = "[^"]*"/version = "0.2.52"/' src-tauri/Cargo.toml
+          python3 - <<'PY'
+          import json
+          for p in ['src-tauri/tauri.conf.json','app/package.json']:
+              d=json.load(open(p)); d['version']='0.2.52'; json.dump(d,open(p,'w'),indent=2); open(p,'a').write('\n')
+          PY
+          grep '^version' src-tauri/Cargo.toml
+          python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])"
+          python3 -c "import json;print(json.load(open('app/package.json'))['version'])"
+
+      - name: Commit
+        run: |
+          git config user.name "ava bot"
+          git config user.email "bot@hamseda.dev"
+          git add src-tauri/Cargo.toml src-tauri/tauri.conf.json app/package.json
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "chore: bump version to 0.2.52 for TS6 support release"
+          git push origin HEAD:main
+
+      - name: Remove this workflow
+        if: always()
+        run: rm -f .github/workflows/bump-version.yml
+
+      - name: Commit removal
+        if: always()
+        run: |
+          git config user.name "ava bot"
+          git config user.email "bot@hamseda.dev"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "ci: remove temporary bump-version workflow"
+          git push origin HEAD:main
