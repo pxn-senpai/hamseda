@@ -1,1 +1,67 @@
-bmFtZTogVmVuZG9yIHRzcHJvdG8gYW5kIHBhdGNoIGxpY2Vuc2UKb246IHdvcmtmbG93X2Rpc3BhdGNoCgpwZXJtaXNzaW9uczoKICBjb250ZW50czogd3JpdGUKCmpvYnM6CiAgdmVuZG9yOgogICAgcnVucy1vbjogdWJ1bnR1LWxhdGVzdAogICAgdGltZW91dC1taW51dGVzOiAxNQogICAgc3RlcHM6CiAgICAgIC0gbmFtZTogR2V0IHRoZSBjb2RlCiAgICAgICAgdXNlczogYWN0aW9ucy9jaGVja291dEB2NAoKICAgICAgLSBuYW1lOiBEb3dubG9hZCB0c3Byb3RvIDAuMi4wIGNyYXRlCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBta2RpciAtcCAvdG1wL3RzcHJvdG8tZXh0cmFjdAogICAgICAgICAgY3VybCAtc0wgImh0dHBzOi8vY3JhdGVzLmlvL2FwaS92MS9jcmF0ZXMvdHNwcm90by8wLjIuMC9kb3dubG9hZCIgLW8gL3RtcC90c3Byb3RvLmNyYXRlCiAgICAgICAgICB0YXIgLXh6ZiAvdG1wL3RzcHJvdG8uY3JhdGUgLUMgL3RtcC90c3Byb3RvLWV4dHJhY3QKCiAgICAgIC0gbmFtZTogVmVuZG9yIGFuZCBwYXRjaAogICAgICAgIHJ1bjogfAogICAgICAgICAgcm0gLXJmIGNvcmUvdmVuZG9yL3RzcHJvdG8KICAgICAgICAgIGNwIC1yIC90bXAvdHNwcm90by1leHRyYWN0L3RzcHJvdG8tMC4yLjAgY29yZS92ZW5kb3IvdHNwcm90bwogICAgICAgICAgcHl0aG9uMyAtIDw8J1BZJwogICAgICAgICAgcCA9ICdjb3JlL3ZlbmRvci90c3Byb3RvL3NyYy9saWNlbnNlLnJzJwogICAgICAgICAgcyA9IG9wZW4ocCkucmVhZCgpCiAgICAgICAgICBzID0gcy5yZXBsYWNlKCdcdFx0ZGF0YTogdTgsXG4nLCAnXHRcdGRhdGE6IHUzMixcbicpCiAgICAgICAgICBvbGQgPSAoJ1x0XHRcdDAgPT4ge1xuJwogICAgICAgICAgICAgICAgICdcdFx0XHRcdGxldCBsaWNlbnNlX2RhdGE6IHUzMiA9ICgmZGF0YVs0Mi4uXSkucmVhZF9iZSgpLm1hcF9lcnIoRXJyb3I6OkRlc2VyaWFsaXplKT87XG4nCiAgICAgICAgICAgICAgICAgJ1x0XHRcdFx0aWYgbGljZW5zZV9kYXRhID4gMHg3ZiB7XG4nCiAgICAgICAgICAgICAgICAgJ1x0XHRcdFx0XHRyZXR1cm4gRXJyKEVycm9yOjpJbnRlcm1lZGlhdGVJbnZhbGlkRGF0YShsaWNlbnNlX2RhdGEpKTtcbicKICAgICAgICAgICAgICAgICAnXHRcdFx0XHR9XG5cbicpCiAgICAgICAgICBuZXcgPSAoJ1x0XHRcdDAgPT4ge1xuJwogICAgICAgICAgICAgICAgICdcdFx0XHRcdGxldCBsaWNlbnNlX2RhdGE6IHUzMiA9ICgmZGF0YVs0Mi4uXSkucmVhZF9iZSgpLm1hcF9lcnIoRXJyb3I6OkRlc2VyaWFsaXplKT87XG5cbicpCiAgICAgICAgICBhc3NlcnQgb2xkIGluIHMsICdpbnRlcm1lZGlhdGUgYmxvY2sgbm90IGZvdW5kJwogICAgICAgICAgcyA9IHMucmVwbGFjZShvbGQsIG5ldykKICAgICAgICAgIHMgPSBzLnJlcGxhY2UoJyhJbm5lckxpY2Vuc2U6OkludGVybWVkaWF0ZSB7IGlzc3VlciwgZGF0YTogbGljZW5zZV9kYXRhIGFzIHU4IH0sIDUgKyBsZW4pJywKICAgICAgICAgICAgICAgICAgICAgICAgJyhJbm5lckxpY2Vuc2U6OkludGVybWVkaWF0ZSB7IGlzc3VlciwgZGF0YTogbGljZW5zZV9kYXRhIH0sIDUgKyBsZW4pJykKICAgICAgICAgIG9wZW4ocCwgJ3cnKS53cml0ZShzKQogICAgICAgICAgUFkKICAgICAgICAgIHB5dGhvbjMgLSA8PCdQWScKICAgICAgICAgIHAgPSAnY29yZS92ZW5kb3IvdHNjbGllbnRsaWIvQ2FyZ28udG9tbCcKICAgICAgICAgIHMgPSBvcGVuKHApLnJlYWQoKQogICAgICAgICAgcyA9IHMucmVwbGFjZSgnW2RlcGVuZGVuY2llcy50c3Byb3RvXVxudmVyc2lvbiA9ICIwLjIiJywgJ1tkZXBlbmRlbmNpZXMudHNwcm90b11cbnBhdGggPSAiLi4vdHNwcm90byInKQogICAgICAgICAgb3BlbihwLCAndycpLndyaXRlKHMpCiAgICAgICAgICBQWQogICAgICAgICAgZWNobyAiLS0tIHZlcmlmeSBwYXRjaCAtLS0iCiAgICAgICAgICBncmVwIC1uICJkYXRhOiB1MzIiIGNvcmUvdmVuZG9yL3RzcHJvdG8vc3JjL2xpY2Vuc2UucnMKICAgICAgICAgIGdyZXAgLUEyICJkZXBlbmRlbmNpZXMudHNwcm90byIgY29yZS92ZW5kb3IvdHNjbGllbnRsaWIvQ2FyZ28udG9tbAoKICAgICAgLSBuYW1lOiBCdWlsZCBwcm9iZSB0byB2ZXJpZnkKICAgICAgICB3b3JraW5nLWRpcmVjdG9yeTogY29yZQogICAgICAgIHJ1bjogY2FyZ28gYnVpbGQgLS1iaW4gaGFtc2VkYS1wcm9iZQoKICAgICAgLSBuYW1lOiBSZW1vdmUgdGhpcyB3b3JrZmxvdwogICAgICAgIGlmOiBhbHdheXMoKQogICAgICAgIHJ1bjogcm0gLWYgLmdpdGh1Yi93b3JrZmxvd3MvdmVuZG9yLXRzcHJvdG8ueW1sCgogICAgICAtIG5hbWU6IENvbW1pdAogICAgICAgIHJ1bjogfAogICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLm5hbWUgImF2YSBib3QiCiAgICAgICAgICBnaXQgY29uZmlnIHVzZXIuZW1haWwgImJvdEBoYW1zZWRhLmRldiIKICAgICAgICAgIGdpdCBhZGQgLUEKICAgICAgICAgIGlmIGdpdCBkaWZmIC0tY2FjaGVkIC0tcXVpZXQ7IHRoZW4gZWNobyAibm8gY2hhbmdlcyI7IGV4aXQgMDsgZmkKICAgICAgICAgIGdpdCBjb21taXQgLW0gImZlYXQodHM2KTogdmVuZG9yIHRzcHJvdG8gYW5kIHJlbGF4IEludGVybWVkaWF0ZSBsaWNlbnNlIGRhdGEgbGltaXQiCiAgICAgICAgICBnaXQgcHVzaCBvcmlnaW4gSEVBRDptYWlu
+name: Vendor tsproto and patch license
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Download tsproto 0.2.0 crate
+        run: |
+          mkdir -p /tmp/tsproto-extract
+          curl -sL "https://crates.io/api/v1/crates/tsproto/0.2.0/download" -o /tmp/tsproto.crate
+          tar -xzf /tmp/tsproto.crate -C /tmp/tsproto-extract
+
+      - name: Vendor and patch
+        run: |
+          rm -rf core/vendor/tsproto
+          cp -r /tmp/tsproto-extract/tsproto-0.2.0 core/vendor/tsproto
+          python3 - <<'PY'
+          p = 'core/vendor/tsproto/src/license.rs'
+          s = open(p).read()
+          s = s.replace('\t\tdata: u8,\n', '\t\tdata: u32,\n')
+          old = ('\t\t\t0 => {\n'
+                 '\t\t\t\tlet license_data: u32 = (&data[42..]).read_be().map_err(Error::Deserialize)?;\n'
+                 '\t\t\t\tif license_data > 0x7f {\n'
+                 '\t\t\t\t\treturn Err(Error::IntermediateInvalidData(license_data));\n'
+                 '\t\t\t\t}\n\n')
+          new = ('\t\t\t0 => {\n'
+                 '\t\t\t\tlet license_data: u32 = (&data[42..]).read_be().map_err(Error::Deserialize)?;\n\n')
+          assert old in s, 'intermediate block not found'
+          s = s.replace(old, new)
+          s = s.replace('(InnerLicense::Intermediate { issuer, data: license_data as u8 }, 5 + len)',
+                        '(InnerLicense::Intermediate { issuer, data: license_data }, 5 + len)')
+          open(p, 'w').write(s)
+          PY
+          python3 - <<'PY'
+          p = 'core/vendor/tsclientlib/Cargo.toml'
+          s = open(p).read()
+          s = s.replace('[dependencies.tsproto]\nversion = "0.2"', '[dependencies.tsproto]\npath = "../tsproto"')
+          open(p, 'w').write(s)
+          PY
+          echo "--- verify patch ---"
+          grep -n "data: u32" core/vendor/tsproto/src/license.rs
+          grep -A2 "dependencies.tsproto" core/vendor/tsclientlib/Cargo.toml
+
+      - name: Build probe to verify
+        working-directory: core
+        run: cargo build --bin hamseda-probe
+
+      - name: Remove this workflow
+        if: always()
+        run: rm -f .github/workflows/vendor-tsproto.yml
+
+      - name: Commit
+        run: |
+          git config user.name "ava bot"
+          git config user.email "bot@hamseda.dev"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "feat(ts6): vendor tsproto and relax Intermediate license data limit"
+          git push origin HEAD:main
