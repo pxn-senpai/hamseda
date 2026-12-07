@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin } from 'lucide-react';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
@@ -22,33 +22,55 @@ function gifUrl(text: string): string | null {
   }
 }
 
-/** Is `name` mentioned in this text as @name? */
-export function mentions(text: string, name: string): boolean {
-  if (!name) return false;
-  return text.toLowerCase().includes(`@${name.toLowerCase()}`);
-}
+/** A letter, digit or underscore: characters a nickname continues into. */
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Where `@name` stands on its own in the text. "@Ali" is not a mention inside "@Alireza" or
+ * "mail@ali.com", so the characters on both sides are checked too.
+ */
+function mentionRanges(text: string, name: string): [number, number][] {
+  if (!name) return [];
+  const re = new RegExp(`@${escapeRegExp(name)}`, 'giu');
+  const ranges: [number, number][] = [];
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text))) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] : '';
+    const after = end < text.length ? text[end] : '';
+    if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) ranges.push([start, end]);
+    re.lastIndex = start + 1;
+  }
+  return ranges;
+}
+
+/** Is `name` mentioned in this text as a whole-word @name? */
+export function mentions(text: string, name: string): boolean {
+  return mentionRanges(text, name).length > 0;
+}
+
 /** Shows the text, with @name highlighted when it is you. */
 function Text({ text, name }: { text: string; name: string }) {
-  if (!mentions(text, name)) return <p dir="auto">{text}</p>;
-  const parts = text.split(new RegExp(`(@${escapeRegExp(name)})`, 'i'));
-  return (
-    <p dir="auto">
-      {parts.map((part, i) =>
-        part.toLowerCase() === `@${name.toLowerCase()}` ? (
-          <mark key={i} className="mention-tag">
-            {part}
-          </mark>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </p>
-  );
+  const ranges = mentionRanges(text, name);
+  if (ranges.length === 0) return <p dir="auto">{text}</p>;
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of ranges) {
+    if (start > at) parts.push(<span key={`t${at}`}>{text.slice(at, start)}</span>);
+    parts.push(
+      <mark key={`m${start}`} className="mention-tag">
+        {text.slice(start, end)}
+      </mark>,
+    );
+    at = end;
+  }
+  if (at < text.length) parts.push(<span key="tail">{text.slice(at)}</span>);
+  return <p dir="auto">{parts}</p>;
 }
 
 interface Reaction {
