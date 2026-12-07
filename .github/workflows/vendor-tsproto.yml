@@ -54,9 +54,12 @@ jobs:
         env:
           CARGO_TERM_PROGRESS_WHEN: never
         run: |
-          cargo build --bin hamseda-probe -q > /tmp/build.out 2>&1; rc=$?
+          set +e
+          cargo build --bin hamseda-probe -q > /tmp/build.out 2>&1
+          rc=$?
+          set -e
           echo "=== BUILD EXIT: $rc ==="
-          tail -n 120 /tmp/build.out
+          tail -n 150 /tmp/build.out
           exit $rc
 
       - name: Remove this workflow
