@@ -51,7 +51,13 @@ jobs:
 
       - name: Build probe to verify
         working-directory: core
-        run: cargo build --bin hamseda-probe
+        env:
+          CARGO_TERM_PROGRESS_WHEN: never
+        run: |
+          cargo build --bin hamseda-probe -q > /tmp/build.out 2>&1; rc=$?
+          echo "=== BUILD EXIT: $rc ==="
+          tail -n 120 /tmp/build.out
+          exit $rc
 
       - name: Remove this workflow
         if: always()
