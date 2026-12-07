@@ -49,6 +49,9 @@ jobs:
           grep -n "data: u32" core/vendor/tsproto/src/license.rs
           grep -A2 "dependencies.tsproto" core/vendor/tsclientlib/Cargo.toml
 
+      - name: Install audio libraries
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libopus-dev
+
       - name: Build probe to verify
         working-directory: core
         env:
