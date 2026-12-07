@@ -719,12 +719,23 @@ fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>)
 	};
 	let mut current = state.ptt_key.lock().map_err(|_| "push-to-talk key is busy".to_string())?;
 	let shortcuts = app.global_shortcut();
-	if let Some(old) = current.take() {
-		let _ = shortcuts.unregister(old);
-	}
 	if let Some(key) = next {
-		shortcuts.register(key.clone()).map_err(|e| e.to_string())?;
+		let previous = current.take();
+		if let Some(old) = previous.as_ref() {
+			let _ = shortcuts.unregister(old.clone());
+		}
+		if let Err(e) = shortcuts.register(key.clone()) {
+			// A refused key must not leave push-to-talk without a key: put the old one back.
+			if let Some(old) = previous {
+				if shortcuts.register(old.clone()).is_ok() {
+					*current = Some(old);
+				}
+			}
+			return Err(e.to_string());
+		}
 		*current = Some(key);
+	} else if let Some(old) = current.take() {
+		let _ = shortcuts.unregister(old);
 	}
 	Ok(())
 }
