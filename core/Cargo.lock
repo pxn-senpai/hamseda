@@ -3337,8 +3337,6 @@ dependencies = [
 [[package]]
 name = "tsproto"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "52dbb58f3be728e919ae634a7efb17f4fd110945a146eae34de5cbf3677671cd"
 dependencies = [
  "aes 0.7.5",
  "base64 0.13.1",
