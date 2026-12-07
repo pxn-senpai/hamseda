@@ -1,1 +1,44 @@
-PLACEHOLDER
+// What changed in each release, shown once to users after they update.
+// Add an entry for every new version before publishing it.
+export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.53': {
+    fa: [
+      'صفحهٔ اصلی با ظاهر liquid glass بهبود یافت: اورب‌های رنگی، کارت‌ها و پنل‌های شیشه‌ای',
+      'دکمهٔ پروفایل بازطراحی شد: آواتار گوشه‌گرد بدون پس‌زمینه و حلقهٔ accent',
+      'متن هدر (سرورهای من / تعداد متصل) با تایپوگرافی gradient و pill وضعیت',
+    ],
+    en: [
+      'Home page liquid-glass look improved: coloured orbs, glass cards and panels',
+      'Profile button redesigned: rounded-square avatar with no background and an accent ring',
+      'Header text (My servers / connected count) with gradient typography and a status pill',
+    ],
+  },
+  '0.2.50': {
+    fa: [
+      'پیام‌های خصوصی بعد از اتصال دوباره دیگر همه «خوانده‌نشده» نشان داده نمی‌شوند (نشانه‌ی خوانده‌شدن با هویت ثابت هر شخص ذخیره می‌شود)',
+      'منشن با نام‌های کوتاه دیگر پیام‌های دیگران را اشتباهی پینگ نمی‌کند؛ «@علی» داخل «@علیرضا» یا آدرس ایمیل منشن حساب نمی‌شود',
+      'صدای خروج از کانال کار می‌کند: وقتی از سرور خارج می‌شوی، صدای خروج پخش می‌شود',
+      'اگر سیستم کلید میان‌بر «فشار برای صحبت» را رد کند، کلید قبلی از دست نمی‌رود و همان کار می‌کند',
+      'ویرایش سرورهایی که با نسخه‌های قدیمی ذخیره شده‌اند دیگر برنامه را خالی نمی‌کند، و نام سرور بدون پورت نمایش داده می‌شود',
+    ],
+    en: [
+      'Private chats are no longer all shown as unread after reconnecting (the read mark is stored under each person\'s stable identity)',
+      'Short nicknames no longer trigger false mentions: "@Ali" inside "@Alireza" or an email address is not a mention',
+      'The channel leave sound works: it plays when you leave the server',
+      'If the system refuses the push-to-talk shortcut, the previous key is restored instead of being lost',
+      'Editing servers saved by older versions no longer leaves the window blank, and a server name no longer includes the port',
+    ],
+  },
+  '0.2.49': {
+    fa: [
+      'متن‌های تنظیمات (میکروفون، اعلان‌ها، میانبرها و…) دیگر از کادر بیرون نمی‌زنند و در صفحه‌ی باریک به خط بعد می‌روند',
+      'دکمه‌ی «اتصال» روی کارت سرور اندازه‌ی درست دارد و تعداد کارت‌ها در هر ردیف با اندازه‌ی پنجره تنظیم می‌شود',
+      'ارتفاع پنجره‌ی تنظیمات با اندازه‌ی صفحه‌ی نمایش تغییر می‌کند',
+    ],
+    en: [
+      'Settings texts (microphone, notifications, shortcuts and more) no longer stick out of their boxes and wrap on narrow windows',
+      'The Connect button on server cards has the right size, and the number of cards per row follows the window size',
+      'The settings window height now follows the screen size',
+    ],
+  },
+};
