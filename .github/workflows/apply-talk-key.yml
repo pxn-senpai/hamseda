@@ -26,7 +26,7 @@ jobs:
           cat /tmp/parts/p1-00 /tmp/parts/p1-01 > /tmp/parts/change.patch
           cat /tmp/parts/p2-00 /tmp/parts/p2-01 >> /tmp/parts/change.patch
           cat /tmp/parts/tk-00 /tmp/parts/tk-01 > /tmp/parts/talk_key.rs
-          echo "33013af46d3087782e0b3b045b1539b1444730584ecf7721ad2f5248658be799  /tmp/parts/change.patch" | sha256sum -c -
+          echo "ee617c2d0ad3a19104cedde5d1a96715b4bbb6a0dbb8d9636ca8394e76790593  /tmp/parts/change.patch" | sha256sum -c -
           echo "53e8ecc3d77ccdf19cc80633d8fdf9847e84a14df2eed792c04b479255a97bb1  /tmp/parts/talk_key.rs" | sha256sum -c -
           git apply --verbose /tmp/parts/change.patch
           cp /tmp/parts/talk_key.rs src-tauri/src/talk_key.rs
