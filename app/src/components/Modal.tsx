@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useSettings } from '../settings';
 
@@ -26,7 +27,9 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
+  // Drawn on the page body, not inside the screen that opened it: a screen with an entry animation
+  // would otherwise shift the dialog and its backdrop.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={boxRef}>
         <header className="modal-head">
@@ -38,6 +41,7 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

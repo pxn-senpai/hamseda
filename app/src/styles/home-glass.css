@@ -201,8 +201,8 @@
 .srv-home .srv-title .srv-title-actions { margin-inline-start: auto; flex-wrap: wrap; }
 .srv-home .srv-title > div:not(.srv-title-actions) { min-width: 0; }
 
-/* Dialogs opened from the home page: the page behind is dimmed and blurred, so it does not distract. */
-.srv-home .modal-backdrop {
+/* Dialogs: the page behind is dimmed and blurred, so it does not distract. */
+.modal-backdrop {
   background: rgb(0 0 0 / 0.62);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);

@@ -56,6 +56,16 @@ await p.locator('.srv-menu .danger').click();
 await p.waitForTimeout(200);
 check('second click deletes', (await cards(p).count()) === 2);
 
+// A dialog opened right after the page appears (during its entry animation) must still cover the window.
+await p.reload();
+await p.waitForSelector('.srv-card');
+await p.locator('.srv-icon-btn:has(svg.lucide-bell)').click();
+await p.waitForSelector('.modal-backdrop');
+await p.waitForTimeout(600);
+const early = await p.locator('.modal-backdrop').boundingBox();
+check('dialog opened right after load covers the window', !!early && early.x === 0 && early.y === 0 && early.width >= 1279, JSON.stringify(early));
+await p.keyboard.press('Escape');
+await p.waitForTimeout(150);
 // "What's new" must cover the whole window, not sit inside the page.
 await p.locator('.srv-icon-btn:has(svg.lucide-bell)').click();
 await p.waitForSelector('.modal-backdrop');
