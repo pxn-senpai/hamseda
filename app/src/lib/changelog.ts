@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.54': {
+    fa: [
+      'دکمهٔ پروفایل در صفحهٔ اصلی حالا عکس پروفایل شما را نشان می‌دهد',
+      'اسم سرور با ایموجی درست نمایش داده می‌شود و سرور بدون اسم، آدرسش را نشان می‌دهد',
+      'کلید Escape منوی کارت سرور را می‌بندد',
+      'دکمهٔ ذخیرهٔ نام با نام خالی غیرفعال است',
+      'چیدمان بالای صفحه: عکس پروفایل و عنوان کنار هم، دکمه‌ها در سر دیگر',
+    ],
+    en: [
+      'The profile button on the home page now shows your profile picture',
+      'Server names with emoji display correctly, and a server with no name shows its address',
+      'Escape closes the server card menu',
+      'The save-name button is disabled for a blank name',
+      'Header layout: profile picture and title together, buttons at the other end',
+    ],
+  },
   '0.2.53': {
     fa: [
       'صفحهٔ اصلی با ظاهر liquid glass بهبود یافت: اورب‌های رنگی، کارت‌ها و پنل‌های شیشه‌ای',
