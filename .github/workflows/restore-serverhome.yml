@@ -1,0 +1,26 @@
+name: restore serverhome
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/restore-serverhome.yml
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore ServerHome.tsx
+        run: |
+          git checkout 6dd46cc1abdad9405cd44d635982086ea48f7b75 -- app/src/components/ServerHome.tsx
+          git status --short
+      - name: Commit and push
+        run: |
+          git config user.name "pxn-senpai"
+          git config user.email "pxn-senpai@users.noreply.github.com"
+          git add -A
+          git commit -m "Restore ServerHome.tsx (0.2.59)" || echo "nothing to commit"
+          git push
