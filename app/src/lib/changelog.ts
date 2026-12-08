@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.55': {
+    fa: [
+      'پنجرهٔ «تازه‌ها» و بقیهٔ پنجره‌ها حالا وسط صفحه و روی کل برنامه نمایش داده می‌شوند و صفحهٔ پشتشان تیره و محو است',
+      'نوار روشنی که گاهی کنار صفحه می‌ماند از بین رفت',
+    ],
+    en: [
+      'The What\'s new window and other dialogs now sit centred over the whole app, with the page behind dimmed and blurred',
+      'Fixed a light strip that sometimes stayed at the side of the window',
+    ],
+  },
   '0.2.54': {
     fa: [
       'دکمهٔ پروفایل در صفحهٔ اصلی حالا عکس پروفایل شما را نشان می‌دهد',
