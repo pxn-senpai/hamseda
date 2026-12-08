@@ -132,6 +132,12 @@ interface Settings {
   setUiSize: (v: UiSize) => void;
   trayStyle: TrayStyle;
   setTrayStyle: (v: TrayStyle) => void;
+  /** Blur of the glass panels in px, 0 to 40. */
+  glassBlur: number;
+  setGlassBlur: (v: number) => void;
+  /** Opacity of the glass panels in percent: 100 is the theme look, less is clearer. */
+  glassOpacity: number;
+  setGlassOpacity: (v: number) => void;
   setCloseToTray: (on: boolean) => void;
   /** Desktop notifications. This switch controls every popup. */
   desktopNotify: boolean;
@@ -255,6 +261,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     load('hamseda.uiSize', ['small', 'medium', 'large'], 'medium'));
   const [trayStyle, setTrayStyleState] = useState<TrayStyle>(() =>
     load('hamseda.trayStyle', ['blue', 'gold', 'green', 'pink'], 'blue'));
+  const [glassBlur, setGlassBlurState] = useState(() => loadNumber('hamseda.glassBlur', 0, 40, 16));
+  const [glassOpacity, setGlassOpacityState] = useState(() => loadNumber('hamseda.glassOpacity', 20, 160, 100));
   useEffect(() => {
     void loadBackground('home').then(setBgUrlState);
     void loadBackground('server').then(setBgServerUrlState);
@@ -299,6 +307,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (uiSize === 'medium') el.style.removeProperty('zoom');
     else el.style.setProperty('zoom', UI_ZOOM[uiSize]);
   }, [uiSize]);
+
+  // The glass panels read these two values: blur in px and the tint strength as a factor.
+  useEffect(() => {
+    const el = document.documentElement;
+    el.style.setProperty('--glass-blur', `${glassBlur}px`);
+    el.style.setProperty('--glass-alpha', String(glassOpacity / 100));
+  }, [glassBlur, glassOpacity]);
 
   // The tray icon only exists in the desktop app; the browser demo skips this call.
   useEffect(() => {
@@ -459,6 +474,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setTrayStyleState(v);
     save('hamseda.trayStyle', v);
   }, []);
+  const setGlassBlur = useCallback((v: number) => {
+    const n = Math.min(40, Math.max(0, Math.round(v)));
+    setGlassBlurState(n);
+    save('hamseda.glassBlur', String(n));
+  }, []);
+  const setGlassOpacity = useCallback((v: number) => {
+    const n = Math.min(160, Math.max(20, Math.round(v)));
+    setGlassOpacityState(n);
+    save('hamseda.glassOpacity', String(n));
+  }, []);
   const setAutoLockMin = useCallback((min: number) => {
     const v = Math.min(1440, Math.max(0, Math.round(min)));
     setAutoLockMinState(v);
@@ -484,6 +509,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.autoLockMin', 'hamseda.bgDim', 'hamseda.bgBlur',
       'hamseda.bgSame', 'hamseda.bgServerDim', 'hamseda.bgServerBlur',
       'hamseda.iconStyle', 'hamseda.uiFont', 'hamseda.uiSize', 'hamseda.trayStyle',
+      'hamseda.glassBlur', 'hamseda.glassOpacity',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -545,6 +571,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setUiSize,
       trayStyle,
       setTrayStyle,
+      glassBlur,
+      setGlassBlur,
+      glassOpacity,
+      setGlassOpacity,
       setBgDim,
       bgBlur,
       setBgBlur,
@@ -567,7 +597,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -124,6 +124,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     noiseSuppression,
     setNoiseSuppression,
     iconStyle, setIconStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
+    glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
   } = useSettings();
   const [section, setSection] = useState<'app' | 'appearance' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'security' | 'advanced'>('app');
   // Start with Windows and close-to-tray only make sense on Windows.
@@ -241,6 +242,45 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
               </div>
 
               {IS_DESKTOP && <BackgroundSettings />}
+
+              <div className="field">
+                <span>{t('glass')}</span>
+                <div className="glass-preview" aria-hidden="true">
+                  <span className="glass-preview-card">
+                    <span className="glass-preview-line" />
+                    <span className="glass-preview-line short" />
+                  </span>
+                </div>
+                <label className="select-row">
+                  <span>
+                    {t('glassBlur')}: <b dir="ltr">{glassBlur}px</b>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={40}
+                    step={1}
+                    value={glassBlur}
+                    aria-label={t('glassBlur')}
+                    onChange={(e) => setGlassBlur(Number(e.target.value))}
+                  />
+                </label>
+                <label className="select-row">
+                  <span>
+                    {t('glassOpacity')}: <b dir="ltr">{glassOpacity}%</b>
+                  </span>
+                  <input
+                    type="range"
+                    min={20}
+                    max={160}
+                    step={5}
+                    value={glassOpacity}
+                    aria-label={t('glassOpacity')}
+                    onChange={(e) => setGlassOpacity(Number(e.target.value))}
+                  />
+                </label>
+                <p className="hint">{t('glassNote')}</p>
+              </div>
 
               <div className="field">
                 <span>{t('iconStyle')}</span>

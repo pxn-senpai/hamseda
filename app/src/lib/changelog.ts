@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.61': {
+    fa: [
+      'تنظیم «لیکویید گلس» به بخش ظاهر اضافه شد: می‌توانی بلور و شفافیت شیشه را خودت کم و زیاد کنی',
+      'یک نمونهٔ زنده بالای لغزنده‌ها نشان می‌دهد شیشه با مقدارهای انتخابی چه شکلی می‌شود',
+      'این مقدارها روی کارت‌های صفحهٔ اصلی، کانال‌ها، اعضا، پنل تنظیمات و صفحهٔ خوش‌آمد اثر می‌گذارند',
+    ],
+    en: [
+      'New "Liquid glass" control in Appearance: you can change the blur and the opacity of the glass',
+      'A live sample above the sliders shows how the glass looks with the values you pick',
+      'The values apply to the home cards, channels, members, settings panels and the welcome card',
+    ],
+  },
   '0.2.60': {
     fa: [
       'صفحهٔ پروفایل درست شد: اطلاعات ساختگی حذف شد و همهٔ متن‌ها به زبان برنامه درآمدند',
