@@ -1,6 +1,6 @@
 [package]
 name = "hamseda-app"
-version = "0.2.55"
+version = "0.2.56"
 description = "Hamseda desktop app (Tauri shell around the Rust core)"
 edition = "2021"
 license = "UNLICENSED"
@@ -19,6 +19,11 @@ base64 = "0.21"
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
 hamseda-core = { path = "../core" }
+
+# Windows: the talk key is watched, not registered, so it keeps typing and keeps
+# working in games and other programs.
+[target.'cfg(windows)'.dependencies]
+rdev = "0.5"
 
 [profile.release]
 codegen-units = 1

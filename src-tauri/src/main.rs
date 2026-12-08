@@ -22,10 +22,14 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::image::Image;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+#[cfg(not(windows))]
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
+use tauri_plugin_global_shortcut::ShortcutState;
 use tokio::sync::mpsc;
 
 mod logs;
+#[cfg(windows)]
+mod talk_key;
 
 /// Name of the event the UI listens to.
 const EVENT_NAME: &str = "hamseda://event";
@@ -40,9 +44,14 @@ struct AppState {
 	/// The master password state: the unlocked key and a backup waiting for the user's choices.
 	vault: Mutex<VaultState>,
 	/// The push-to-talk key the user chose, if any.
+	#[cfg(not(windows))]
 	ptt_key: Mutex<Option<Shortcut>>,
+	/// Watches the talk key without taking it from other programs.
+	#[cfg(windows)]
+	talk_key: std::sync::Arc<talk_key::TalkKey>,
 	/// Whether the app window has the focus. The talk key is only taken from other
 	/// programs while the window does not have it, so it still types here.
+	#[cfg(not(windows))]
 	window_focused: AtomicBool,
 }
 
@@ -716,6 +725,8 @@ fn vault_reset_from_backup(
 ///
 /// The key is only taken from other programs while this window does not have the focus,
 /// so the same key still types normally in the chat and in the settings here.
+/// Windows does not register it at all: there the key is only watched (`talk_key`).
+#[cfg(not(windows))]
 fn apply_global_ptt(app: &AppHandle, key: &Shortcut, register: bool) -> Result<(), String> {
 	let shortcuts = app.global_shortcut();
 	if register {
@@ -725,37 +736,53 @@ fn apply_global_ptt(app: &AppHandle, key: &Shortcut, register: bool) -> Result<(
 	}
 }
 
-/// Registers the push-to-talk key chosen by the user (`None` removes it).
-/// The key works while another program has the focus. The code is a key name such as "KeyV" or "F13".
+/// Chooses the push-to-talk key (`None` removes it). The code is a key name such as "KeyV".
+///
+/// On Windows the key is only watched, never taken from other programs, so the same key
+/// still types here and keeps working in games and other programs.
 #[tauri::command]
 fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>) -> Result<(), String> {
-	let next = match code.as_deref() {
-		Some(text) => Some(text.parse::<Shortcut>().map_err(|e| e.to_string())?),
-		None => None,
-	};
-	let focused = state.window_focused.load(Ordering::Relaxed);
-	let mut current = state.ptt_key.lock().map_err(|_| "push-to-talk key is busy".to_string())?;
-	let previous = current.take();
-	if let Some(old) = previous.as_ref() {
-		let _ = apply_global_ptt(&app, old, false);
-	}
-	let Some(key) = next else {
-		return Ok(());
-	};
-	// While the window has the focus the UI reads the key itself, so it is left alone
-	// and the letter is typed as usual. It is taken system-wide again when focus leaves.
-	if !focused {
-		if let Err(e) = apply_global_ptt(&app, &key, true) {
-			// A refused key must not leave push-to-talk without a key: put the old one back.
-			*current = previous;
-			if let Some(old) = current.as_ref() {
-				let _ = apply_global_ptt(&app, old, true);
+	#[cfg(windows)]
+	{
+		let _ = &app;
+		if let Some(text) = code.as_deref() {
+			if talk_key::key_for_code(text).is_none() {
+				return Err(format!("{text} cannot be watched as the talk key"));
 			}
-			return Err(e);
 		}
+		state.talk_key.set_key(code.as_deref().and_then(talk_key::key_for_code));
+		Ok(())
 	}
-	*current = Some(key);
-	Ok(())
+	#[cfg(not(windows))]
+	{
+		let next = match code.as_deref() {
+			Some(text) => Some(text.parse::<Shortcut>().map_err(|e| e.to_string())?),
+			None => None,
+		};
+		let focused = state.window_focused.load(Ordering::Relaxed);
+		let mut current = state.ptt_key.lock().map_err(|_| "push-to-talk key is busy".to_string())?;
+		let previous = current.take();
+		if let Some(old) = previous.as_ref() {
+			let _ = apply_global_ptt(&app, old, false);
+		}
+		let Some(key) = next else {
+			return Ok(());
+		};
+		// While the window has the focus the UI reads the key itself, so it is left alone
+		// and the letter is typed as usual. It is taken system-wide again when focus leaves.
+		if !focused {
+			if let Err(e) = apply_global_ptt(&app, &key, true) {
+				// A refused key must not leave push-to-talk without a key: put the old one back.
+				*current = previous;
+				if let Some(old) = current.as_ref() {
+					let _ = apply_global_ptt(&app, old, true);
+				}
+				return Err(e);
+			}
+		}
+		*current = Some(key);
+		Ok(())
+	}
 }
 
 fn main() {
@@ -779,23 +806,39 @@ fn main() {
 			if let Err(e) = build_tray(app) {
 				eprintln!("tray icon unavailable: {e}");
 			}
-			let focused = app
-				.get_webview_window("main")
-				.and_then(|w| w.is_focused().ok())
-				.unwrap_or(true);
-			app.state::<AppState>().window_focused.store(focused, Ordering::Relaxed);
+			#[cfg(not(windows))]
+			{
+				let focused = app
+					.get_webview_window("main")
+					.and_then(|w| w.is_focused().ok())
+					.unwrap_or(true);
+				app.state::<AppState>().window_focused.store(focused, Ordering::Relaxed);
+			}
+			// Windows: watch the talk key instead of taking it, so it keeps typing.
+			#[cfg(windows)]
+			{
+				let handle = app.handle().clone();
+				let talk = app.state::<AppState>().talk_key.clone();
+				talk_key::start(talk, move |down| {
+					let _ = handle.emit("ptt-global", down);
+				});
+			}
 			Ok(())
 		})
 		.on_window_event(|window, event| {
 			// The talk key is registered system-wide only while this window is in the
 			// background; with the focus the page reads the key, so it still types.
-			if let WindowEvent::Focused(focused) = event {
-				let app = window.app_handle();
-				let state = app.state::<AppState>();
-				state.window_focused.store(*focused, Ordering::Relaxed);
-				let key = state.ptt_key.lock().ok().and_then(|k| k.clone());
-				if let Some(key) = key {
-					let _ = apply_global_ptt(app, &key, !*focused);
+			// Windows watches the key instead, so there the focus changes nothing.
+			#[cfg(not(windows))]
+			{
+				if let WindowEvent::Focused(focused) = event {
+					let app = window.app_handle();
+					let state = app.state::<AppState>();
+					state.window_focused.store(*focused, Ordering::Relaxed);
+					let key = state.ptt_key.lock().ok().and_then(|k| k.clone());
+					if let Some(key) = key {
+						let _ = apply_global_ptt(app, &key, !*focused);
+					}
 				}
 			}
 			if let WindowEvent::CloseRequested { api, .. } = event {

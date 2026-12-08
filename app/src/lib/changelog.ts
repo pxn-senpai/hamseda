@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.56': {
+    fa: [
+      'کلید «فشار دادن برای صحبت» دیگر از برنامه‌های دیگر گرفته نمی‌شود: همان کلید هم تایپ می‌شود و هم در بازی‌ها و برنامه‌های دیگر به کار خودش می‌رسد',
+      'در ویندوز کلید صحبت فقط شنوده می‌شود؛ نگه‌داشتن آن صحبت می‌کند و فشردن کوتاهش حرف را تایپ می‌کند',
+    ],
+    en: [
+      'The push-to-talk key is no longer taken from other programs: the same key still types and still works in games and other programs',
+      'On Windows the talk key is only watched: holding it talks, and a short press types the letter as usual',
+    ],
+  },
   '0.2.55': {
     fa: [
       'پنجرهٔ «تازه‌ها» و بقیهٔ پنجره‌ها حالا وسط صفحه و روی کل برنامه نمایش داده می‌شوند و صفحهٔ پشتشان تیره و محو است',
