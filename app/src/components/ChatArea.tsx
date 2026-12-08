@@ -90,11 +90,9 @@ interface Props {
   privateWith?: string;
   /** Removes one message of a private conversation from this computer. */
   onDeleteMessage?: (msgId: string) => void;
-  /** Extra buttons on the right of the channel header, e.g. screen sharing. */
-  headSlot?: ReactNode;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, headSlot }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage }: Props) {
   const { t, lang } = useSettings();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -199,7 +197,6 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
           </>
         )}
         <div className="chat-head-tools">
-          {headSlot}
           {searchOpen ? (
             <label className="chat-search">
               <Search size={14} />

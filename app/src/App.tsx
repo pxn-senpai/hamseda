@@ -717,6 +717,7 @@ export function App() {
                 onToggleMic={toggleMic}
                 onToggleDeaf={toggleDeaf}
                 onSettings={() => setDialog({ kind: 'settings' })}
+                shareSlot={<Ts6ShareButton share={ts6} />}
                 onLeave={
                   active.status === 'connected' || active.status === 'connecting'
                     ? () => leaveServer(active)
@@ -756,7 +757,6 @@ export function App() {
                     if (IS_DESKTOP) noteChannel(active.config.id, channelId, text);
                   }
                 }}
-                headSlot={pmWith === null ? <Ts6ShareButton share={ts6} /> : undefined}
               />
             </div>
 

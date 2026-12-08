@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.58': {
+    fa: [
+      'دکمهٔ اشتراک صفحه از سربرگ کانال به پنل کاربری منتقل شد: کنار میکروفن و هدفون، همان‌جا که در کانال صوتی هستید',
+      'وقتی پخش زنده است همان دکمه قرمز می‌شود و با یک کلیک پخش قطع می‌شود؛ تعداد بیننده‌ها روی گوشهٔ دکمه نشان داده می‌شود',
+    ],
+    en: [
+      'The screen share button moved from the channel header to the user panel: next to the microphone and headphones, where you are while in a voice channel',
+      'While live the same button turns red and one click stops the stream; the viewer count sits on its corner',
+    ],
+  },
   '0.2.57': {
     fa: [
       'اشتراک صفحه شبیه دیسکورد اضافه شد: دکمه‌اش در سربرگ کانال کنار جست‌وجوست و روی سرورهای TeamSpeak 6 کار می‌کند',
