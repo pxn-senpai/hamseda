@@ -1,0 +1,34 @@
+name: fix profile 0.2.60
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fix-profile.yml
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.event.head_commit.message != 'Fix the profile page (0.2.60)'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply the patch
+        run: python3 .github/fix_profile.py
+      - name: Check that the app builds
+        run: |
+          cd app
+          npm install --no-package-lock
+          npx tsc --noEmit
+          npx vite build
+      - name: Remove the helper files
+        run: rm -f .github/fix_profile.py .github/workflows/fix-profile.yml
+      - name: Commit and push
+        run: |
+          git config user.name "pxn-senpai"
+          git config user.email "pxn-senpai@users.noreply.github.com"
+          git add -A -- app/src app/package.json src-tauri/Cargo.toml src-tauri/tauri.conf.json .github
+          git commit -m "Fix the profile page (0.2.60)"
+          git push
