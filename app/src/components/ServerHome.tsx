@@ -10,7 +10,7 @@ import { useWhatsNew } from '../lib/whatsNew';
 import { WhatsNewDialog } from './WhatsNewDialog';
 import { loadProfile, saveProfile, readPicture, readBanner } from '../lib/profile';
 import { BANNER_PRESETS, bannerCss } from '../lib/banners';
-import { avatarColor } from '../lib/util';
+import { avatarColor, initial } from '../lib/util';
 import type { Profile } from '../lib/profile';
 
 type Filter = 'all' | 'online' | 'offline';
@@ -238,7 +238,7 @@ function ProfilePage({
                 onChange={(e) => setDraftName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && saveName()}
               />
-              <button type="button" className="btn small" onClick={saveName} disabled={draftName.trim() === nickname}>
+              <button type="button" className="btn small" onClick={saveName} disabled={!draftName.trim() || draftName.trim() === nickname}>
                 {t('save')}
               </button>
             </div>
@@ -350,6 +350,8 @@ export function ServerHome({
   // The dialog marks the next-to-read items as new, so it keeps the value from before opening.
   const [seenAtOpen, setSeenAtOpen] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The saved profile picture; read again each time we come back from the profile page.
+  const picture = useMemo(() => loadProfile().picture, [page]);
 
   // Ctrl+K puts the cursor in the search box.
   useEffect(() => {
@@ -370,8 +372,15 @@ export function ServerHome({
       setMenuFor(null);
       setConfirmFor(null);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
     window.addEventListener('mousedown', close);
-    return () => window.removeEventListener('mousedown', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [menuFor]);
 
   const connectedCount = servers.filter((s) => s.status === 'connected').length;
@@ -414,7 +423,7 @@ export function ServerHome({
       <header className="srv-top">
         <div className="srv-title">
           <button type="button" className="srv-profile-btn" onClick={() => setPage('profile')} aria-label={t('srvProfile')} title={t('srvProfile')}>
-            <Avatar name={nickname} size={42} />
+            <Avatar name={nickname} size={42} picture={picture} />
           </button>
           <div>
             <div className="srv-eyebrow">{t('srvMy')}</div>
@@ -486,6 +495,8 @@ export function ServerHome({
         {shown.map((s) => {
           const tone = toneOf(s.status);
           const open = menuFor === s.config.id;
+          // A blank name falls back to the address, so the card is never empty.
+          const label = s.config.name.trim() || s.config.address;
           return (
             <div
               key={s.config.id}
@@ -508,7 +519,7 @@ export function ServerHome({
               </button>
               {open && (
                 <ul className="srv-menu" role="menu" onMouseDown={(e) => e.stopPropagation()}>
-                  <li>
+                  <li role="none">
                     <button
                       type="button"
                       role="menuitem"
@@ -520,7 +531,7 @@ export function ServerHome({
                       {t('srvEdit')}
                     </button>
                   </li>
-                  <li>
+                  <li role="none">
                     <button
                       type="button"
                       role="menuitem"
@@ -542,11 +553,11 @@ export function ServerHome({
               )}
 
               <div className="srv-avatar-wrap">
-                <div className="srv-avatar">{s.config.name.trim().charAt(0) || '?'}</div>
+                <div className="srv-avatar">{initial(label)}</div>
                 <span className="srv-dot" />
               </div>
-              <div className="srv-name" title={s.config.name}>
-                {s.config.name}
+              <div className="srv-name" title={label}>
+                {label}
               </div>
               <span className="srv-status">
                 <i />

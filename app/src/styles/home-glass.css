@@ -195,3 +195,8 @@
 .srv-grid > .srv-card { aspect-ratio: auto; min-height: 190px; }
 .srv-grid > .srv-card .srv-btn { flex: none; max-width: 100%; }
 .srv-card .srv-name { max-width: 100%; }
+
+/* ---------- header: the picture and the title stay together; the buttons go to the other end ---------- */
+.srv-home .srv-title { justify-content: flex-start; flex-wrap: wrap; row-gap: 12px; }
+.srv-home .srv-title .srv-title-actions { margin-inline-start: auto; flex-wrap: wrap; }
+.srv-home .srv-title > div:not(.srv-title-actions) { min-width: 0; }
