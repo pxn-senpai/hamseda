@@ -1,0 +1,28 @@
+# One-off: applies .github/tmp_patch.py on main and commits it. Both files delete themselves.
+name: tmp patch 0.2.58
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/tmp-patch.yml
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the patch
+        run: python3 .github/tmp_patch.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "pxn-senpai"
+          git config user.email "pxn-senpai@users.noreply.github.com"
+          git add -A
+          git commit -m "Move the screen share button into the user panel (0.2.58)"
+          git push
