@@ -56,6 +56,14 @@ await p.locator('.srv-menu .danger').click();
 await p.waitForTimeout(200);
 check('second click deletes', (await cards(p).count()) === 2);
 
+// "What's new" must cover the whole window, not sit inside the page.
+await p.locator('.srv-icon-btn:has(svg.lucide-bell)').click();
+await p.waitForSelector('.modal-backdrop');
+const bd = await p.locator('.modal-backdrop').boundingBox();
+const bdPos = await p.evaluate(() => getComputedStyle(document.querySelector('.modal-backdrop')).position);
+check('"What\'s new" backdrop is fixed and covers the window', bdPos === 'fixed' && !!bd && bd.x === 0 && bd.y === 0 && bd.width >= 1279 && bd.height >= 719, JSON.stringify({ bdPos, bd }));
+await p.keyboard.press('Escape');
+await p.waitForTimeout(150);
 await p.locator('.srv-profile-btn').click();
 await p.waitForSelector('.srv-page');
 await p.fill('.srv-field input', '   ');
