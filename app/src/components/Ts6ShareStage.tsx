@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, MonitorUp, Radio, ScreenShare, X } from 'lucide-react';
+import { Eye, MonitorUp, Radio, ScreenShare, Square, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { GoLiveOptions, ShareQuality, Ts6ShareController } from '../lib/ts6share';
 
@@ -14,26 +14,31 @@ function VideoStream({ stream, className }: { stream: MediaStream | null; classN
 
 const QUALITIES: ShareQuality[] = ['source', '1080', '720', '480'];
 
-/** The share button that sits in the channel header (and turns into a LIVE chip while we stream). */
+/**
+ * The share button in the user panel, next to the microphone and headphones:
+ * start sharing there, and while we stream it turns red and stops the stream.
+ */
 export function Ts6ShareButton({ share }: { share: Ts6ShareController }) {
   const { t } = useSettings();
   if (!share.enabled) return null;
   if (share.live) {
     return (
-      <span className="ss-live-chip">
-        <i className="ss-dot" />
-        <span className="ss-live-label">{t('ssLive')}</span>
-        <span className="ss-live-count">{`${share.viewers} ${t('shareViewers')}`}</span>
-        <button type="button" className="ss-end" onClick={share.stop}>
-          {t('shareStop')}
-        </button>
-      </span>
+      <button
+        type="button"
+        className="icon-btn ss-stop-btn"
+        title={t('shareStop')}
+        aria-label={t('shareStop')}
+        onClick={share.stop}
+      >
+        <Square size={15} />
+        {share.viewers > 0 && <span className="ss-badge">{share.viewers}</span>}
+      </button>
     );
   }
   return (
     <button
       type="button"
-      className="icon-btn ss-head-btn"
+      className="icon-btn"
       title={t('shareScreen')}
       aria-label={t('shareScreen')}
       disabled={share.starting}

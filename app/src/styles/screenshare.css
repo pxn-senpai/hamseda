@@ -1,19 +1,42 @@
 /* ── Screen sharing (TeamSpeak 6) ─────────────────────────────────────────── */
 
-.ss-head-btn {
-  display: grid;
-  place-items: center;
+/* With the share button there are five actions in a 264px column: a little tighter, so the name still fits. */
+.user-panel .icon-btn {
+  width: 28px;
 }
 
-.ss-live-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px 3px 10px;
+.user-panel .user-actions {
+  gap: 0;
+}
+
+/* The share button in the user panel: red with a viewer count while we stream. */
+.ss-stop-btn {
+  position: relative;
+  color: var(--bad);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent);
+}
+
+.ss-stop-btn:hover:not(:disabled) {
+  background: var(--bad);
+  color: #fff;
+}
+
+.ss-badge {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bad) 18%, var(--bg-panel));
-  border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
-  font-size: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--bad);
+  border: 1px solid var(--bg-panel);
 }
 
 .ss-dot {
@@ -22,16 +45,6 @@
   border-radius: 50%;
   background: var(--bad);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent);
-}
-
-.ss-live-label {
-  font-weight: 700;
-  color: var(--bad);
-  letter-spacing: 0.04em;
-}
-
-.ss-live-count {
-  color: var(--text-muted);
 }
 
 .ss-end {

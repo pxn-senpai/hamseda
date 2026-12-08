@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Headphones, HeadphoneOff, Mic, MicOff, PhoneOff, Settings } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client } from '../types';
@@ -12,9 +13,11 @@ interface Props {
   onSettings: () => void;
   /** Leaves the server. Shown while connected or connecting. */
   onLeave?: () => void;
+  /** Extra button among the actions, e.g. screen sharing. */
+  shareSlot?: ReactNode;
 }
 
-export function UserPanel({ nickname, self, channelName, onToggleMic, onToggleDeaf, onSettings, onLeave }: Props) {
+export function UserPanel({ nickname, self, channelName, onToggleMic, onToggleDeaf, onSettings, onLeave, shareSlot }: Props) {
   const { t, status } = useSettings();
   const statusLabel = {
     online: t('statusOnline'),
@@ -60,6 +63,7 @@ export function UserPanel({ nickname, self, channelName, onToggleMic, onToggleDe
         >
           {deaf ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
         </button>
+        {shareSlot}
         <button className="icon-btn" onClick={onSettings} title={t('settings')} aria-label={t('settings')}>
           <Settings size={18} />
         </button>
