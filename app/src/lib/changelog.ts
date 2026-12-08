@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.59': {
+    fa: [
+      'صفحهٔ پروفایل بازطراحی شد: بنر، آواتار با هاور، نشان‌ها، آمار، تب‌های نمای کلی/دوستان/تنظیمات با انیمیشن سوییچ، انتخاب وضعیت غنی و ویرایش پروفایل',
+    ],
+    en: [
+      'Profile page redesigned: banner, hover avatar, badges, stats, overview/friends/settings tabs with switch animation, rich status picker and profile editing',
+    ],
+  },
   '0.2.58': {
     fa: [
       'دکمهٔ اشتراک صفحه از سربرگ کانال به پنل کاربری منتقل شد: کنار میکروفن و هدفون، همان‌جا که در کانال صوتی هستید',
