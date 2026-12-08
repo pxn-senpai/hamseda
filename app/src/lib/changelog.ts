@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.60': {
+    fa: [
+      'صفحهٔ پروفایل درست شد: اطلاعات ساختگی حذف شد و همهٔ متن‌ها به زبان برنامه درآمدند',
+      'چیدمان دسکتاپ و موبایل اصلاح شد و آواتار و بنر با یک ورودی فایل کار می‌کنند',
+      'نام جدید بلافاصله نمایش داده می‌شود و انتخاب وضعیت و حذف عکس درست کار می‌کند',
+    ],
+    en: [
+      'Profile page fixed: made-up information is gone and every text follows the app language',
+      'Desktop and phone layouts corrected; the avatar and the banner use one file input each',
+      'A new name shows at once, and the status picker and picture removal work as expected',
+    ],
+  },
   '0.2.59': {
     fa: [
       'صفحهٔ پروفایل بازطراحی شد: بنر، آواتار با هاور، نشان‌ها، آمار، تب‌های نمای کلی/دوستان/تنظیمات با انیمیشن سوییچ، انتخاب وضعیت غنی و ویرایش پروفایل',
