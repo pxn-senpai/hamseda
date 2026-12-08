@@ -1,3 +1,4 @@
+import './styles/screenshare.css';
 import { shareRoomKey } from './lib/shareRoom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
@@ -34,7 +35,8 @@ function seenKey(server: ServerState, clientId: number): string {
   return `${server.config.id}:${stable ?? clientId}`;
 }
 import { MemberList } from './components/MemberList';
-import { ScreenSharePanel } from './components/ScreenSharePanel';
+import { Ts6ShareButton, Ts6ShareStage } from './components/Ts6ShareStage';
+import { useTs6Share } from './lib/ts6share';
 import { UserPanel } from './components/UserPanel';
 import { ConnectDialog } from './components/ConnectDialog';
 import { VaultLock } from './components/VaultLock';
@@ -54,9 +56,6 @@ import { canPopup, popup as popupMsg } from './lib/notify';
 import { setLogErrorHandler, writeLog } from './lib/logs';
 import { getVersion } from '@tauri-apps/api/app';
 
-// TeamSpeak 6 screen share is kept in the code for later, but it is not offered to users yet.
-// Set to true only after TS6 signalling is authorized and tested.
-const TS6_SCREEN_SHARE = false;
 // The screen share button in the server rail is hidden for now. Set to true to show it again.
 const SHOW_SCREEN_SHARE_BUTTON = false;
 import type { ChatMessage } from './types';
@@ -233,6 +232,22 @@ export function App() {
       ? shareRoomKey(active.config.address, active.config.port, channelId)
       : null;
   const shareOn = share.mode === 'sharing' || share.mode === 'starting';
+
+  // TS6 screen sharing uses the server you are already connected to: no extra infrastructure is
+  // needed, but only 6.x servers carry the stream commands.
+  const ts6Enabled =
+    IS_DESKTOP &&
+    active?.config.mode === 'teamspeak' &&
+    active.status === 'connected' &&
+    /\b6\./.test(snap?.server.version ?? '');
+  const ts6 = useTs6Share({
+    server: active ?? null,
+    selfId: snap?.selfId ?? 0,
+    enabled: ts6Enabled,
+    onRequest: (command, args) => {
+      if (active) send({ type: 'streamRequest', connId: active.config.id, command, arguments: args });
+    },
+  });
 
   const toggleMic = useCallback(() => {
     if (!active || !self) return;
@@ -713,6 +728,7 @@ export function App() {
             <div className="chat-with-share">
               {/* The screen share bar stays hidden together with the screen share button. */}
               {!readOnly && SHOW_SCREEN_SHARE_BUTTON && <ScreenShareView roomKey={roomKey} />}
+              {!readOnly && <Ts6ShareStage share={ts6} />}
               <ChatArea
                 channel={pmWith !== null ? null : channel}
                 selfName={self?.nickname ?? active.config.nickname}
@@ -740,18 +756,8 @@ export function App() {
                     if (IS_DESKTOP) noteChannel(active.config.id, channelId, text);
                   }
                 }}
+                headSlot={pmWith === null ? <Ts6ShareButton share={ts6} /> : undefined}
               />
-
-              {TS6_SCREEN_SHARE && IS_DESKTOP && active.config.mode === 'teamspeak' && (
-                <ScreenSharePanel
-                  server={active}
-                  selfId={snap?.selfId ?? 0}
-                  enabled={active.status === 'connected' && /\b6\./.test(snap?.server.version ?? '')}
-                  onRequest={(command, args) => send({
-                    type: 'streamRequest', connId: active.config.id, command, arguments: args,
-                  })}
-                />
-              )}
             </div>
 
             {quickOpen && snap && (

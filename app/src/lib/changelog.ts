@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.57': {
+    fa: [
+      'اشتراک صفحه شبیه دیسکورد اضافه شد: دکمه‌اش در سربرگ کانال کنار جست‌وجوست و روی سرورهای TeamSpeak 6 کار می‌کند',
+      'کیفیت (اندازهٔ اصلی، ۱۰۸۰p، ۷۲۰p، ۴۸۰p)، نرخ فریم (۳۰ یا ۶۰) و اشتراک صدا را خودتان انتخاب می‌کنید',
+      'موقع پخش، نشان LIVE با تعداد بیننده، درخواست تماشا با اجازه/رد، و صحنهٔ تماشا با دکمهٔ خروج نمایش داده می‌شود',
+    ],
+    en: [
+      'Discord-style screen sharing: its button sits in the channel header, next to search, and works on TeamSpeak 6 servers',
+      'You pick the quality (original size, 1080p, 720p, 480p), the frame rate (30 or 60) and whether sound is shared',
+      'While live you get a LIVE mark with the viewer count, watch requests to allow or decline, and a stage with a leave button',
+    ],
+  },
   '0.2.56': {
     fa: [
       'کلید «فشار دادن برای صحبت» دیگر از برنامه‌های دیگر گرفته نمی‌شود: همان کلید هم تایپ می‌شود و هم در بازی‌ها و برنامه‌های دیگر به کار خودش می‌رسد',
