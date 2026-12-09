@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.63': {
+    fa: [
+      'کنتراست همهٔ ۱۰ تم قبلی بهتر شد تا متن‌های کم‌رنگ و دکمه‌ها راحت‌تر خوانده شوند',
+      '۱۰ تم کاملاً جدید اضافه شد: کاغذ کاهی، اسطوخودوس، نعنای تازه، هلوی گرم، سیاه و سفید، یاقوت سرخ، صاعقه‌ی لیمویی، ترمینال سبز، اخگر و سلطنتی',
+      'رنگ دکمه‌ی «افزودن سرور» و چند جای دیگر حالا با رنگ هر تم هماهنگ است',
+    ],
+    en: [
+      'Raised the contrast of all 10 existing themes so faint text and buttons read more easily',
+      'Added 10 brand-new themes: Paper, Lavender, Fresh mint, Warm peach, Mono, Ruby, Volt lime, Green terminal, Ember and Royal indigo',
+      'The "Add server" button and a few other accents now follow each theme\'s own color',
+    ],
+  },
   '0.2.62': {
     fa: [
       'دکمهٔ اشتراک صفحه به پنل کاربر برگشت، کنار میکروفن و هدست',
