@@ -1,4 +1,4 @@
-﻿# Release: runs when a tag like v0.2.0 is pushed. It builds the Windows installer, signs the
+# Release: runs when a tag like v0.2.0 is pushed. It builds the Windows installer, signs the
 # update files, and publishes them with latest.json. Installed copies of Hamseda read
 # latest.json to find and install the newest version.
 #
@@ -61,4 +61,4 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
-          args: --bundles nsis
+          args: --bundles nsis --config {"bundle":{"createUpdaterArtifacts":true}}
