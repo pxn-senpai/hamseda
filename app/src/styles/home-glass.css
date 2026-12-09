@@ -226,3 +226,50 @@
   --hg-top: color-mix(in srgb, var(--accent) calc(11% * var(--glass-alpha)), transparent);
   --hg-bottom: color-mix(in srgb, var(--accent) calc(3% * var(--glass-alpha)), transparent);
 }
+
+/* Profile page: every block is liquid glass too, like the home cards. */
+.srv-home.srv-page .srv-section,
+.srv-home.srv-page .srv-idbox,
+.srv-home.srv-page .srv-sp-item,
+.srv-home.srv-page .srv-field input,
+.srv-home.srv-page .srv-field textarea,
+.srv-home.srv-page .srv-banner-preview,
+.srv-home.srv-page .srv-banner-upload,
+.srv-home.srv-page .srv-tool,
+.srv-home.srv-page .srv-badge {
+  background: linear-gradient(145deg, var(--hg-top), var(--hg-bottom));
+  border: 1px solid var(--hg-edge);
+  box-shadow: inset 0 1px 0 var(--hg-shine);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+}
+.srv-home.srv-page .srv-sp-item:hover {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) calc(18% * var(--glass-alpha)), transparent), var(--hg-bottom));
+}
+.srv-home.srv-page .srv-sp-item.on {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) calc(34% * var(--glass-alpha)), transparent), var(--hg-bottom));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 var(--hg-shine);
+}
+.srv-home.srv-page .srv-profile-tabs {
+  border-bottom: none;
+  margin: 14px 24px 0;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--hg-top), var(--hg-bottom));
+  border: 1px solid var(--hg-edge);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+}
+.srv-home.srv-page .srv-profile-tabs button {
+  flex: 1;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.srv-home.srv-page .srv-profile-tabs button.on {
+  background: color-mix(in srgb, var(--accent) calc(30% * var(--glass-alpha)), transparent);
+}
+.srv-home.srv-page .srv-profile-tabs button { color: var(--text-muted); }
+.srv-home.srv-page .srv-profile-tabs button.on { color: var(--text); font-weight: 700; }
+.srv-home.srv-page .srv-profile-tabs button.on::after { display: none; }
