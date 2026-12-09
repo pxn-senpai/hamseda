@@ -76,6 +76,7 @@ await p.keyboard.press('Escape');
 await p.waitForTimeout(150);
 await p.locator('.srv-profile-btn').click();
 await p.waitForSelector('.srv-page');
+await p.locator('.srv-profile-tabs button').nth(1).click();
 await p.fill('.srv-field input', '   ');
 check('blank name cannot be saved', await p.locator('.srv-field-row .btn').isDisabled());
 await browser.close();
