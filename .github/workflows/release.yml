@@ -67,6 +67,7 @@ jobs:
       # This step attaches the signed updater zip and writes the Windows entry itself.
       - name: Publish the Windows updater entry in latest.json
         shell: pwsh
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
