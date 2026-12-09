@@ -72,9 +72,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = '${{ github.event.inputs.tag || github.ref_name }}'
-          $dir = 'src-tauri/target/release/bundle/nsis'
-          $zip = Get-ChildItem -Path $dir -Filter '*-setup.nsis.zip' | Select-Object -First 1
-          $sig = Get-ChildItem -Path $dir -Filter '*-setup.nsis.zip.sig' | Select-Object -First 1
+          $found = Get-ChildItem -Path 'src-tauri/target' -Recurse -File -Filter '*-setup.nsis.zip*'
+          $found | ForEach-Object { Write-Output "found: $($_.FullName)" }
+          $zip = $found | Where-Object { $_.Name -like '*-setup.nsis.zip' } | Select-Object -First 1
+          $sig = $found | Where-Object { $_.Name -like '*-setup.nsis.zip.sig' } | Select-Object -First 1
           if (-not $zip -or -not $sig) { throw 'updater zip or signature not found' }
           $signature = (Get-Content -Raw -Path $sig.FullName).Trim()
           gh release upload $tag $zip.FullName --clobber
