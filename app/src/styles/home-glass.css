@@ -165,7 +165,7 @@
 /* Profile page avatar: square (rounded rect) instead of round. */
 .srv-home .srv-profile-avatar .avatar,
 .srv-home .srv-profile-avatar .avatar-img {
-  border-radius: 20px;
+  border-radius: 18px;
   image-rendering: auto;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;

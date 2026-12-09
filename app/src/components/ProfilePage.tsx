@@ -183,7 +183,7 @@ export function ProfilePage({
             aria-label={t('profChoosePicture')}
             title={t('profChoosePicture')}
           >
-            <Avatar name={displayName} size={92} picture={profile.picture} />
+            <Avatar name={displayName} size={96} picture={profile.picture} />
             <span className="srv-profile-dot" style={{ background: current.color }} />
             <span className="srv-profile-avatar-overlay">
               <ImagePlus size={18} />
