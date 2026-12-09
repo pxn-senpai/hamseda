@@ -229,15 +229,23 @@ function reducer(state: Servers, action: Action): Servers {
   }
 }
 
-/** Bookmarks live in localStorage. Passwords are only kept when the user asked for it. */
+/** Bookmarks live in localStorage. Passwords are never stored in browser storage. */
 function loadBookmarks(): Servers {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
     const list = JSON.parse(raw) as ServerConfig[];
     const out: Servers = {};
-    for (const config of list)
-      out[config.id] = { config, status: 'disconnected', messages: {}, privateMessages: {}, privateArchive: loadPrivate(config.id) };
+    for (const config of list) {
+      // Scrub any password left over from older versions.
+      const clean: ServerConfig = {
+        ...config,
+        password: undefined,
+        rememberPassword: false,
+        query: { ...config.query, password: undefined },
+      };
+      out[clean.id] = { config: clean, status: 'disconnected', messages: {}, privateMessages: {}, privateArchive: loadPrivate(clean.id) };
+    }
     return out;
   } catch {
     return {};
@@ -271,12 +279,13 @@ function savePrivate(id: string, data: Record<string, ChatMessage[]>) {
 
 function saveBookmarks(servers: Servers) {
   try {
+    // Never store passwords in browser storage. They stay in memory for the current session only.
     const list = Object.values(servers).map(({ config }) => {
-      const keep = config.rememberPassword;
       return {
         ...config,
-        password: keep ? config.password : undefined,
-        query: { ...config.query, password: keep ? config.query.password : undefined },
+        password: undefined,
+        rememberPassword: false,
+        query: { ...config.query, password: undefined },
       };
     });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
