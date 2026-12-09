@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Apply the patch and push
         run: |
-          cat .release/a.b64 .release/b.b64 .release/c.b64 .release/d.b64 > /tmp/p.b64
+          cat .release/a.b64 .release/e.b64 .release/b.b64 .release/c1.b64 .release/c2.b64 .release/d.b64 > /tmp/p.b64
           base64 -d /tmp/p.b64 | gunzip > /tmp/patch.diff
           git apply --index /tmp/patch.diff
           git rm -rq .release
