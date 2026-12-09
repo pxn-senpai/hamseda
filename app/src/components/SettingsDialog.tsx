@@ -11,6 +11,7 @@ import { Modal } from './Modal';
 import { UpdateSection } from './UpdateSection';
 import { VaultSettings } from './VaultSettings';
 import { PttKeyPicker } from './PttKeyPicker';
+import { OverlaySettings } from './OverlaySettings';
 import { BackgroundSettings } from './BackgroundSettings';
 import { ThemeGrid } from './ThemeGrid';
 import { FontSettings } from './FontSettings';
@@ -232,6 +233,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   <p className="hint">{t('closeToTrayNote')}</p>
                 </>
               )}
+              {IS_DESKTOP && <OverlaySettings />}
             </>
           )}
 

@@ -18,13 +18,19 @@ import './styles/glass.css';
 import './styles/home-glass.css';
 import './styles/theme-diamonds.css';
 import './styles/settings-glass.css';
+import './styles/overlay.css';
 import { SettingsProvider } from './settings';
 import { App } from './App';
+import { OverlayView } from './components/OverlayView';
+
+// The game overlay is a second window that loads this same page with ?overlay=1.
+const isOverlay = new URLSearchParams(window.location.search).has('overlay');
+if (isOverlay) document.documentElement.classList.add('is-overlay');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SettingsProvider>
-      <App />
+      {isOverlay ? <OverlayView /> : <App />}
     </SettingsProvider>
   </StrictMode>,
 );

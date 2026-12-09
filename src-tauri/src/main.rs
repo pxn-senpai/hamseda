@@ -30,6 +30,7 @@ use tokio::sync::mpsc;
 mod logs;
 #[cfg(windows)]
 mod talk_key;
+mod overlay;
 
 /// Name of the event the UI listens to.
 const EVENT_NAME: &str = "hamseda://event";
@@ -43,6 +44,8 @@ struct AppState {
 	close_to_tray: AtomicBool,
 	/// The master password state: the unlocked key and a backup waiting for the user's choices.
 	vault: Mutex<VaultState>,
+	/// The game overlay key the user chose, if any.
+	overlay_key: Mutex<Option<Shortcut>>,
 	/// The push-to-talk key the user chose, if any.
 	#[cfg(not(windows))]
 	ptt_key: Mutex<Option<Shortcut>>,
@@ -794,7 +797,11 @@ fn main() {
 		// The frontend turns the press and release into a voice send.
 		.plugin(
 			tauri_plugin_global_shortcut::Builder::new()
-				.with_handler(|app, _shortcut, event| {
+				.with_handler(|app, shortcut, event| {
+					// The overlay key shows or hides the overlay and is not a talk key.
+					if overlay::on_shortcut(app, shortcut, event.state()) {
+						return;
+					}
 					let down = event.state() == ShortcutState::Pressed;
 					let _ = app.emit("ptt-global", down);
 				})
@@ -856,6 +863,8 @@ fn main() {
 		.invoke_handler(tauri::generate_handler![
 			connect_server,
 			ptt_set_key,
+			overlay::overlay_set_enabled,
+			overlay::overlay_set_hotkey,
 			send_action,
 			list_audio_devices,
 			append_log,

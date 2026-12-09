@@ -1,7 +1,7 @@
 import './styles/screenshare.css';
 import { shareRoomKey } from './lib/shareRoom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { listen } from '@tauri-apps/api/event';
+import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { ArrowRight, PlugZap } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
@@ -55,6 +55,8 @@ import { characterFor } from './lib/characters';
 import { matchesBinding } from './lib/keys';
 import { canPopup, popup as popupMsg } from './lib/notify';
 import { setLogErrorHandler, writeLog } from './lib/logs';
+import { OVERLAY_EVENT, OVERLAY_READY, buildOverlayState, loadOverlaySettings, onOverlaySettingsChange } from './lib/overlay';
+import type { OverlayState } from './lib/overlay';
 import { getVersion } from '@tauri-apps/api/app';
 
 import type { ChatMessage } from './types';
@@ -128,6 +130,35 @@ export function App() {
     [showToast],
   );
   const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, noteChannel, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
+  // Game overlay: the window follows the settings, and gets the channel list whenever it changes.
+  const [overlayCfg, setOverlayCfg] = useState(loadOverlaySettings);
+  useEffect(() => onOverlaySettingsChange(() => setOverlayCfg(loadOverlaySettings())), []);
+  useEffect(() => {
+    if (!IS_DESKTOP) return;
+    invoke('overlay_set_hotkey', { combo: overlayCfg.enabled ? overlayCfg.combo : null }).catch(() =>
+      showToast(t('overlayKeyUnavailable')),
+    );
+    invoke('overlay_set_enabled', { on: overlayCfg.enabled }).catch(() => {});
+  }, [overlayCfg]);
+  useEffect(() => {
+    if (!IS_DESKTOP || !overlayCfg.enabled) return;
+    const send = () => {
+      const list: OverlayState = buildOverlayState(servers) ?? { server: '', channel: '', people: [] };
+      void emit(OVERLAY_EVENT, list);
+    };
+    send();
+    let stopped = false;
+    let off: (() => void) | undefined;
+    // The overlay asks for the list when it starts, so it can catch up.
+    listen(OVERLAY_READY, send).then((u) => {
+      if (stopped) u();
+      else off = u;
+    });
+    return () => {
+      stopped = true;
+      off?.();
+    };
+  }, [servers, overlayCfg.enabled]);
   const lastStatus = useRef<Record<string, string>>({});
   useEffect(() => {
     // Sounds only when the status changes while the app runs, not for the first load.
