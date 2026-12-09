@@ -74,7 +74,7 @@ check('medium text removes zoom', (await p.evaluate(() => document.documentEleme
 
 // Theme picker: diamond swatches, active one marked
 const themeItems = p.locator('.theme-item');
-check('theme picker shows all 11 themes', (await themeItems.count()) === 11);
+check('theme picker shows all 21 themes', (await themeItems.count()) === 21);
 await p.locator('.theme-item:has-text("کاشی ایرانی")').click();
 check('active theme is marked', (await p.locator('.theme-item.on').count()) === 1);
 await p.locator('.theme-reset').click();

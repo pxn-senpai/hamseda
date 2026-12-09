@@ -4,7 +4,9 @@ import type { ThemeSetting } from '../settings';
 import type { Key } from '../i18n';
 
 const BASIC: ThemeSetting[] = ['dark', 'light', 'system', 'amoled'];
-const COLORFUL: ThemeSetting[] = ['ocean', 'persian', 'aurora', 'sakura', 'forest', 'sunset', 'cyber'];
+const COLORFUL: ThemeSetting[] = ['ocean', 'persian', 'aurora', 'sakura', 'forest', 'sunset', 'cyber',
+  'paper', 'lavender', 'mint', 'peach', 'mono', 'ruby', 'volt', 'terminal', 'ember', 'royal',
+];
 
 /** The two colors of each theme's diamond: left half and right half. */
 const SWATCH: Record<ThemeSetting, [string, string]> = {
@@ -19,6 +21,16 @@ const SWATCH: Record<ThemeSetting, [string, string]> = {
   forest: ['#0a1e16', '#8fd694'],
   sunset: ['#2a1640', '#ffb36b'],
   cyber: ['#03040b', '#22f0ff'],
+  paper: ['#e9e0cf', '#b5502d'],
+  lavender: ['#e4dcf5', '#6d3fd1'],
+  mint: ['#d6efe4', '#08805a'],
+  peach: ['#fbdcc8', '#cc3f23'],
+  mono: ['#ffffff', '#111111'],
+  ruby: ['#1a0a10', '#f0527f'],
+  volt: ['#0c0d0b', '#c6f432'],
+  terminal: ['#000000', '#35f06a'],
+  ember: ['#120d0a', '#ff8a2b'],
+  royal: ['#0a0a1f', '#8f9bff'],
 };
 
 const LABEL: Record<ThemeSetting, Key> = {
@@ -33,6 +45,16 @@ const LABEL: Record<ThemeSetting, Key> = {
   forest: 'themeForest',
   sunset: 'themeSunset',
   cyber: 'themeCyber',
+  paper: 'themePaper',
+  lavender: 'themeLavender',
+  mint: 'themeMint',
+  peach: 'themePeach',
+  mono: 'themeMono',
+  ruby: 'themeRuby',
+  volt: 'themeVolt',
+  terminal: 'themeTerminal',
+  ember: 'themeEmber',
+  royal: 'themeRoyal',
 };
 
 /** Theme picker: grouped diamond swatches, the active theme marked, and a reset. */

@@ -14,7 +14,9 @@ await p.locator('button[aria-label="تنظیمات"], button[aria-label="Setting
 await p.waitForSelector('.st-nav');
 await p.locator('.st-nav button:has-text("ظاهر"), .st-nav button:has-text("Appearance")').first().click();
 
-const themes = [['persian', 'کاشی ایرانی'], ['aurora', 'شفق شمالی'], ['sakura', 'گیلاس بهاری'], ['forest', 'جنگل'], ['sunset', 'غروب کویر'], ['cyber', 'شبکه‌ی نئون']];
+const themes = [['persian', 'کاشی ایرانی'], ['aurora', 'شفق شمالی'], ['sakura', 'گیلاس بهاری'], ['forest', 'جنگل'], ['sunset', 'غروب کویر'], ['cyber', 'شبکه‌ی نئون'],
+  ['paper', 'کاغذ کاهی'], ['lavender', 'اسطوخودوس'], ['mint', 'نعنای تازه'], ['peach', 'هلوی گرم'], ['mono', 'سیاه و سفید'],
+  ['ruby', 'یاقوت سرخ'], ['volt', 'صاعقه‌ی لیمویی'], ['terminal', 'ترمینال سبز'], ['ember', 'اخگر'], ['royal', 'سلطنتی']];
 const seen = new Set();
 for (const [id, label] of themes) {
   await p.locator(`.theme-item:has-text("${label}")`).first().click();

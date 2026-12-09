@@ -685,7 +685,7 @@ h1, h2, h3, h4, p {
   display: grid;
   place-items: center;
   color: #fff;
-  background: linear-gradient(135deg, var(--accent), #9d7cff);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
   box-shadow: 0 14px 30px rgba(124, 140, 255, 0.35);
 }
 .chat-start h3 {
@@ -1775,8 +1775,8 @@ kbd {
   padding: 9px 14px;
   border: 0;
   border-radius: 11px;
-  background: linear-gradient(135deg, #6d8dff, #9b6bff);
-  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-text);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -2932,7 +2932,7 @@ kbd {
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  background: linear-gradient(120deg, var(--accent), #9d7cff);
+  background: linear-gradient(120deg, var(--accent), var(--accent-2));
   color: #fff;
   box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent);
 }

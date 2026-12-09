@@ -25,7 +25,7 @@
 .srv-home::after {
   width: 360px; height: 360px;
   bottom: -100px; inset-inline-start: -60px;
-  background: color-mix(in srgb, var(--accent) 70%, #9d7cff);
+  background: color-mix(in srgb, var(--accent) 70%, var(--accent-2));
 }
 .srv-home > *:not(.modal-backdrop) {
   position: relative;
@@ -33,7 +33,13 @@
 }
 :root { --hg-top: color-mix(in srgb, var(--accent) calc(22% * var(--glass-alpha)), transparent); --hg-bottom: color-mix(in srgb, var(--accent) calc(5% * var(--glass-alpha)), transparent);
   --hg-edge: color-mix(in srgb, var(--accent) calc(34% * var(--glass-alpha)), transparent); --hg-shine: rgba(255,255,255,0.32); }
-:root[data-theme='light'] { --hg-shine: rgba(255,255,255,0.85); }
+:root[data-theme='light'],
+:root[data-theme='paper'],
+:root[data-theme='lavender'],
+:root[data-theme='mint'],
+:root[data-theme='peach'],
+:root[data-theme='mono'],
+:root[data-theme='sakura'] { --hg-shine: rgba(255,255,255,0.85); }
 .srv-home .srv-card, .srv-home .srv-add-card, .srv-home .srv-search, .srv-home .srv-seg, .srv-home .srv-profile-card, .srv-home .srv-welcome, .srv-home .srv-icon-btn, .srv-home .srv-tool, .srv-home .srv-profile-btn {
   background: linear-gradient(145deg, var(--hg-top), var(--hg-bottom));
   border: 1px solid var(--hg-edge);
@@ -178,7 +184,7 @@
 /* Server cards: the Log-in button gets the theme colour, a shine on hover and a small lift. */
 .srv-grid > .srv-card .srv-btn {
   position: relative; overflow: hidden; height: 40px; min-width: 120px; padding: 0 22px; border-radius: 12px; border: 0; color: #fff; font-weight: 700; letter-spacing: 0.2px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #9d7cff));
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--accent-2)));
   box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgba(255,255,255,0.35);
   transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, filter .2s ease;
 }
@@ -206,4 +212,17 @@
   background: rgb(0 0 0 / 0.62);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+}
+
+/* Light themes: frosted white glass with only a hint of the accent, so text keeps its contrast. */
+:root[data-theme='light'], :root[data-theme='sakura'], :root[data-theme='paper'], :root[data-theme='lavender'],
+:root[data-theme='mint'], :root[data-theme='peach'], :root[data-theme='mono'] {
+  --hg-top: color-mix(in srgb, var(--accent) calc(9% * var(--glass-alpha)), rgba(255,255,255,0.6));
+  --hg-bottom: color-mix(in srgb, var(--accent) calc(3% * var(--glass-alpha)), rgba(255,255,255,0.32));
+  --hg-edge: color-mix(in srgb, var(--accent) calc(22% * var(--glass-alpha)), transparent);
+}
+/* Very bright accents (lime, phosphor green) tint dark glass less so it stays clean. */
+:root[data-theme='volt'], :root[data-theme='terminal'] {
+  --hg-top: color-mix(in srgb, var(--accent) calc(11% * var(--glass-alpha)), transparent);
+  --hg-bottom: color-mix(in srgb, var(--accent) calc(3% * var(--glass-alpha)), transparent);
 }
