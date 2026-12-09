@@ -63,6 +63,15 @@ jobs:
           includeUpdaterJson: true
           args: --bundles nsis --config {"bundle":{"createUpdaterArtifacts":true}}
 
+      # Diagnostic: list what the build left behind, to find the updater files.
+      - name: List the bundle folder after the build
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Get-ChildItem -Path 'src-tauri/target' -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'bundle' } |
+            ForEach-Object { Write-Output "$($_.Length) $($_.FullName)" }
+
       # Fallback: tauri-action has not added the Windows updater entry to latest.json.
       # This step attaches the signed updater zip and writes the Windows entry itself.
       - name: Publish the Windows updater entry in latest.json
