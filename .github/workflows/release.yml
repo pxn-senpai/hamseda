@@ -61,4 +61,4 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
-          args: --bundles nsis --config "{\"bundle\":{\"createUpdaterArtifacts\":true}}"
+          args: --bundles nsis
