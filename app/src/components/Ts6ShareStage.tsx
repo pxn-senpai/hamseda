@@ -17,10 +17,31 @@ const QUALITIES: ShareQuality[] = ['source', '1080', '720', '480'];
 /**
  * The share button in the user panel, next to the microphone and headphones:
  * start sharing there, and while we stream it turns red and stops the stream.
+ * `available` is false when this is not a TeamSpeak connection of the desktop app.
+ * A server without screen share keeps the button, but disabled and silent.
  */
-export function Ts6ShareButton({ share }: { share: Ts6ShareController }) {
+export function Ts6ShareButton({
+  share,
+  available = share.enabled,
+}: {
+  share: Ts6ShareController;
+  available?: boolean;
+}) {
   const { t } = useSettings();
-  if (!share.enabled) return null;
+  if (!available) return null;
+  if (!share.enabled) {
+    return (
+      <button
+        type="button"
+        className="icon-btn"
+        title={t('onlyTs6')}
+        aria-label={t('onlyTs6')}
+        disabled
+      >
+        <MonitorUp size={18} />
+      </button>
+    );
+  }
   if (share.live) {
     return (
       <button

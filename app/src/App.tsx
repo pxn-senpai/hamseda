@@ -10,7 +10,7 @@ import type { BridgeEvent, ServerConfig } from './types';
 import { setAutostart, setCloseToTray } from './lib/desktop';
 import { ServerRail } from './components/ServerRail';
 import { ScreenShareView } from './components/ScreenShareView';
-import { startShare, stopShare, useScreenShare } from './lib/screenshare-store';
+import { isShareConfigured } from './lib/screenshare-store';
 import type { DmItem } from './components/ServerRail';
 import { ServerHome } from './components/ServerHome';
 import { ChannelPane } from './components/ChannelPane';
@@ -36,6 +36,7 @@ function seenKey(server: ServerState, clientId: number): string {
 }
 import { MemberList } from './components/MemberList';
 import { Ts6ShareButton, Ts6ShareStage } from './components/Ts6ShareStage';
+import { RelayShareButton } from './components/RelayShareButton';
 import { useTs6Share } from './lib/ts6share';
 import { UserPanel } from './components/UserPanel';
 import { ConnectDialog } from './components/ConnectDialog';
@@ -56,8 +57,6 @@ import { canPopup, popup as popupMsg } from './lib/notify';
 import { setLogErrorHandler, writeLog } from './lib/logs';
 import { getVersion } from '@tauri-apps/api/app';
 
-// The screen share button in the server rail is hidden for now. Set to true to show it again.
-const SHOW_SCREEN_SHARE_BUTTON = false;
 import type { ChatMessage } from './types';
 
 type Dialog = { kind: 'connect'; editing?: ServerConfig } | { kind: 'settings' } | null;
@@ -80,7 +79,7 @@ function markWelcomed(id: string) {
 }
 
 export function App() {
-  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin } = useSettings();
+  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin, shareRelay } = useSettings();
   const vault = useVault(autoLockMin);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -226,20 +225,22 @@ export function App() {
   const readOnly = !IS_DESKTOP && active?.config.mode === 'serverquery';
   const canInteract = active?.status === 'connected' && !readOnly;
   // One share per channel: the room is the server id plus the channel id.
-  const share = useScreenShare();
   const roomKey =
     active && channelId && pmWith === null && active.config.address
       ? shareRoomKey(active.config.address, active.config.port, channelId)
       : null;
-  const shareOn = share.mode === 'sharing' || share.mode === 'starting';
 
   // TS6 screen sharing uses the server you are already connected to: no extra infrastructure is
   // needed, but only 6.x servers carry the stream commands.
-  const ts6Enabled =
-    IS_DESKTOP &&
-    active?.config.mode === 'teamspeak' &&
-    active.status === 'connected' &&
-    /\b6\./.test(snap?.server.version ?? '');
+  // The button shows on every TeamSpeak connection of the desktop app. On an older server it is
+  // disabled and sends nothing, so servers and clients without screen share never see it.
+  const shareHere = IS_DESKTOP && active?.config.mode === 'teamspeak' && active.status === 'connected';
+  const serverVersion = snap?.server.version ?? '';
+  // An empty version means the server did not say; treat it as a possible TS6 server.
+  const ts6Enabled = shareHere && (serverVersion === '' || /\b6\./.test(serverVersion));
+  // Older servers have no screen share of their own. Then a relay from Settings carries the
+  // setup messages between ava users; the TeamSpeak server and its clients see nothing.
+  const relayEnabled = shareHere && !ts6Enabled && isShareConfigured(shareRelay);
   const ts6 = useTs6Share({
     server: active ?? null,
     selfId: snap?.selfId ?? 0,
@@ -594,13 +595,6 @@ export function App() {
             dms={dms.filter((d) => d.unread > 0)}
             onOpenDm={openDm}
             pmUnread={dms.reduce((sum, d) => sum + d.unread, 0)}
-            sharing={shareOn}
-            canShare={!!roomKey && active.status === 'connected'}
-            onToggleShare={() => {
-              if (shareOn) stopShare();
-              else if (roomKey) void startShare(roomKey);
-            }}
-            showShare={SHOW_SCREEN_SHARE_BUTTON}
             onOpenPrivate={() => {
               // Open the most recent private chat; with none yet, say so.
               if (dms.length > 0) openDm(dms[0].connId, dms[0].clientId);
@@ -717,7 +711,13 @@ export function App() {
                 onToggleMic={toggleMic}
                 onToggleDeaf={toggleDeaf}
                 onSettings={() => setDialog({ kind: 'settings' })}
-                shareSlot={<Ts6ShareButton share={ts6} />}
+                shareSlot={
+                  ts6Enabled ? (
+                    <Ts6ShareButton share={ts6} available={shareHere} />
+                  ) : relayEnabled ? (
+                    <RelayShareButton roomKey={roomKey} signalUrl={shareRelay} />
+                  ) : null
+                }
                 onLeave={
                   active.status === 'connected' || active.status === 'connecting'
                     ? () => leaveServer(active)
@@ -727,8 +727,7 @@ export function App() {
             </div>
 
             <div className="chat-with-share">
-              {/* The screen share bar stays hidden together with the screen share button. */}
-              {!readOnly && SHOW_SCREEN_SHARE_BUTTON && <ScreenShareView roomKey={roomKey} />}
+              {!readOnly && relayEnabled && <ScreenShareView roomKey={roomKey} signalUrl={shareRelay} />}
               {!readOnly && <Ts6ShareStage share={ts6} />}
               <ChatArea
                 channel={pmWith !== null ? null : channel}

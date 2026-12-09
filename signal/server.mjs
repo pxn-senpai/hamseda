@@ -100,8 +100,10 @@ export function createSignalServer({ port = 8787, host = '127.0.0.1', token = pr
 }
 
 // Run directly: `node server.mjs`
+// HOST defaults to 0.0.0.0 so people on other computers can reach the relay.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT ?? 8787);
-  createSignalServer({ port });
-  console.log(`signalling server on ws://127.0.0.1:${port}`);
+  const host = process.env.HOST ?? '0.0.0.0';
+  createSignalServer({ port, host });
+  console.log(`signalling server on ws://${host}:${port}`);
 }

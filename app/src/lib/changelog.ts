@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.62': {
+    fa: [
+      'دکمهٔ اشتراک صفحه به پنل کاربر برگشت، کنار میکروفن و هدست',
+      'روی سرور TeamSpeak 6 اشتراک صفحه با خود سرور کار می‌کند و بقیه می‌توانند پخش را ببینند',
+      'روی سرور TeamSpeak 3 و 5، دو نفر که هر دو اوا دارند با یک رلهٔ کوچک برای هم پخش می‌کنند',
+      'کاربرهایی که با کلاینت معمولی TeamSpeak وصل هستند هیچ چیزی نمی‌بینند و کار عادی‌شان را می‌کنند',
+      'آدرس رله در تنظیمات ← پیشرفته وارد می‌شود؛ رله کنار سرور خودت اجرا می‌شود',
+    ],
+    en: [
+      'The screen share button is back in the user panel, next to the microphone and headphones',
+      'On a TeamSpeak 6 server the server itself carries the share, and other people can watch it',
+      'On TeamSpeak 3 and 5, two people who both run ava share through a small relay',
+      'People on a normal TeamSpeak client see nothing and keep their usual flow',
+      'The relay address goes in Settings, Advanced; the relay runs next to your own server',
+    ],
+  },
   '0.2.61': {
     fa: [
       'تنظیم «لیکویید گلس» به بخش ظاهر اضافه شد: می‌توانی بلور و شفافیت شیشه را خودت کم و زیاد کنی',

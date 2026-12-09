@@ -8,6 +8,7 @@ import type { Bindings } from './lib/keys';
 import { loadBackground } from './lib/background';
 import { invoke } from '@tauri-apps/api/core';
 import { customFamily, loadCustomFonts } from './lib/fonts';
+import { DEFAULT_SIGNAL_URL } from './lib/screenshare-store';
 
 export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber';
 /** Lines of icons inside the app: thin, normal (default) or bold. */
@@ -138,6 +139,9 @@ interface Settings {
   /** Opacity of the glass panels in percent: 100 is the theme look, less is clearer. */
   glassOpacity: number;
   setGlassOpacity: (v: number) => void;
+  /** Address of the screen-share relay (for example ws://your-host:8787). Empty turns it off. */
+  shareRelay: string;
+  setShareRelay: (v: string) => void;
   setCloseToTray: (on: boolean) => void;
   /** Desktop notifications. This switch controls every popup. */
   desktopNotify: boolean;
@@ -263,6 +267,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     load('hamseda.trayStyle', ['blue', 'gold', 'green', 'pink'], 'blue'));
   const [glassBlur, setGlassBlurState] = useState(() => loadNumber('hamseda.glassBlur', 0, 40, 16));
   const [glassOpacity, setGlassOpacityState] = useState(() => loadNumber('hamseda.glassOpacity', 20, 160, 100));
+  const [shareRelay, setShareRelayState] = useState(() => loadText('hamseda.shareRelay') || DEFAULT_SIGNAL_URL);
   useEffect(() => {
     void loadBackground('home').then(setBgUrlState);
     void loadBackground('server').then(setBgServerUrlState);
@@ -484,6 +489,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setGlassOpacityState(n);
     save('hamseda.glassOpacity', String(n));
   }, []);
+  const setShareRelay = useCallback((v: string) => {
+    const url = v.trim().replace(/\/+$/, '');
+    setShareRelayState(url);
+    save('hamseda.shareRelay', url);
+  }, []);
   const setAutoLockMin = useCallback((min: number) => {
     const v = Math.min(1440, Math.max(0, Math.round(min)));
     setAutoLockMinState(v);
@@ -509,7 +519,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.autoLockMin', 'hamseda.bgDim', 'hamseda.bgBlur',
       'hamseda.bgSame', 'hamseda.bgServerDim', 'hamseda.bgServerBlur',
       'hamseda.iconStyle', 'hamseda.uiFont', 'hamseda.uiSize', 'hamseda.trayStyle',
-      'hamseda.glassBlur', 'hamseda.glassOpacity',
+      'hamseda.glassBlur', 'hamseda.glassOpacity', 'hamseda.shareRelay',
     ];
     try {
       keys.forEach((k) => localStorage.removeItem(k));
@@ -575,6 +585,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setGlassBlur,
       glassOpacity,
       setGlassOpacity,
+      shareRelay,
+      setShareRelay,
       setBgDim,
       bgBlur,
       setBgBlur,
@@ -597,7 +609,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

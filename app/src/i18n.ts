@@ -161,6 +161,10 @@ const en = {
   stopSharing: 'Stop sharing',
   connectTs6: 'Connect to a TeamSpeak 6 server to use screen sharing.',
   onlyTs6: 'Screen sharing is available only on TeamSpeak 6 servers.',
+  shareRelay: 'Screen share relay address',
+  shareRelayHint:
+    'Used on TeamSpeak 3 and 5 servers: run the relay next to your own server, then enter its address here, for example ws://your-host:8787. People on a normal TeamSpeak client see nothing.',
+  sharePickChannel: 'Open a channel to share your screen',
   voiceThreshold: 'Voice activation level',
   voiceThresholdNote: 'In voice mode, sound quieter than this level is not sent. Lower values send more, higher values send less.',
   micGain: 'Microphone gain',
@@ -607,6 +611,10 @@ const fa: Record<Key, string> = {
   stopSharing: 'توقف اشتراک',
   connectTs6: 'برای استفاده از اشتراک صفحه به سرور TeamSpeak 6 وصل شو.',
   onlyTs6: 'اشتراک صفحه فقط روی سرورهای TeamSpeak 6 فعال است.',
+  shareRelay: 'آدرس رلهٔ اشتراک صفحه',
+  shareRelayHint:
+    'برای سرورهای TeamSpeak 3 و 5: رله را کنار سرور خودت اجرا کن و آدرسش را اینجا بنویس، مثلاً ws://your-host:8787. کسانی که با کلاینت معمولی TeamSpeak وصل هستند چیزی نمی‌بینند.',
+  sharePickChannel: 'برای اشتراک صفحه اول یک کانال را باز کن',
   voiceThreshold: 'حساسیت تشخیص صدا',
   voiceThresholdNote: 'در حالت صدا، صداهایی که از این سطح آرام‌ترند فرستاده نمیشن. عدد کمتر یعنی حساس‌تر، و عدد بیشتر یعنی سخت‌گیرانه‌تر.',
   micGain: 'بهره‌ی میکروفون',

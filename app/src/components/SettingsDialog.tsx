@@ -125,6 +125,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setNoiseSuppression,
     iconStyle, setIconStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
     glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
+    shareRelay, setShareRelay,
   } = useSettings();
   const [section, setSection] = useState<'app' | 'appearance' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'security' | 'advanced'>('app');
   // Start with Windows and close-to-tray only make sense on Windows.
@@ -602,6 +603,19 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
 
           {section === 'advanced' && (
             <div className="st-plain">
+              {IS_DESKTOP && (
+                <div className="field">
+                  <span>{t('shareRelay')}</span>
+                  <input
+                    dir="ltr"
+                    value={shareRelay}
+                    placeholder="ws://192.168.1.10:8787"
+                    aria-label={t('shareRelay')}
+                    onChange={(e) => setShareRelay(e.target.value)}
+                  />
+                  <p className="hint">{t('shareRelayHint')}</p>
+                </div>
+              )}
               {onClearPrivate && (
                 <div className="field">
                   <span>{t('privateData')}</span>

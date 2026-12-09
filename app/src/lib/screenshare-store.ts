@@ -17,8 +17,8 @@ export interface ShareState {
 
 export type ShareErrorKey = 'noServer' | 'cancelled' | 'full' | 'taken' | 'nobody' | 'connection';
 
-// Set VITE_SIGNAL_URL at build time, for example ws://your-host:8787.
-const SIGNAL_URL: string = (import.meta.env.VITE_SIGNAL_URL as string | undefined) ?? '';
+// The relay address comes from Settings (see shareRelay). A build can also carry a default one.
+export const DEFAULT_SIGNAL_URL: string = (import.meta.env.VITE_SIGNAL_URL as string | undefined) ?? '';
 
 let state: ShareState = { mode: 'idle', room: null, stream: null, viewers: 0, error: null };
 let sharer: ScreenSharer | null = null;
@@ -59,12 +59,12 @@ export function stopShare() {
 	set({ mode: 'idle', room: null, stream: null, viewers: 0, error: null });
 }
 
-export async function startShare(room: string): Promise<void> {
-	if (!SIGNAL_URL) return set({ error: 'noServer' });
+export async function startShare(room: string, signalUrl: string): Promise<void> {
+	if (!signalUrl) return set({ error: 'noServer' });
 	stopShare();
 	const peerId = crypto.randomUUID();
 	const next = new ScreenSharer({
-		signalUrl: SIGNAL_URL,
+		signalUrl,
 		room,
 		peerId,
 		callbacks: {
@@ -85,12 +85,12 @@ export async function startShare(room: string): Promise<void> {
 	}
 }
 
-export async function watchShare(room: string): Promise<void> {
-	if (!SIGNAL_URL) return set({ error: 'noServer' });
+export async function watchShare(room: string, signalUrl: string): Promise<void> {
+	if (!signalUrl) return set({ error: 'noServer' });
 	stopShare();
 	const peerId = crypto.randomUUID();
 	const next = new ScreenViewer({
-		signalUrl: SIGNAL_URL,
+		signalUrl,
 		room,
 		peerId,
 		callbacks: {
@@ -109,8 +109,8 @@ export async function watchShare(room: string): Promise<void> {
 	}
 }
 
-export function isShareConfigured(): boolean {
-	return SIGNAL_URL !== '';
+export function isShareConfigured(signalUrl: string): boolean {
+	return signalUrl.trim() !== '';
 }
 
 export function useScreenShare(): ShareState {

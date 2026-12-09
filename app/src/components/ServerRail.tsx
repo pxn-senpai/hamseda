@@ -1,4 +1,4 @@
-import { AudioLines, MessageCircle, MonitorOff, MonitorUp, Plus } from 'lucide-react';
+import { AudioLines, MessageCircle, Plus } from 'lucide-react';
 import { useSettings } from '../settings';
 import { hash, initial } from '../lib/util';
 import type { ServerState } from '../types';
@@ -23,15 +23,9 @@ interface Props {
   onOpenPrivate: () => void;
   /** Unread private messages across all servers. */
   pmUnread: number;
-  /** Screen share state: whether this user is sharing, and whether a share can start here. */
-  sharing: boolean;
-  canShare: boolean;
-  onToggleShare: () => void;
-  /** Hides the screen share button. The sharing code stays in place. */
-  showShare?: boolean;
 }
 
-export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, onOpenPrivate, pmUnread, sharing, canShare, onToggleShare, showShare = true }: Props) {
+export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, onOpenPrivate, pmUnread }: Props) {
   const { t } = useSettings();
   return (
     <nav className="rail" aria-label={t('appName')}>
@@ -75,17 +69,6 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
           <i className={`rail-status ${status}`} />
         </button>
       ))}
-      {showShare && (
-      <button
-        className={`rail-item share${sharing ? ' on' : ''}`}
-        onClick={onToggleShare}
-        disabled={!canShare && !sharing}
-        data-tip={sharing ? t('shareStop') : t('shareStart')}
-        aria-label={sharing ? t('shareStop') : t('shareStart')}
-      >
-        {sharing ? <MonitorOff size={22} /> : <MonitorUp size={22} />}
-      </button>
-      )}
       <button className="rail-item add" onClick={onAdd} data-tip={t('addServer')} aria-label={t('addServer')}>
         <Plus size={22} />
       </button>

@@ -7,10 +7,12 @@ import { isShareConfigured, stopShare, useScreenShare, watchShare } from '../lib
 interface Props {
   /** `serverId#channelId` for the channel on screen, or null (private chat, no channel). */
   roomKey: string | null;
+  /** Relay address from Settings. Empty means the relay is off. */
+  signalUrl: string;
 }
 
 /** The screen share area above the chat: a watch bar when idle, the picture when sharing or watching. */
-export function ScreenShareView({ roomKey }: Props) {
+export function ScreenShareView({ roomKey, signalUrl }: Props) {
   const { t } = useSettings();
   const share = useScreenShare();
   const video = useRef<HTMLVideoElement>(null);
@@ -34,9 +36,9 @@ export function ScreenShareView({ roomKey }: Props) {
       <>
         {error}
         <div className="share-bar">
-          <span>{isShareConfigured() ? t('shareIdleHint') : t('shareErr_noServer')}</span>
-          {isShareConfigured() && (
-            <button type="button" className="share-watch" onClick={() => void watchShare(roomKey)}>
+          <span>{isShareConfigured(signalUrl) ? t('shareIdleHint') : t('shareErr_noServer')}</span>
+          {isShareConfigured(signalUrl) && (
+            <button type="button" className="share-watch" onClick={() => void watchShare(roomKey, signalUrl)}>
               <Eye size={16} />
               <span>{t('shareWatch')}</span>
             </button>
