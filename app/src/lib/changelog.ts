@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.68': {
+    fa: [
+      'گیم اورلی اضافه شد: یک پنجرهٔ کوچک و شفاف بالای بازی که اسم کانال و لیست کسانی که توشن را نشان می‌دهد',
+      'کسی که حرف می‌زند با نقطهٔ سبز مشخص می‌شود و کسی که میکروفنش خاموش است با آیکن بی‌صدا',
+      'از تنظیمات می‌توانی اورلی را روشن کنی و کلیدش را خودت انتخاب کنی؛ کلید باید همراه Ctrl، Alt یا Shift باشد',
+      'کلیک‌ها از اورلی رد می‌شوند و جلوی بازی را نمی‌گیرند',
+    ],
+    en: [
+      'Game overlay added: a small transparent window above your game showing the channel name and who is in it',
+      'A person who is talking shows a green dot, and a muted person shows a mute icon',
+      'Turn the overlay on in Settings and pick its key; the key must include Ctrl, Alt or Shift',
+      'Clicks pass through the overlay, so it never blocks the game',
+    ],
+  },
   '0.2.63': {
     fa: [
       'کنتراست همهٔ ۱۰ تم قبلی بهتر شد تا متن‌های کم‌رنگ و دکمه‌ها راحت‌تر خوانده شوند',
