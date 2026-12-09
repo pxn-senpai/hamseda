@@ -1,6 +1,6 @@
-[package]
+﻿[package]
 name = "hamseda-app"
-version = "0.2.62"
+version = "0.2.63"
 description = "Hamseda desktop app (Tauri shell around the Rust core)"
 edition = "2021"
 license = "UNLICENSED"
