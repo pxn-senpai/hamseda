@@ -93,9 +93,11 @@ export function ProfilePage({
     { id: 'invisible', label: t('statusInvisible'), desc: t('statusDescInvisible'), color: '#9aa1b2' },
   ];
   const current = statuses.find((s) => s.id === status) ?? statuses[0];
+  // The ID is the name in lower case, with spaces as dashes and no symbols.
+  const profileId = displayName.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '') || 'user';
   const copyId = async () => {
     try {
-      await navigator.clipboard.writeText(`ava://u/${displayName.toLowerCase()}`);
+      await navigator.clipboard.writeText(`ava://u/${profileId}`);
     } catch {
       /* clipboard blocked: the id stays visible */
     }
@@ -207,9 +209,7 @@ export function ProfilePage({
                 {current.label}
               </span>
             </div>
-            {profile.bio.trim() !== '' && <p className="srv-profile-bio">{profile.bio}</p>}
           </div>
-
         </div>
         {picError && <small className="srv-field-error">{t('profPictureError')}</small>}
 
@@ -231,7 +231,7 @@ export function ProfilePage({
             className={tab === 'settings' ? 'on' : ''}
             onClick={() => setTab('settings')}
           >
-            {t('settings')}
+            {t('profTabEdit')}
           </button>
         </div>
 
@@ -250,7 +250,7 @@ export function ProfilePage({
                     <span className="srv-ic">🔗</span> {t('profId')}
                   </h3>
                   <div className="srv-idbox">
-                    <span dir="ltr">ava://u/{displayName.toLowerCase()}</span>
+                    <span dir="ltr">ava://u/{profileId}</span>
                     <button type="button" onClick={copyId}>
                       {copied ? t('profCopied') : t('profCopy')}
                     </button>
@@ -353,14 +353,7 @@ export function ProfilePage({
                     <X size={15} /> {t('bannerRemove')}
                   </button>
                 )}
-                {bannerError && <small className="srv-field-error">{t('profPictureError')}</small>}
-              </div>
-
-              <div className="srv-section">
-                <h3>
-                  <span className="srv-ic">●</span> {t('status')}
-                </h3>
-                {statusPicker}
+                {bannerError && <small className="srv-field-error">{t('profBannerError')}</small>}
               </div>
 
               <div className="srv-profile-row">
