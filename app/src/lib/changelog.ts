@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.74': {
+    fa: [
+      'صفحه‌ی اصلی دیگر نور روشن و تیز بالای صفحه ندارد؛ درخشش‌های پس‌زمینه ساده‌تر و پایدارتر شده‌اند',
+      'برچسب «سرورهای من» و متن جستجو در تم‌های سبز و فیروزه‌ای خواناتر شده‌اند',
+    ],
+    en: [
+      'The home page no longer shows a bright sharp light bar at the top; background glows are simpler and more stable',
+      'The "My servers" label and search placeholder are more readable on green and cyan themes',
+    ],
+  },
   '0.2.73': {
     fa: [
       'دکمه‌ی همه / متصل / قطع حالا یک پیل رنگی دارد که با انیمیشن نرم بین گزینه‌ها حرکت می‌کند',
