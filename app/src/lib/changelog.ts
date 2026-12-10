@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.71': {
+    fa: [
+      'منوی سه‌نقطه‌ی کارت سرور دیگر کارت را از پایین بلند نمی‌کند و روی کارت شناور می‌شود',
+      'تیک‌باکس‌ها شیشه‌ای و خواناتر شدند و وقتی فعال می‌شوند رنگ آکسنت می‌گیرند',
+    ],
+    en: [
+      'The server card menu (three dots) no longer makes the card taller; it floats over the card',
+      'Checkboxes are now glass boxes that are easier to read and take the accent color when on',
+    ],
+  },
   '0.2.70': {
     fa: [
       'یک نام برای همه‌ی سرورها: نامی که در پروفایل می‌گذاری روی همه‌ی سرورها استفاده می‌شود و دیگر در پنجرهٔ افزودن سرور نام جداگانه نمی‌خواهد',
