@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.72': {
+    fa: [
+      'بخش به‌روزرسانی بازطراحی شد: یک کارت شیشه‌ای با آیکن وضعیت، شماره‌ی نسخه و یک دکمه‌ی واضح',
+      'اندازه‌ی تیک‌باکس‌ها در تنظیمات دیگر به‌هم نمی‌ریزد',
+    ],
+    en: [
+      'Redesigned the update section: a glass card with a status icon, the version number and one clear action',
+      'Checkboxes in Settings keep their size',
+    ],
+  },
   '0.2.71': {
     fa: [
       'منوی سه‌نقطه‌ی کارت سرور دیگر کارت را از پایین بلند نمی‌کند و روی کارت شناور می‌شود',
