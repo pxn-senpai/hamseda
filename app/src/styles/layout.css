@@ -2639,6 +2639,11 @@ kbd {
   position: absolute;
   z-index: 1;
 }
+/* The card menu floats over the card; it must not take up space in the card. */
+.srv-grid > .srv-card > .srv-menu {
+  position: absolute;
+  z-index: 20;
+}
 .srv-card .srv-avatar-wrap {
   border-radius: 24px;
   border-color: color-mix(in srgb, var(--c) 80%, transparent);
