@@ -7,13 +7,14 @@
               radial-gradient(900px 500px at -10% 110%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
               var(--bg-chat);
 }
+/* Soft glows: plain radial gradients inside the page (no fixed position, no blur filter),
+   so WebView2 does not leave a light patch behind the glass when the page repaints. */
 .srv-home::before,
 .srv-home::after {
   content: '';
-  position: fixed;
+  position: absolute;
   pointer-events: none;
   border-radius: 50%;
-  filter: blur(90px);
   opacity: 0.35;
   z-index: 0;
 }
@@ -104,7 +105,12 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent);
+  /* Text stays on the theme's text colour (readable on light green/cyan glass); the accent lives in the dot. */
+  color: var(--text);
+}
+.srv-home .srv-search input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 .srv-home .srv-eyebrow::before {
   content: '';
