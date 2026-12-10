@@ -192,7 +192,8 @@
   content: ''; position: absolute; top: 0; inset-inline-start: -60%; width: 50%; height: 100%;
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); transition: inset-inline-start .6s ease;
 }
-.srv-grid > .srv-card .srv-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.45); filter: brightness(1.06); }
+/* No CSS filter on hover: filter on a glass card makes WebView2 leave stale light patches elsewhere on the page. */
+.srv-grid > .srv-card .srv-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.45); }
 .srv-grid > .srv-card .srv-btn:hover::after { inset-inline-start: 130%; }
 .srv-grid > .srv-card .srv-btn:active { transform: translateY(0) scale(.97); }
 
