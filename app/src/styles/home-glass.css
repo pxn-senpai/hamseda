@@ -384,3 +384,83 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
   height: 20px;
   min-width: 20px;
 }
+
+/* Update section: a glass card with a status icon, the version and one clear action. */
+.upd-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--hg-edge);
+  background: linear-gradient(145deg, var(--hg-top), var(--hg-bottom));
+  box-shadow: inset 0 1px 0 var(--hg-shine);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+}
+.upd-ico {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.upd-card.upd-available .upd-ico {
+  color: var(--accent-text);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.upd-card.upd-upToDate .upd-ico {
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+}
+.upd-card.upd-failed .upd-ico {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+}
+.upd-main {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.upd-main strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.upd-main small {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--text) 86%, var(--text-muted));
+}
+.upd-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--hg-edge);
+  background: color-mix(in srgb, var(--bg-modal) 60%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .12s ease, background .18s ease, box-shadow .18s ease;
+}
+.upd-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+.upd-btn:active:not(:disabled) { transform: scale(.97); }
+.upd-btn.primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-text);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.upd-btn:disabled { opacity: .6; cursor: default; }
+.upd-detail { margin-top: 8px; color: var(--bad); }
+.upd-spin { animation: upd-spin 1s linear infinite; }
+@keyframes upd-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .upd-spin { animation: none; } }
