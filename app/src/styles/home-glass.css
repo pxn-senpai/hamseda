@@ -273,3 +273,21 @@
 .srv-home.srv-page .srv-profile-tabs button { color: var(--text-muted); }
 .srv-home.srv-page .srv-profile-tabs button.on { color: var(--text); font-weight: 700; }
 .srv-home.srv-page .srv-profile-tabs button.on::after { display: none; }
+
+/* Contrast fix: small profile text stays readable on dark and colored themes. */
+.srv-home.srv-page .srv-profile-banner-actions .srv-tool {
+  background: rgba(8, 12, 22, 0.72);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.srv-home.srv-page .srv-sp-item small,
+.srv-home.srv-page .srv-idbox span {
+  color: var(--text);
+}
+.srv-home.srv-page .srv-section p,
+.srv-home.srv-page .srv-status-note,
+.srv-home.srv-page .srv-profile-tabs button:not(.on) {
+  color: color-mix(in srgb, var(--text) 86%, var(--text-muted));
+}
