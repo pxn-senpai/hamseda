@@ -260,7 +260,16 @@ export function ServerHome({
             />
             <kbd dir="ltr">Ctrl K</kbd>
           </label>
-          <div className="srv-seg" role="radiogroup" aria-label={t('srvMy')}>
+          <div
+            className="srv-seg"
+            data-seg=""
+            style={{
+              ['--seg-count' as string]: filters.length,
+              ['--seg-index' as string]: Math.max(0, filters.findIndex((f) => f.id === filter)),
+            }}
+            role="radiogroup"
+            aria-label={t('srvMy')}
+          >
             {filters.map((f) => (
               <button
                 key={f.id}

@@ -464,3 +464,55 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
 .upd-spin { animation: upd-spin 1s linear infinite; }
 @keyframes upd-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .upd-spin { animation: none; } }
+
+/* ---- Motion ---- */
+
+/* Status filter (all / connected / disconnected): one pill slides between the options. */
+.srv-seg[data-seg] { position: relative; isolation: isolate; }
+.srv-seg[data-seg]::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  inset-inline-start: 4px;
+  width: calc((100% - 8px) / var(--seg-count, 1));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  transform: translateX(calc(var(--seg-index, 0) * var(--seg-dir, 1) * 100%));
+  transition: transform .4s cubic-bezier(.2,.8,.2,1), width .4s cubic-bezier(.2,.8,.2,1);
+  z-index: 0;
+  pointer-events: none;
+}
+.srv-seg[data-seg]:dir(rtl) { --seg-dir: -1; }
+.srv-seg[data-seg] button { position: relative; z-index: 1; transition: color .25s ease; }
+.srv-home .srv-seg[data-seg] .on { background: transparent; }
+
+/* Voice channels: a soft hover lift, a ping ring on the channel you are in, and a gentle entrance. */
+.channels > li { animation: ch-in .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ch-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.channel { transition: background .2s ease, transform .2s cubic-bezier(.2,.8,.2,1); }
+.channel:hover { transform: translateX(-2px); }
+.channel .ch-ic { display: inline-grid; place-items: center; transition: transform .3s cubic-bezier(.2,.8,.2,1), color .2s ease; }
+.channel:hover .ch-ic { transform: scale(1.14) rotate(-6deg); }
+.channel.joined .ch-ic { position: relative; color: var(--good); }
+.channel.joined .ch-ic::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--good);
+  opacity: 0;
+  pointer-events: none;
+  animation: ch-ping 2.2s ease-out infinite;
+}
+@keyframes ch-ping {
+  0% { transform: scale(.7); opacity: .65; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .channels > li, .channel, .channel .ch-ic, .channel.joined .ch-ic::after, .srv-seg[data-seg]::before { animation: none !important; transition: none !important; }
+}
