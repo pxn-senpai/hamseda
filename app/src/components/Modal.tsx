@@ -11,9 +11,11 @@ interface Props {
   footer?: ReactNode;
   /** A wider window, for pages with a side menu such as settings. */
   wide?: boolean;
+  /** Liquid glass window, like the home page cards. */
+  glass?: boolean;
 }
 
-export function Modal({ title, onClose, children, footer, wide }: Props) {
+export function Modal({ title, onClose, children, footer, wide, glass }: Props) {
   const { t } = useSettings();
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -31,7 +33,7 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
   // would otherwise shift the dialog and its backdrop.
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={boxRef}>
+      <div className={`modal${wide ? ' wide' : ''}${glass ? ' modal-glass' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={boxRef}>
         <header className="modal-head">
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label={t('closeLabel')}>

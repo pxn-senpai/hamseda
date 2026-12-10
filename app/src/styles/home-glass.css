@@ -304,3 +304,16 @@
 :root[data-theme='forest'] .srv-home.srv-page .srv-profile-tabs {
   background-color: rgba(6, 10, 18, 0.55);
 }
+
+/* Add-server window: liquid glass, like the home page cards. */
+.modal.modal-glass {
+  background: linear-gradient(145deg, var(--hg-top), var(--hg-bottom)), color-mix(in srgb, var(--bg-modal) 80%, transparent);
+  border: 1px solid var(--hg-edge);
+  box-shadow: inset 0 1px 0 var(--hg-shine), var(--shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+}
+.modal.modal-glass .modal-foot {
+  background: transparent;
+  border-top-color: var(--hg-edge);
+}

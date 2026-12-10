@@ -72,6 +72,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
 
   return (
     <Modal
+      glass
       title={initial ? t('editServer') : t('connectTitle')}
       onClose={onClose}
       footer={
