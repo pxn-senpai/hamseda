@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.70': {
+    fa: [
+      'یک نام برای همه‌ی سرورها: نامی که در پروفایل می‌گذاری روی همه‌ی سرورها استفاده می‌شود و دیگر در پنجرهٔ افزودن سرور نام جداگانه نمی‌خواهد',
+      'پنجرهٔ افزودن سرور و پنجرهٔ تنظیمات حالا شیشه‌ای (لیکوید گلس) هستند',
+      'متن‌های این پنجره‌ها در همهٔ تم‌ها خواناتر شدند',
+    ],
+    en: [
+      'One name for every server: the name you set on your profile is used on all servers, so the add-server window no longer asks for a separate name',
+      'The add-server window and the settings window are now liquid glass',
+      'Text in these windows is easier to read in every theme',
+    ],
+  },
   '0.2.69': {
     fa: [
       'صفحهٔ پروفایل بازطراحی شد: همهٔ بخش‌ها حالا شیشه‌ای و براق هستند، مثل صفحهٔ اصلی',

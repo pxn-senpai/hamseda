@@ -317,3 +317,23 @@
   background: transparent;
   border-top-color: var(--hg-edge);
 }
+
+/* Glass dialogs: labels and menu items use the full text color so they stay readable on every theme. */
+.modal.modal-glass .field > span,
+.modal.modal-glass .check-row span,
+.modal.modal-glass label span,
+.modal.modal-glass .st-nav button {
+  color: var(--text);
+}
+.modal.modal-glass .modal-body p,
+.modal.modal-glass .modal-body small {
+  color: color-mix(in srgb, var(--text) 86%, var(--text-muted));
+}
+/* The active settings tab: accent tint over the dialog's own color, so the text stays readable. */
+.modal.modal-glass .st-nav button.on {
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-modal)) !important;
+}
+.modal.modal-glass .st-body .segmented button:not(.on) {
+  color: var(--text);
+  opacity: 1;
+}
