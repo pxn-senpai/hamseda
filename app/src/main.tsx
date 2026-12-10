@@ -34,3 +34,10 @@ createRoot(document.getElementById('root')!).render(
     </SettingsProvider>
   </StrictMode>,
 );
+
+// Pause looping animations while the window is minimised or hidden (no visible change, saves GPU/CPU).
+const syncHiddenClass = () => {
+  document.documentElement.classList.toggle('app-hidden', document.hidden);
+};
+document.addEventListener('visibilitychange', syncHiddenClass);
+syncHiddenClass();

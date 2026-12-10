@@ -136,3 +136,10 @@
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
   100% { box-shadow: 0 0 0 9px transparent; }
 }
+
+/* Window minimised or hidden: stop looping animations (set by main.tsx). */
+.app-hidden *,
+.app-hidden *::before,
+.app-hidden *::after {
+  animation-play-state: paused !important;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, MessageCircle, MoreVertical, Plus, Search, Settings, Sparkles } from 'lucide-react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useSettings } from '../settings';
@@ -7,7 +7,7 @@ import { Avatar } from './Avatar';
 import { CHANGELOG } from '../lib/changelog';
 import { useWhatsNew } from '../lib/whatsNew';
 import { WhatsNewDialog } from './WhatsNewDialog';
-import { ProfilePage } from './ProfilePage';
+const ProfilePage = lazy(() => import('./ProfilePage').then(m => ({ default: m.ProfilePage })));
 import { loadProfile } from '../lib/profile';
 import { initial } from '../lib/util';
 
@@ -183,6 +183,7 @@ export function ServerHome({
 
   if (page === 'profile') {
     return (
+      <Suspense fallback={null}>
       <ProfilePage
         nickname={nickname}
         onRename={onRename}
@@ -190,6 +191,7 @@ export function ServerHome({
         onBack={() => setPage('home')}
         onSettings={onSettings}
       />
+      </Suspense>
     );
   }
 

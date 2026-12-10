@@ -1,6 +1,6 @@
 import './styles/screenshare.css';
 import { shareRoomKey } from './lib/shareRoom';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
 import { ArrowRight, PlugZap } from 'lucide-react';
@@ -9,7 +9,7 @@ import { useSettings } from './settings';
 import type { BridgeEvent, ServerConfig } from './types';
 import { setAutostart, setCloseToTray } from './lib/desktop';
 import { ServerRail } from './components/ServerRail';
-import { ScreenShareView } from './components/ScreenShareView';
+const ScreenShareView = lazy(() => import('./components/ScreenShareView').then(m => ({ default: m.ScreenShareView })));
 import { isShareConfigured } from './lib/screenshare-store';
 import type { DmItem } from './components/ServerRail';
 import { ServerHome } from './components/ServerHome';
@@ -42,7 +42,7 @@ import { UserPanel } from './components/UserPanel';
 import { ConnectDialog } from './components/ConnectDialog';
 import { VaultLock } from './components/VaultLock';
 import { useVault } from './lib/vault';
-import { SettingsDialog } from './components/SettingsDialog';
+const SettingsDialog = lazy(() => import('./components/SettingsDialog').then(m => ({ default: m.SettingsDialog })));
 import { useVoiceSounds } from './useVoiceSounds';
 import { playMention, playMute, playUnmute, playPttOn, playPttOff, playPrivate, playConnected, playLost, playMicError } from './sounds';
 import { QuickSwitch } from './components/QuickSwitch';
@@ -762,7 +762,11 @@ export function App() {
             </div>
 
             <div className="chat-with-share">
-              {!readOnly && relayEnabled && <ScreenShareView roomKey={roomKey} signalUrl={shareRelay} />}
+              {!readOnly && relayEnabled && (
+                <Suspense fallback={null}>
+                  <ScreenShareView roomKey={roomKey} signalUrl={shareRelay} />
+                </Suspense>
+              )}
               {!readOnly && <Ts6ShareStage share={ts6} />}
               <ChatArea
                 channel={pmWith !== null ? null : channel}
@@ -827,7 +831,9 @@ export function App() {
         />
       )}
       {dialog?.kind === 'settings' && (
-        <SettingsDialog onClose={() => setDialog(null)} onClearPrivate={clearAllPrivate} />
+        <Suspense fallback={null}>
+          <SettingsDialog onClose={() => setDialog(null)} onClearPrivate={clearAllPrivate} />
+        </Suspense>
       )}
 
       {toast && (
