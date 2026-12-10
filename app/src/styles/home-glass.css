@@ -377,3 +377,10 @@ input[type='checkbox']:checked::after { transform: rotate(45deg) scale(1); }
 input[type='checkbox']:active:not(:disabled) { transform: scale(.9); }
 input[type='checkbox']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type='checkbox']:disabled { opacity: .5; cursor: default; }
+/* Settings rows set checkbox width to auto, which squeezed the box; keep the glass size. */
+.modal .select-row input[type='checkbox'],
+.modal .check input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+}
