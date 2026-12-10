@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.73': {
+    fa: [
+      'دکمه‌ی همه / متصل / قطع حالا یک پیل رنگی دارد که با انیمیشن نرم بین گزینه‌ها حرکت می‌کند',
+      'ویس‌چنل‌ها انیمیشن دارند: آیکن هنگام هاور بزرگ می‌شود و کانالی که در آن هستی یک حلقه‌ی سبز تپنده دارد',
+      'رد نور روشن که گاهی روی صفحه‌ی اصلی بعد از هاور روی دکمه‌ی اتصال می‌ماند، برطرف شد',
+    ],
+    en: [
+      'The all / connected / disconnected filter now has a colored pill that slides smoothly between options',
+      'Voice channels have motion: the icon grows on hover, and the channel you are in has a pulsing green ring',
+      'Fixed a light patch that could stay on the home page after hovering the connect button',
+    ],
+  },
   '0.2.72': {
     fa: [
       'بخش به‌روزرسانی بازطراحی شد: یک کارت شیشه‌ای با آیکن وضعیت، شماره‌ی نسخه و یک دکمه‌ی واضح',
