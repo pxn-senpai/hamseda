@@ -291,3 +291,16 @@
 .srv-home.srv-page .srv-profile-tabs button:not(.on) {
   color: color-mix(in srgb, var(--text) 86%, var(--text-muted));
 }
+/* Aurora and forest glass is light over a bright accent: a dark layer under the cards keeps small text readable. */
+:root[data-theme='aurora'] .srv-home.srv-page .srv-sp-item,
+:root[data-theme='aurora'] .srv-home.srv-page .srv-sp-item:hover,
+:root[data-theme='aurora'] .srv-home.srv-page .srv-sp-item.on,
+:root[data-theme='aurora'] .srv-home.srv-page .srv-idbox,
+:root[data-theme='forest'] .srv-home.srv-page .srv-sp-item,
+:root[data-theme='forest'] .srv-home.srv-page .srv-sp-item:hover,
+:root[data-theme='forest'] .srv-home.srv-page .srv-sp-item.on,
+:root[data-theme='forest'] .srv-home.srv-page .srv-idbox,
+:root[data-theme='aurora'] .srv-home.srv-page .srv-profile-tabs,
+:root[data-theme='forest'] .srv-home.srv-page .srv-profile-tabs {
+  background-color: rgba(6, 10, 18, 0.55);
+}

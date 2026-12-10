@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.69': {
+    fa: [
+      'صفحهٔ پروفایل بازطراحی شد: همهٔ بخش‌ها حالا شیشه‌ای و براق هستند، مثل صفحهٔ اصلی',
+      'تصویر پروفایل دقیقاً داخل قابش جا می‌شود و لبه‌هایش گرد شده‌اند',
+      'متن‌ها و دکمه‌های صفحهٔ پروفایل در همهٔ تم‌ها خواناتر شدند',
+      'بیوگرافی فقط در بخش «درباره» نشان داده می‌شود و وضعیت فقط در تب پروفایل قابل تغییر است',
+    ],
+    en: [
+      'Profile page redesigned: every block is now liquid glass, like the home page',
+      'The profile picture fits exactly inside its frame with rounded corners',
+      'Text and buttons on the profile page are easier to read in every theme',
+      'The bio shows only in the About section, and the status can be changed only in the Profile tab',
+    ],
+  },
   '0.2.68': {
     fa: [
       'گیم اورلی اضافه شد: یک پنجرهٔ کوچک و شفاف بالای بازی که اسم کانال و لیست کسانی که توشن را نشان می‌دهد',
