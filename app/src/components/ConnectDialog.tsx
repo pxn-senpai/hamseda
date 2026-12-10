@@ -4,6 +4,7 @@ import { useSettings } from '../settings';
 import { IS_DESKTOP } from '../bridge';
 import type { ConnectMode, ServerConfig } from '../types';
 import { Modal } from './Modal';
+import { loadDisplayName } from '../lib/profile';
 
 interface Props {
   initial?: ServerConfig;
@@ -21,7 +22,6 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
   const [name, setName] = useState(initial?.name ?? '');
   const [address, setAddress] = useState(initial?.address ?? (defaultMode === 'demo' ? 'demo.local' : ''));
   const [port, setPort] = useState(String(initial?.port ?? 9987));
-  const [nickname, setNickname] = useState(initial?.nickname ?? '');
   const [password, setPassword] = useState(initial?.password ?? '');
   const [remember, setRemember] = useState(initial?.rememberPassword ?? false);
   // Servers saved by older versions may have no `query` at all, so read it defensively.
@@ -44,7 +44,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
     }
     const portNum = Number(portText);
     const queryPortNum = Number(queryPort);
-    if (!host || !nickname.trim()) return setError('⚠ ' + t('address') + ' / ' + t('nickname'));
+    if (!host) return setError('⚠ ' + t('address'));
     if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535)
       return setError('⚠ ' + t('port') + ' (1–65535)');
     if (!Number.isInteger(queryPortNum) || queryPortNum < 1 || queryPortNum > 65535)
@@ -57,7 +57,8 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
       name: name.trim() || host,
       address: host,
       port: portNum,
-      nickname: nickname.trim(),
+      // Every server uses the one name from the profile page.
+      nickname: loadDisplayName() ?? initial?.nickname ?? 'Guest',
       password: password || undefined,
       rememberPassword: remember,
       query: {
@@ -120,11 +121,6 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
             <input dir="ltr" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
           </label>
         </div>
-
-        <label className="field">
-          <span>{t('nickname')}</span>
-          <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} />
-        </label>
 
         <label className="field">
           <span>{t('password')}</span>

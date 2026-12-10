@@ -94,3 +94,23 @@ export function readBanner(file: File): Promise<string> {
     img.src = url;
   });
 }
+
+const NAME_KEY = 'hamseda.displayName';
+
+/** The one name used on every server. Undefined until the user sets it on the profile page. */
+export function loadDisplayName(): string | undefined {
+  try {
+    const name = (localStorage.getItem(NAME_KEY) ?? '').trim();
+    return name ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveDisplayName(name: string): void {
+  try {
+    localStorage.setItem(NAME_KEY, name.trim());
+  } catch {
+    /* storage full or blocked: the name lasts until the app closes */
+  }
+}

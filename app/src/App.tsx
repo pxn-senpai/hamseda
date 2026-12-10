@@ -50,7 +50,7 @@ import { ServerWelcome } from './components/ServerWelcome';
 import { Splash } from './components/Splash';
 import { mentions } from './components/ChatArea';
 import { AvatarPicturesProvider } from './components/ClientAvatar';
-import { loadProfile } from './lib/profile';
+import { loadDisplayName, loadProfile, saveDisplayName } from './lib/profile';
 import { characterFor } from './lib/characters';
 import { matchesBinding } from './lib/keys';
 import { canPopup, popup as popupMsg } from './lib/notify';
@@ -461,11 +461,14 @@ export function App() {
     };
   }, [liveDesktopId, transmit, send, bindings.ptt]);
 
+  // Every server connects with the one name from the profile page.
+  const connectNamed = (config: ServerConfig) => connect({ ...config, nickname: loadDisplayName() ?? config.nickname });
+
   const submitConfig = (config: ServerConfig) => {
     upsert(config);
     setDialog(null);
     setActiveId(config.id);
-    connect(config);
+    connectNamed(config);
   };
 
   const selfChannelName = snap?.channels.find((c) => c.id === self?.channelId)?.name;
@@ -638,9 +641,9 @@ export function App() {
           <ServerHome
             servers={list}
             onOpen={(id) => setActiveId(id)}
-            onConnect={(s) => connect(s.config)}
+            onConnect={(s) => connectNamed(s.config)}
             onAdd={() => setDialog({ kind: 'connect' })}
-            nickname={list[0]?.config.nickname ?? 'Guest'}
+            nickname={loadDisplayName() ?? list[0]?.config.nickname ?? 'Guest'}
             onSettings={() => setDialog({ kind: 'settings' })}
             onEdit={(config) => setDialog({ kind: 'connect', editing: config })}
             onRemove={(id) => remove(id)}
@@ -655,7 +658,8 @@ export function App() {
               list.filter((s) => s.status === 'connected').forEach((s) => sendPicture(s.config.id, picture));
             }}
             onRename={(name) => {
-              // The new name is saved on every server and used the next time we connect.
+              // The new name is the one name for every server, used the next time we connect.
+              saveDisplayName(name);
               list.forEach((srv) => upsert({ ...srv.config, nickname: name }));
               showToast(t('profRenamed'));
             }}
@@ -726,7 +730,7 @@ export function App() {
                 setSelectedChannel((s) => ({ ...s, [active.config.id]: id }));
                 tryJoin(id);
               }}
-              onReconnect={() => connect(active.config)}
+              onReconnect={() => connectNamed(active.config)}
               onDisconnect={() => disconnect(active.config.id)}
               onEdit={() => setDialog({ kind: 'connect', editing: active.config })}
               onRemove={() => remove(active.config.id)}
