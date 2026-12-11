@@ -1094,6 +1094,13 @@ kbd {
   animation: pop 0.18s var(--ease);
 }
 
+/* Persian (RTL): the toast sits in the bottom-start corner, the natural reading start, instead of the centre. */
+[dir='rtl'] .toast {
+  inset-inline-start: 24px;
+  transform: none;
+  max-width: min(360px, calc(100vw - 48px));
+}
+
 /* ---------- small screens ---------- */
 
 @media (max-width: 1000px) {
