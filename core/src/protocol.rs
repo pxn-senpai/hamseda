@@ -225,6 +225,10 @@ pub enum Action {
 	SetSpeakerVolume {
 		volume: f32,
 	},
+	/// Soft limiter on the speakers on or off.
+	SetSpeakerLimiter {
+		on: bool,
+	},
 	/// Upload our own avatar to the server. `data` is base64 of a small image file.
 	SetAvatar {
 		data: String,
@@ -348,6 +352,8 @@ mod tests {
 		assert!(matches!(na, Action::SetNoiseAmount { amount } if (amount - 0.5).abs() < 1e-6));
 		let sv: Action = serde_json::from_str(r#"{"type":"setSpeakerVolume","volume":1.5}"#).unwrap();
 		assert!(matches!(sv, Action::SetSpeakerVolume { volume } if (volume - 1.5).abs() < 1e-6));
+		let sl: Action = serde_json::from_str(r#"{"type":"setSpeakerLimiter","on":false}"#).unwrap();
+		assert!(matches!(sl, Action::SetSpeakerLimiter { on: false }));
 
 		let devs: Action =
 			serde_json::from_str(r#"{"type":"setAudioDevices","input":"Mic","output":null}"#).unwrap();

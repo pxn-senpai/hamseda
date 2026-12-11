@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { dictionaries } from './i18n';
-import { setSoundsEnabled } from './sounds';
+import { setSoundsEnabled, setSoundsVolume } from './sounds';
 import type { Key, Lang } from './i18n';
 import { DEFAULT_BINDINGS, parseBindings } from './lib/keys';
 import type { Bindings } from './lib/keys';
@@ -83,6 +83,12 @@ interface Settings {
   /** Master speaker volume in percent (100 = normal, up to 200). */
   speakerVolume: number;
   setSpeakerVolume: (percent: number) => void;
+  /** Notification sound volume in percent (100 = normal). */
+  soundVolume: number;
+  setSoundVolume: (percent: number) => void;
+  /** Soft limiter on the speakers (on by default). */
+  speakerLimiter: boolean;
+  setSpeakerLimiter: (on: boolean) => void;
   /** Keyboard shortcuts for mute, deafen and push-to-talk. */
   bindings: Bindings;
   setBindings: (next: Bindings) => void;
@@ -250,6 +256,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [speakerVolume, setSpeakerVolumeState] = useState(() =>
     loadNumber('hamseda.speakerVolume', 0, 200, 100),
   );
+  const [soundVolume, setSoundVolumeState] = useState(() =>
+    loadNumber('hamseda.soundVolume', 0, 100, 100),
+  );
+  const [speakerLimiter, setSpeakerLimiterState] = useState(
+    () => load('hamseda.speakerLimiter', ['on', 'off'], 'on') === 'on',
+  );
   const [bindings, setBindingsState] = useState<Bindings>(() => {
     try {
       return parseBindings(localStorage.getItem('hamseda.keys'));
@@ -394,6 +406,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     save('hamseda.sounds', on ? 'on' : 'off');
   }, []);
   useEffect(() => setSoundsEnabled(sounds), [sounds]);
+  useEffect(() => setSoundsVolume(soundVolume / 100), [soundVolume]);
   const setBotNames = useCallback((names: string[]) => {
     setBotNamesState(names);
     save('hamseda.botNames', JSON.stringify(names));
@@ -429,6 +442,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const v = Math.min(100, Math.max(0, Math.round(percent)));
     setNoiseAmountState(v);
     save('hamseda.noiseAmount', String(v));
+  }, []);
+  const setSoundVolume = useCallback((percent: number) => {
+    const v = Math.min(100, Math.max(0, Math.round(percent)));
+    setSoundVolumeState(v);
+    save('hamseda.soundVolume', String(v));
+  }, []);
+  const setSpeakerLimiter = useCallback((on: boolean) => {
+    setSpeakerLimiterState(on);
+    save('hamseda.speakerLimiter', on ? 'on' : 'off');
   }, []);
   const setSpeakerVolume = useCallback((percent: number) => {
     const v = Math.min(200, Math.max(0, Math.round(percent)));
@@ -547,6 +569,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.botNames', 'hamseda.audioInput', 'hamseda.audioOutput', 'hamseda.desktopNotify',
       'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.keys',
       'hamseda.micHighPass', 'hamseda.noiseAmount', 'hamseda.speakerVolume',
+      'hamseda.soundVolume', 'hamseda.speakerLimiter',
       'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
       'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray',
       'hamseda.autoLockMin', 'hamseda.bgDim', 'hamseda.bgBlur',
@@ -589,6 +612,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setNoiseAmount,
       speakerVolume,
       setSpeakerVolume,
+      soundVolume,
+      setSoundVolume,
+      speakerLimiter,
+      setSpeakerLimiter,
       bindings,
       setBindings,
       channelNotify,
@@ -648,7 +675,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, micHighPass, setMicHighPass, noiseAmount, setNoiseAmount, speakerVolume, setSpeakerVolume, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, micHighPass, setMicHighPass, noiseAmount, setNoiseAmount, speakerVolume, setSpeakerVolume, soundVolume, setSoundVolume, speakerLimiter, setSpeakerLimiter, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

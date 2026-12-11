@@ -584,6 +584,11 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 				p.master = if volume.is_finite() { volume.clamp(0.0, 2.0) } else { 1.0 };
 			}
 		}
+		Action::SetSpeakerLimiter { on } => {
+			if let Ok(mut p) = audio.playback.lock() {
+				p.limiter_on = on;
+			}
+		}
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.
 		Action::SetAvatar { .. } => {}

@@ -130,6 +130,10 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setNoiseAmount,
     speakerVolume,
     setSpeakerVolume,
+    soundVolume,
+    setSoundVolume,
+    speakerLimiter,
+    setSpeakerLimiter,
     iconStyle, setIconStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
     glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
     shareRelay, setShareRelay,
@@ -544,6 +548,30 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 />
               </div>
               <p className="hint">{t('speakerVolumeNote')}</p>
+              <label className="select-row">
+                {t('speakerLimiter')}
+                <input
+                  type="checkbox"
+                  checked={speakerLimiter}
+                  onChange={(e) => setSpeakerLimiter(e.target.checked)}
+                />
+              </label>
+              <p className="hint">{t('speakerLimiterNote')}</p>
+              <div className="select-row">
+                <span>
+                  {t('soundVolume')}: <b dir="ltr">{soundVolume}%</b>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={soundVolume}
+                  aria-label={t('soundVolume')}
+                  onChange={(e) => setSoundVolume(Number(e.target.value))}
+                />
+              </div>
+              <p className="hint">{t('soundVolumeNote')}</p>
             </div>
           )}
 

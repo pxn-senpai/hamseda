@@ -559,6 +559,8 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'setNoiseAmount', amount: msg.amount };
     case 'setSpeakerVolume':
       return { type: 'setSpeakerVolume', volume: msg.volume };
+    case 'setSpeakerLimiter':
+      return { type: 'setSpeakerLimiter', on: msg.on };
     case 'setClientVolume':
       return {
         type: 'setClientVolume',

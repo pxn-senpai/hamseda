@@ -308,6 +308,8 @@ pub struct Playback {
 	pub gains: std::collections::HashMap<u16, ClientGain>,
 	/// Master speaker volume: 1.0 is normal, up to 2.0.
 	pub master: f32,
+	/// Soft limiter on the output (on). When off, peaks are only hard-clipped at full scale.
+	pub limiter_on: bool,
 }
 
 /// How loud one speaker is for us: `volume` 1.0 is normal, 2.0 is double. `muted` silences them.
@@ -333,6 +335,7 @@ impl Playback {
 			muted: false,
 			gains: std::collections::HashMap::new(),
 			master: 1.0,
+			limiter_on: true,
 		};
 		(playback, tx)
 	}
@@ -355,10 +358,9 @@ impl Playback {
 		out.iter_mut().for_each(|s| *s = 0.0);
 		if !self.muted {
 			self.handler.fill_buffer(out);
-			if (self.master - 1.0).abs() > f32::EPSILON {
-				for s in out.iter_mut() {
-					*s = soft_limit(*s * self.master);
-				}
+			let limit = |x: f32| if self.limiter_on { soft_limit(x) } else { x.clamp(-1.0, 1.0) };
+			for s in out.iter_mut() {
+				*s = limit(*s * self.master);
 			}
 		}
 	}
