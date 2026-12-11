@@ -41,11 +41,13 @@
 :root[data-theme='peach'],
 :root[data-theme='mono'],
 :root[data-theme='sakura'] { --hg-shine: rgba(255,255,255,0.85); }
+/* Cards repeat on screen, so they use a lighter blur than the rest of the glass (cheaper to paint). */
+.srv-home { --card-blur: calc(var(--glass-blur) * 0.5); }
 .srv-home .srv-card, .srv-home .srv-add-card, .srv-home .srv-search, .srv-home .srv-seg, .srv-home .srv-profile-card, .srv-home .srv-welcome, .srv-home .srv-icon-btn, .srv-home .srv-tool, .srv-home .srv-profile-btn {
   background: linear-gradient(145deg, var(--hg-top), var(--hg-bottom));
   border: 1px solid var(--hg-edge);
   box-shadow: inset 0 1px 0 var(--hg-shine), 0 10px 26px rgba(0,0,0,0.22);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%); backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(170%); backdrop-filter: blur(var(--card-blur)) saturate(170%);
 }
 .srv-home .srv-seg .on { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
