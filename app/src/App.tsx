@@ -81,7 +81,7 @@ function markWelcomed(id: string) {
 }
 
 export function App() {
-  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin, shareRelay } = useSettings();
+  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, micHighPass, noiseAmount, speakerVolume, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin, shareRelay } = useSettings();
   const vault = useVault(autoLockMin);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -396,6 +396,18 @@ export function App() {
     if (!liveDesktopId) return;
     send({ type: 'setNoiseSuppression', connId: liveDesktopId, on: noiseSuppression });
   }, [liveDesktopId, noiseSuppression, send]);
+  useEffect(() => {
+    if (!liveDesktopId) return;
+    send({ type: 'setMicHighPass', connId: liveDesktopId, on: micHighPass });
+  }, [liveDesktopId, micHighPass, send]);
+  useEffect(() => {
+    if (!liveDesktopId) return;
+    send({ type: 'setNoiseAmount', connId: liveDesktopId, amount: noiseAmount / 100 });
+  }, [liveDesktopId, noiseAmount, send]);
+  useEffect(() => {
+    if (!liveDesktopId) return;
+    send({ type: 'setSpeakerVolume', connId: liveDesktopId, volume: speakerVolume / 100 });
+  }, [liveDesktopId, speakerVolume, send]);
 
   // Microphone and speaker choice, sent on connect and whenever it changes.
   useEffect(() => {

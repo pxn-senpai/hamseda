@@ -69,11 +69,27 @@ pub fn level_db(frame: &[f32]) -> f32 {
 /// Largest microphone gain the user can pick (×4, about +12 dB).
 pub const MIC_GAIN_MAX: f32 = 4.0;
 
+/// Above this level a signal is gently compressed instead of hard-clipped, so loud peaks
+/// sound less harsh. Quiet audio (below the knee) passes through unchanged.
+const LIMIT_KNEE: f32 = 0.8;
+
+/// Soft limiter: linear up to `LIMIT_KNEE`, then a smooth curve that never reaches 1.0.
+pub fn soft_limit(x: f32) -> f32 {
+	let a = x.abs();
+	if a <= LIMIT_KNEE {
+		return x;
+	}
+	let over = (a - LIMIT_KNEE) / (1.0 - LIMIT_KNEE);
+	// `min` keeps the output strictly below full scale even for huge inputs (tanh saturates to 1.0).
+	let y = (LIMIT_KNEE + (1.0 - LIMIT_KNEE) * over.tanh()).min(0.9999);
+	y.copysign(x)
+}
+
 /// Multiplies every sample by `gain` and keeps the result in the valid range (-1..1),
 /// so a loud microphone cannot wrap around or distort the encoder.
 pub fn apply_gain(frame: &mut [f32], gain: f32) {
 	for s in frame.iter_mut() {
-		*s = (*s * gain).clamp(-1.0, 1.0);
+		*s = soft_limit(*s * gain);
 	}
 }
 
@@ -177,6 +193,10 @@ pub struct Sender {
 	gain: f32,
 	/// Noise suppression state, present only while the option is on.
 	denoiser: Option<Box<DenoiseState<'static>>>,
+	/// Whether the low-frequency filter (removes rumble and handling noise) is applied.
+	highpass_on: bool,
+	/// How much of the denoised signal is used: 0.0 keeps the raw voice, 1.0 is fully denoised.
+	noise_amount: f32,
 	packet_id: u16,
 	buf: Vec<u8>,
 	/// True while voice packets are going out. When it ends, one empty packet tells the server
@@ -192,6 +212,8 @@ impl Sender {
 			highpass: HighPass::new(SAMPLE_RATE as f32, 80.0),
 			gain: 1.0,
 			denoiser: None,
+			highpass_on: true,
+			noise_amount: 1.0,
 			packet_id: 0,
 			buf: vec![0; MAX_OPUS_BYTES],
 			sending: false,
@@ -216,14 +238,37 @@ impl Sender {
 		self.denoiser = if on { Some(DenoiseState::new()) } else { None };
 	}
 
+	/// Turns the low-frequency filter on or off.
+	pub fn set_highpass(&mut self, on: bool) {
+		self.highpass_on = on;
+	}
+
+	/// Sets how strongly noise suppression is applied (0..=1). NaN resets to full strength.
+	pub fn set_noise_amount(&mut self, amount: f32) {
+		self.noise_amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 1.0 };
+	}
+
 	/// Returns a voice packet to send, or `None` when the frame is muted or gated out.
 	pub fn process(&mut self, frame: &[f32], input_muted: bool) -> Result<Option<OutPacket>> {
 		// The filter runs on every frame, so its state stays correct while the gate is closed.
 		let mut filtered = frame.to_vec();
-		self.highpass.apply(&mut filtered);
+		if self.highpass_on {
+			self.highpass.apply(&mut filtered);
+		} else {
+			// Keep the filter's memory in step, so turning it back on does not click.
+			let mut ignored = filtered.clone();
+			self.highpass.apply(&mut ignored);
+		}
 		apply_gain(&mut filtered, self.gain);
 		if let Some(denoiser) = self.denoiser.as_mut() {
+			let dry = filtered.clone();
 			denoise_frame(denoiser, &mut filtered);
+			let wet = self.noise_amount;
+			if wet < 1.0 {
+				for (out, raw) in filtered.iter_mut().zip(dry.iter()) {
+					*out = raw * (1.0 - wet) + *out * wet;
+				}
+			}
 		}
 		if input_muted || !self.gate.allow(&filtered) {
 			if !self.sending {
@@ -261,6 +306,8 @@ pub struct Playback {
 	pub muted: bool,
 	/// Our own volume and mute for single speakers, by client id. Only this computer hears it.
 	pub gains: std::collections::HashMap<u16, ClientGain>,
+	/// Master speaker volume: 1.0 is normal, up to 2.0.
+	pub master: f32,
 }
 
 /// How loud one speaker is for us: `volume` 1.0 is normal, 2.0 is double. `muted` silences them.
@@ -285,6 +332,7 @@ impl Playback {
 			inbox: rx,
 			muted: false,
 			gains: std::collections::HashMap::new(),
+			master: 1.0,
 		};
 		(playback, tx)
 	}
@@ -307,6 +355,11 @@ impl Playback {
 		out.iter_mut().for_each(|s| *s = 0.0);
 		if !self.muted {
 			self.handler.fill_buffer(out);
+			if (self.master - 1.0).abs() > f32::EPSILON {
+				for s in out.iter_mut() {
+					*s = soft_limit(*s * self.master);
+				}
+			}
 		}
 	}
 }
@@ -820,7 +873,10 @@ mod priority1_tests {
 	fn gain_scales_and_clamps_to_full_scale() {
 		let mut frame = vec![0.25, -0.25, 0.9];
 		apply_gain(&mut frame, 2.0);
-		assert_eq!(frame, vec![0.5, -0.5, 1.0]); // 1.8 is clamped to 1.0
+		// 1.8 is softly limited: it stays below full scale instead of hard-clipping.
+		assert_eq!(frame[0], 0.5);
+		assert_eq!(frame[1], -0.5);
+		assert!(frame[2] > 0.8 && frame[2] < 1.0, "got {}", frame[2]);
 		let mut silent = vec![0.5, -0.5];
 		apply_gain(&mut silent, 0.0);
 		assert_eq!(silent, vec![0.0, 0.0]);
@@ -908,5 +964,29 @@ mod end_packet_tests {
 		assert!(sender.process(&tone, false).unwrap().is_some());
 		assert!(sender.process(&tone, true).unwrap().is_some(), "end packet on mute");
 		assert!(sender.process(&tone, true).unwrap().is_none());
+	}
+
+	#[test]
+	fn soft_limit_is_linear_below_the_knee_and_stays_under_full_scale() {
+		assert_eq!(soft_limit(0.5), 0.5);
+		assert_eq!(soft_limit(-0.79), -0.79);
+		for x in [0.9_f32, 1.0, 3.0, 100.0] {
+			let y = soft_limit(x);
+			assert!(y > 0.8 && y < 1.0, "{x} -> {y}");
+			assert!((soft_limit(-x) + y).abs() < 1e-6, "limiter must be symmetric");
+		}
+	}
+
+	#[test]
+	fn sender_noise_amount_and_highpass_setters_clamp() {
+		let mut sender = Sender::new(TransmitMode::VoiceActivation { threshold_db: -50.0 }).unwrap();
+		sender.set_noise_amount(5.0);
+		assert_eq!(sender.noise_amount, 1.0);
+		sender.set_noise_amount(-1.0);
+		assert_eq!(sender.noise_amount, 0.0);
+		sender.set_noise_amount(f32::NAN);
+		assert_eq!(sender.noise_amount, 1.0);
+		sender.set_highpass(false);
+		assert!(!sender.highpass_on);
 	}
 }

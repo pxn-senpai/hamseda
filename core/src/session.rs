@@ -577,6 +577,13 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 		}),
 		Action::SetMicGain { gain } => audio.sender.set_gain(gain),
 		Action::SetNoiseSuppression { on } => audio.sender.set_noise_suppression(on),
+		Action::SetMicHighPass { on } => audio.sender.set_highpass(on),
+		Action::SetNoiseAmount { amount } => audio.sender.set_noise_amount(amount),
+		Action::SetSpeakerVolume { volume } => {
+			if let Ok(mut p) = audio.playback.lock() {
+				p.master = if volume.is_finite() { volume.clamp(0.0, 2.0) } else { 1.0 };
+			}
+		}
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.
 		Action::SetAvatar { .. } => {}
