@@ -186,3 +186,19 @@
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }
+
+/* Channel tags: small coloured chips (local labels). */
+.tag-row { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tag-chip {
+  --tag: #60a5fa;
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tag) 45%, transparent);
+  white-space: nowrap;
+}

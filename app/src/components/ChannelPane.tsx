@@ -16,6 +16,8 @@ import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, ServerState } from '../types';
 import { ClientAvatar } from './ClientAvatar';
+import { TagEditor } from './TagEditor';
+import { getChannelTags, tagColor } from '../lib/tags';
 
 import { ClientVolume } from './ClientVolume';
 
@@ -55,6 +57,9 @@ export function ChannelPane({
   const [gains, setGains] = useState<Record<number, { volume: number; muted: boolean }>>({});
   const [volOpen, setVolOpen] = useState<{ clientId: number; anchor: DOMRect } | null>(null);
   const [ctx, setCtx] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
+  // Bumped after tags change, so the channel rows read the new local tags.
+  const [tagRev, setTagRev] = useState(0);
+  const [tagEdit, setTagEdit] = useState<string | null>(null);
   useEffect(() => {
     if (server.status !== 'connected') {
       setGains({});
@@ -204,12 +209,25 @@ export function ChannelPane({
                     style={{ paddingInlineStart: 10 + row.depth * 16 }}
                     onClick={() => onSelectChannel(ch.id)}
                     onDoubleClick={() => onJoinChannel(ch.id)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setCtx({ x: e.clientX, y: e.clientY, items: [
+                        { label: t('channelTags'), icon: <Hash size={15} />, onSelect: () => setTagEdit(ch.name) },
+                      ] });
+                    }}
                     title={ch.topic ? `${ch.topic} · ${t('joinHint')}` : t('joinHint')}
                   >
                     <span className="ch-ic">
                       {ch.password ? <Lock size={14} /> : <Volume2 size={15} />}
                     </span>
                     <span className="channel-name">{ch.name}</span>
+                    {getChannelTags(ch.name).length > 0 && (
+                      <span className="tag-row" data-rev={tagRev}>
+                        {getChannelTags(ch.name).map((tag) => (
+                          <span key={tag} className="tag-chip" style={{ '--tag': tagColor(tag) } as React.CSSProperties}>{tag}</span>
+                        ))}
+                      </span>
+                    )}
                     {ch.maxClients ? (
                       <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
                         {users.length}/{ch.maxClients}
@@ -271,6 +289,9 @@ export function ChannelPane({
         )}
       </div>
       {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={ctx.items} onClose={() => setCtx(null)} />}
+      {tagEdit && (
+        <TagEditor channelName={tagEdit} onClose={() => setTagEdit(null)} onSaved={() => setTagRev((n) => n + 1)} />
+      )}
       {volOpen && (() => {
         const person = snap?.clients.find((c) => c.id === volOpen.clientId);
         if (!person) return null;
