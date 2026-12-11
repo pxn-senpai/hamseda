@@ -3,10 +3,16 @@
 
 let ctx: AudioContext | null = null;
 let enabled = true;
+let volume = 1;
 
 /** Turned on or off from the settings screen. */
 export function setSoundsEnabled(on: boolean) {
   enabled = on;
+}
+
+/** Notification sound volume, 0 (silent) to 1 (normal). */
+export function setSoundsVolume(v: number) {
+  volume = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
 }
 
 function audio(): AudioContext | null {
@@ -24,8 +30,10 @@ function note(c: AudioContext, freq: number, start: number, gain: number, len = 
   const out = c.createGain();
   out.connect(c.destination);
   const t = c.currentTime + start;
+  // Exponential ramps cannot reach 0, so the volume is floored at a tiny value.
+  const peak = Math.max(0.0001, gain * volume);
   out.gain.setValueAtTime(0.0001, t);
-  out.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+  out.gain.exponentialRampToValueAtTime(peak, t + 0.008);
   out.gain.exponentialRampToValueAtTime(0.0001, t + len);
 
   const body = c.createOscillator();

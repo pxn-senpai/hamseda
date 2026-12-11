@@ -213,6 +213,22 @@ pub enum Action {
 	SetNoiseSuppression {
 		on: bool,
 	},
+	/// Low-frequency filter on the microphone (removes rumble) on or off.
+	SetMicHighPass {
+		on: bool,
+	},
+	/// How strongly noise suppression applies: 0.0 (off) to 1.0 (full).
+	SetNoiseAmount {
+		amount: f32,
+	},
+	/// Master speaker volume as a multiplier: 1.0 is normal, up to 2.0.
+	SetSpeakerVolume {
+		volume: f32,
+	},
+	/// Soft limiter on the speakers on or off.
+	SetSpeakerLimiter {
+		on: bool,
+	},
 	/// Upload our own avatar to the server. `data` is base64 of a small image file.
 	SetAvatar {
 		data: String,
@@ -330,6 +346,14 @@ mod tests {
 		assert!(matches!(gain, Action::SetMicGain { gain } if (gain - 1.5).abs() < 1e-6));
 		let ns: Action = serde_json::from_str(r#"{"type":"setNoiseSuppression","on":true}"#).unwrap();
 		assert!(matches!(ns, Action::SetNoiseSuppression { on: true }));
+		let hp: Action = serde_json::from_str(r#"{"type":"setMicHighPass","on":false}"#).unwrap();
+		assert!(matches!(hp, Action::SetMicHighPass { on: false }));
+		let na: Action = serde_json::from_str(r#"{"type":"setNoiseAmount","amount":0.5}"#).unwrap();
+		assert!(matches!(na, Action::SetNoiseAmount { amount } if (amount - 0.5).abs() < 1e-6));
+		let sv: Action = serde_json::from_str(r#"{"type":"setSpeakerVolume","volume":1.5}"#).unwrap();
+		assert!(matches!(sv, Action::SetSpeakerVolume { volume } if (volume - 1.5).abs() < 1e-6));
+		let sl: Action = serde_json::from_str(r#"{"type":"setSpeakerLimiter","on":false}"#).unwrap();
+		assert!(matches!(sl, Action::SetSpeakerLimiter { on: false }));
 
 		let devs: Action =
 			serde_json::from_str(r#"{"type":"setAudioDevices","input":"Mic","output":null}"#).unwrap();

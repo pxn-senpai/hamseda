@@ -553,6 +553,14 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'setMicGain', gain: msg.gain };
     case 'setNoiseSuppression':
       return { type: 'setNoiseSuppression', on: msg.on };
+    case 'setMicHighPass':
+      return { type: 'setMicHighPass', on: msg.on };
+    case 'setNoiseAmount':
+      return { type: 'setNoiseAmount', amount: msg.amount };
+    case 'setSpeakerVolume':
+      return { type: 'setSpeakerVolume', volume: msg.volume };
+    case 'setSpeakerLimiter':
+      return { type: 'setSpeakerLimiter', on: msg.on };
     case 'setClientVolume':
       return {
         type: 'setClientVolume',

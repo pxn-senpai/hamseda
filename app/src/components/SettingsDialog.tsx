@@ -124,6 +124,16 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setMicGain,
     noiseSuppression,
     setNoiseSuppression,
+    micHighPass,
+    setMicHighPass,
+    noiseAmount,
+    setNoiseAmount,
+    speakerVolume,
+    setSpeakerVolume,
+    soundVolume,
+    setSoundVolume,
+    speakerLimiter,
+    setSpeakerLimiter,
     iconStyle, setIconStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
     glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
     shareRelay, setShareRelay,
@@ -482,6 +492,31 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 />
               </label>
               <p className="hint">{t('noiseSuppressionNote')}</p>
+              <div className="select-row">
+                <span>
+                  {t('noiseAmount')}: <b dir="ltr">{noiseAmount}%</b>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={noiseAmount}
+                  disabled={!noiseSuppression}
+                  aria-label={t('noiseAmount')}
+                  onChange={(e) => setNoiseAmount(Number(e.target.value))}
+                />
+              </div>
+              <p className="hint">{t('noiseAmountNote')}</p>
+              <label className="select-row">
+                {t('micHighPass')}
+                <input
+                  type="checkbox"
+                  checked={micHighPass}
+                  onChange={(e) => setMicHighPass(e.target.checked)}
+                />
+              </label>
+              <p className="hint">{t('micHighPassNote')}</p>
               <p className="hint">{t('audioNote')}</p>
             </div>
           )}
@@ -498,6 +533,45 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 </select>
               </label>
               <p className="hint">{t('setVolumeHint')}</p>
+              <div className="select-row">
+                <span>
+                  {t('speakerVolume')}: <b dir="ltr">{speakerVolume}%</b>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={200}
+                  step={5}
+                  value={speakerVolume}
+                  aria-label={t('speakerVolume')}
+                  onChange={(e) => setSpeakerVolume(Number(e.target.value))}
+                />
+              </div>
+              <p className="hint">{t('speakerVolumeNote')}</p>
+              <label className="select-row">
+                {t('speakerLimiter')}
+                <input
+                  type="checkbox"
+                  checked={speakerLimiter}
+                  onChange={(e) => setSpeakerLimiter(e.target.checked)}
+                />
+              </label>
+              <p className="hint">{t('speakerLimiterNote')}</p>
+              <div className="select-row">
+                <span>
+                  {t('soundVolume')}: <b dir="ltr">{soundVolume}%</b>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={soundVolume}
+                  aria-label={t('soundVolume')}
+                  onChange={(e) => setSoundVolume(Number(e.target.value))}
+                />
+              </div>
+              <p className="hint">{t('soundVolumeNote')}</p>
             </div>
           )}
 
