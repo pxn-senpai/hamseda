@@ -162,6 +162,10 @@
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.6;
+  /* Always centred: use physical left, so the RTL logical edge does not shift it. */
+  inset-inline-start: auto;
+  left: 50%;
+  right: auto;
   --toast-x: -50%;
   transform: translate(var(--toast-x), 0);
   animation: toast-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
@@ -179,7 +183,6 @@
   from { opacity: 0; transform: translate(var(--toast-x), 14px) scale(0.96); }
   to { opacity: 1; transform: translate(var(--toast-x), 0) scale(1); }
 }
-[dir='rtl'] .toast { --toast-x: 0; }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }
