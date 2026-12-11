@@ -300,3 +300,31 @@
 :root[data-theme='terminal'] { --accent-2: #7dff9c; }
 :root[data-theme='ember'] { --accent-2: #ffb347; }
 :root[data-theme='royal'] { --accent-2: #b9a2ff; }
+
+/* Full glass: every surface is a frosted pane over a soft colour field. */
+:root[data-theme='glass'] {
+  color-scheme: dark;
+  --bg-rail: rgb(255 255 255 / 0.06); --bg-pane: rgb(255 255 255 / 0.08); --bg-chat: rgb(255 255 255 / 0.03);
+  --bg-members: rgb(255 255 255 / 0.08); --bg-panel: rgb(255 255 255 / 0.12);
+  --bg-input: rgb(255 255 255 / 0.12); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
+  --bg-modal: rgb(22 28 56 / 0.6);
+  --border: rgb(255 255 255 / 0.22);
+  --text: #f4f7ff; --text-muted: #cdd5f2; --text-faint: #a3adcf;
+  --accent: #7fd4ff; --accent-text: #06142a; --accent-soft: rgb(127 212 255 / 0.22);
+  --accent-2: #b48cff;
+  --good: #6ff0b4; --warn: #ffd66b; --bad: #ff9bb0;
+  --shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+  --glass-blur: 22px; --glass-alpha: 1;
+}
+:root[data-theme='glass'] body {
+  background: linear-gradient(135deg, #1b2a5c 0%, #3b1f6b 46%, #0f4f63 100%) fixed;
+}
+:root[data-theme='glass'] .rail,
+:root[data-theme='glass'] .left-col,
+:root[data-theme='glass'] .members,
+:root[data-theme='glass'] .chat-area,
+:root[data-theme='glass'] .composer {
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border-color: rgb(255 255 255 / 0.18);
+}
