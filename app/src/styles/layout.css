@@ -3518,3 +3518,12 @@ kbd {
     flex: 1;
   }
 }
+
+/* ---------- phone: home toolbar wraps to full-width rows ---------- */
+@media (max-width: 680px) {
+  .srv-tools { flex-wrap: wrap; }
+  .srv-search { flex: 1 1 100%; min-width: 0; }
+  .srv-search kbd { display: none; }
+  .srv-seg { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
+  .srv-seg button { flex: 1 1 0; min-width: 0; }
+}
