@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.78': {
+    fa: [
+      'نسخه‌ی گوشی: کانال‌ها و لیست اعضا به‌صورت کشو باز می‌شوند و چت عرض کامل صفحه را می‌گیرد',
+      'نسخه‌ی گوشی: فیلتر وضعیت سرورها در یک ردیف کامل نمایش داده می‌شود و کارت خوش‌آمد روی لمس گیر نمی‌کند',
+      'میکروفون: صدای خیلی بلند نرم می‌شود و خش‌خش نمی‌کند؛ فیلتر غرش‌های کم‌فرکانس و شدت حذف نویز قابل تنظیم است',
+      'بلندگو: بلندی صدای همه‌ی اعضا، نرم کردن صدای بلند و بلندی صدای اعلان‌ها قابل تنظیم است',
+    ],
+    en: [
+      'Phone: channels and members open as drawers, and the chat uses the full width',
+      'Phone: the status filter fits on one row, and the welcome card no longer blocks taps',
+      'Microphone: loud peaks are softened without crackle; the low-rumble filter and noise strength can be adjusted',
+      'Speakers: per-app voice volume, a soft limiter for loud voices, and notification sound volume',
+    ],
+  },
   '0.2.77': {
     fa: [
       'تگ به کانال‌ها اضافه کن: با راست‌کلیک روی کانال، تا ۶ تگ رنگی برایش بگذار (فقط روی همین دستگاه)',
