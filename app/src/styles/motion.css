@@ -202,3 +202,13 @@
   border: 1px solid color-mix(in srgb, var(--tag) 45%, transparent);
   white-space: nowrap;
 }
+
+/* Role colour picker swatches. */
+.swatch-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 8px 0; }
+.swatch {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer; transition: transform 0.15s ease;
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch.on { box-shadow: 0 0 0 3px var(--bg-modal), 0 0 0 5px currentColor; }

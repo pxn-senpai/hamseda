@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { Modal } from './Modal';
+import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, MicOff, MoonStar } from 'lucide-react';
 import { useSettings } from '../settings';
 import { roleColor } from '../lib/util';
@@ -39,6 +41,8 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
     setBotNames(marked ? botNames.filter((n) => n.trim().toLowerCase() !== key) : [...botNames, nickname]);
   };
   const [open, setOpen] = useState<{ client: Client; anchor: DOMRect } | null>(null);
+  const [roleRev, setRoleRev] = useState(0);
+  const [colorFor, setColorFor] = useState<string | null>(null);
 
   const sections = useMemo<Section[]>(() => {
     const sorted = [...groups].sort((a, b) => a.sortId - b.sortId);
@@ -57,7 +61,8 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
       if (!buckets.has(key)) {
         buckets.set(key, { key: String(key), title: group ? group.name : t('online'), members: [] });
       }
-      buckets.get(key)!.members.push({ client, color: roleColor(group, sorted) });
+      const override = group ? getRoleColorOverride(group.name) : undefined;
+      buckets.get(key)!.members.push({ client, color: override ?? roleColor(group, sorted) });
     }
 
     const list = [...buckets.entries()]
@@ -79,7 +84,7 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
       });
     }
     return list;
-  }, [clients, groups, botNames, t]);
+  }, [clients, groups, botNames, t, roleRev]);
 
   const channelName = (id: number) => channels.find((c) => c.id === id)?.name ?? '';
   const myChannel = clients.find((c) => c.isSelf)?.channelId;
@@ -89,7 +94,14 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
     <aside className="members" aria-label={t('members')}>
       {sections.map((s) => (
         <section key={s.key}>
-          <h4>
+          <h4
+            onContextMenu={(e) => {
+              const group = groups.find((g) => g.name === s.title);
+              if (!group) return;
+              e.preventDefault();
+              setColorFor(group.name);
+            }}
+          >
             {s.title} <span>{s.members.length}</span>
           </h4>
           <ul>
@@ -116,6 +128,14 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
           </ul>
         </section>
       ))}
+
+      {colorFor && (
+        <RoleColorPicker
+          roleName={colorFor}
+          onClose={() => setColorFor(null)}
+          onChanged={() => setRoleRev((n) => n + 1)}
+        />
+      )}
 
       {open && openClient && (
         <ProfileCard
@@ -147,5 +167,36 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
         />
       )}
     </aside>
+  );
+}
+
+// Local colours for roles: TeamSpeak does not store colours, so they stay on this device.
+const ROLE_SWATCHES = ['#f87171', '#fb923c', '#fbbf24', '#34d399', '#22d3ee', '#60a5fa', '#a78bfa', '#f472b6'];
+
+function RoleColorPicker({ roleName, onClose, onChanged }: { roleName: string; onClose: () => void; onChanged: () => void }) {
+  const { t } = useSettings();
+  const current = getRoleColorOverride(roleName);
+  const pick = (color: string | null) => {
+    setRoleColorOverride(roleName, color);
+    onChanged();
+    onClose();
+  };
+  return (
+    <Modal glass title={`${t('roleColor')}: ${roleName}`} onClose={onClose} footer={
+      <button type="button" className="btn ghost" onClick={() => pick(null)}>{t('resetColor')}</button>
+    }>
+      <div className="swatch-row">
+        {ROLE_SWATCHES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className={`swatch${current === c ? ' on' : ''}`}
+            style={{ background: c }}
+            aria-label={c}
+            onClick={() => pick(c)}
+          />
+        ))}
+      </div>
+    </Modal>
   );
 }
