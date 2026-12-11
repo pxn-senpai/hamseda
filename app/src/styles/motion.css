@@ -143,3 +143,43 @@
 .app-hidden *::after {
   animation-play-state: paused !important;
 }
+
+/* Toast: a glass card with an accent dot and a soft slide-in (all languages). */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 12px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg-modal) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  --toast-x: -50%;
+  transform: translate(var(--toast-x), 0);
+  animation: toast-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.toast::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good, var(--accent));
+  box-shadow: 0 0 10px var(--good, var(--accent));
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(var(--toast-x), 14px) scale(0.96); }
+  to { opacity: 1; transform: translate(var(--toast-x), 0) scale(1); }
+}
+[dir='rtl'] .toast { --toast-x: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}
