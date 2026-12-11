@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.77': {
+    fa: [
+      'تگ به کانال‌ها اضافه کن: با راست‌کلیک روی کانال، تا ۶ تگ رنگی برایش بگذار (فقط روی همین دستگاه)',
+      'رنگ رول‌ها: با راست‌کلیک روی عنوان هر رول در لیست اعضا، رنگ دلخواه انتخاب کن (فقط روی همین دستگاه)',
+    ],
+    en: [
+      'Channel tags: right-click a channel to add up to 6 coloured tags (kept on this device only)',
+      'Role colours: right-click a role heading in the member list to pick a colour (kept on this device only)',
+    ],
+  },
   '0.2.76': {
     fa: [
       'پیام‌های کوتاه (مثل «تنظیمات ذخیره شد») ظاهر شیشه‌ای تازه و انیمیشن ورود نرم دارند',
