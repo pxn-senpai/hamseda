@@ -92,3 +92,7 @@
   76% { opacity: 1; }
   100% { opacity: 0; visibility: hidden; }
 }
+
+/* The welcome only blocks its own card, so taps on the screen behind it still work while it fades. */
+.welcome { pointer-events: none; }
+.welcome-glass { pointer-events: auto; }

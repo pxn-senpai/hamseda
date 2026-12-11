@@ -21,7 +21,8 @@ export function ServerWelcome({ name, onDone }: { name: string; onDone: () => vo
         if (e.target === e.currentTarget && e.animationName.startsWith('welcome-fade')) onDone();
       }}
     >
-      <div className="welcome-glass" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
+      <div className="welcome-glass" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPaused(true); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPaused(false); }}>
         <div className="welcome-badge">{initial}</div>
         <p className="welcome-text">
           {t('welcomeLead')} <span className="welcome-name">{name}</span> {t('welcomeEnd')}

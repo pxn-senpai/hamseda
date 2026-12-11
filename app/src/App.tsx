@@ -3,7 +3,7 @@ import { shareRoomKey } from './lib/shareRoom';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { ArrowRight, PlugZap } from 'lucide-react';
+import { ArrowRight, Hash, PlugZap } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
 import type { BridgeEvent, ServerConfig } from './types';
@@ -214,6 +214,7 @@ export function App() {
     });
   }, []);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [channelsOpen, setChannelsOpen] = useState(false);
   const seenRef = useRef<Set<string>>(new Set());
   const primedRef = useRef(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -718,12 +719,13 @@ export function App() {
 
         {active && !pmPage && (
           <>
-            <div className="left-col">
+            <div className={`left-col${channelsOpen ? ' open' : ''}`}>
               <ChannelPane
               server={active}
               selectedChannelId={channelId}
               onSelectChannel={(id) => {
                 setPmWith(null);
+                setChannelsOpen(false);
                 setSelectedChannel((s) => ({ ...s, [active.config.id]: id }));
               }}
               onJoinChannel={(id) => {
@@ -760,6 +762,17 @@ export function App() {
                 }
               />
             </div>
+
+            {/* Phone widths: the channel list is a drawer opened from this button. */}
+            <button
+              type="button"
+              className="phone-channels-btn"
+              aria-label={t('channels')}
+              aria-expanded={channelsOpen}
+              onClick={() => setChannelsOpen((o) => !o)}
+            >
+              <Hash size={20} />
+            </button>
 
             <div className="chat-with-share">
               {!readOnly && relayEnabled && (

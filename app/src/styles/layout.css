@@ -3480,3 +3480,41 @@ kbd {
     justify-content: center;
   }
 }
+
+/* ---------- phone: channel list becomes a drawer, chat takes the full width ---------- */
+.phone-channels-btn { display: none; }
+@media (max-width: 680px) {
+  .phone-channels-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    z-index: 30;
+    inset-block-end: 84px;
+    inset-inline-start: 12px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-modal);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .left-col {
+    display: none;
+  }
+  .left-col.open {
+    display: flex;
+    position: fixed;
+    z-index: 40;
+    inset-block: 0;
+    inset-inline-end: 60px;
+    width: min(280px, calc(100vw - 60px - 24px));
+    box-shadow: var(--shadow);
+  }
+  .chat-with-share {
+    min-width: 0;
+    flex: 1;
+  }
+}
