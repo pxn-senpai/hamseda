@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.76': {
+    fa: [
+      'پیام‌های کوتاه (مثل «تنظیمات ذخیره شد») ظاهر شیشه‌ای تازه و انیمیشن ورود نرم دارند',
+      'پیام‌های کوتاه در نسخه‌ی فارسی هم دقیقاً وسط پایین صفحه نمایش داده می‌شوند',
+    ],
+    en: [
+      'Short messages (like "Settings saved") have a new glass look and a soft slide-in animation',
+      'Short messages stay centred at the bottom of the screen in the Persian version too',
+    ],
+  },
   '0.2.75': {
     fa: [
       'برنامه سبک‌تر شده: تنظیمات، پروفایل و اشتراک صفحه فقط وقتی لازم باشند لود می‌شوند و زمان باز شدن کمتر است',
