@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.75': {
+    fa: [
+      'برنامه سبک‌تر شده: تنظیمات، پروفایل و اشتراک صفحه فقط وقتی لازم باشند لود می‌شوند و زمان باز شدن کمتر است',
+      'کارت‌های صفحه‌ی اصلی blur سبک‌تری دارند تا روی کامپیوترهای ضعیف‌تر روان‌تر باشند',
+      'انیمیشن‌های تکراری وقتی پنجره minimize است متوقف می‌شوند',
+    ],
+    en: [
+      'The app is lighter: settings, profile and screen share load only when needed, so it opens faster',
+      'Home page cards use a lighter blur so they run smoother on slower computers',
+      'Looping animations pause while the window is minimised',
+    ],
+  },
   '0.2.74': {
     fa: [
       'صفحه‌ی اصلی دیگر نور روشن و تیز بالای صفحه ندارد؛ درخشش‌های پس‌زمینه ساده‌تر و پایدارتر شده‌اند',
