@@ -9,6 +9,8 @@ import { ClientAvatar } from './ClientAvatar';
 import { ProfileCard } from './ProfileCard';
 
 interface Props {
+  /** Extra class, used by the phone drawer. */
+  className?: string;
   clients: Client[];
   groups: Group[];
   channels: Channel[];
@@ -31,7 +33,7 @@ function isBot(c: Client, botNames: string[]): boolean {
   return botNames.some((n) => n.trim().toLowerCase() === nick);
 }
 
-export function MemberList({ clients, groups, channels, privateMessages, onMessage, onJoinChannel }: Props) {
+export function MemberList({ className, clients, groups, channels, privateMessages, onMessage, onJoinChannel }: Props) {
   const { t, botNames, setBotNames } = useSettings();
 
   // Mark or unmark a person as a music bot (kept on this computer, by nickname).
@@ -91,7 +93,7 @@ export function MemberList({ clients, groups, channels, privateMessages, onMessa
   const openClient = open?.client;
 
   return (
-    <aside className="members" aria-label={t('members')}>
+    <aside className={`members${className ? ` ${className}` : ''}`} aria-label={t('members')}>
       {sections.map((s) => (
         <section key={s.key}>
           <h4

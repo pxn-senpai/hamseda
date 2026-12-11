@@ -3,7 +3,7 @@ import { shareRoomKey } from './lib/shareRoom';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { ArrowRight, Hash, PlugZap } from 'lucide-react';
+import { ArrowRight, Hash, PlugZap, Users } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
 import type { BridgeEvent, ServerConfig } from './types';
@@ -215,6 +215,7 @@ export function App() {
   }, []);
   const [quickOpen, setQuickOpen] = useState(false);
   const [channelsOpen, setChannelsOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
   const seenRef = useRef<Set<string>>(new Set());
   const primedRef = useRef(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -773,6 +774,24 @@ export function App() {
             >
               <Hash size={20} />
             </button>
+            <button
+              type="button"
+              className="phone-members-btn"
+              aria-label={t('members')}
+              aria-expanded={membersOpen}
+              onClick={() => setMembersOpen((o) => !o)}
+            >
+              <Users size={20} />
+            </button>
+            {(channelsOpen || membersOpen) && (
+              <div
+                className="phone-scrim"
+                onClick={() => {
+                  setChannelsOpen(false);
+                  setMembersOpen(false);
+                }}
+              />
+            )}
 
             <div className="chat-with-share">
               {!readOnly && relayEnabled && (
@@ -824,6 +843,7 @@ export function App() {
               />
             )}
             {snap && <MemberList
+                className={membersOpen ? 'open' : undefined}
                 clients={snap.clients}
                 groups={snap.groups}
                 channels={snap.channels}

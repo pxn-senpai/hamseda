@@ -3483,6 +3483,8 @@ kbd {
 
 /* ---------- phone: channel list becomes a drawer, chat takes the full width ---------- */
 .phone-channels-btn { display: none; }
+.phone-members-btn { display: none; }
+.phone-scrim { display: none; }
 @media (max-width: 680px) {
   .phone-channels-btn {
     display: inline-flex;
@@ -3500,6 +3502,45 @@ kbd {
     color: var(--text);
     box-shadow: var(--shadow);
     cursor: pointer;
+  }
+  .phone-members-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    z-index: 30;
+    inset-block-end: 140px;
+    inset-inline-start: 12px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-modal);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .phone-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  .members {
+    display: none;
+  }
+  .members.open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    z-index: 40;
+    inset-block: 0;
+    inset-inline-start: 60px; /* sits beside the server rail, like the channel drawer */
+    width: min(260px, calc(100vw - 60px - 24px));
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    background: var(--bg-pane);
   }
   .left-col {
     display: none;
