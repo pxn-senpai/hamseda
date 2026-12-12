@@ -58,10 +58,10 @@
 }
 
 /* The picture sits behind everything. Main surfaces turn see-through so it shows through. */
-html.has-bg body {
+html:is(.has-bg, .has-live) body {
   background: transparent;
 }
-html.has-bg body::before {
+html:is(.has-bg, .has-live) body::before {
   content: "";
   position: fixed;
   inset: -16px;
@@ -73,7 +73,7 @@ html.has-bg body::before {
   pointer-events: none;
 }
 /* Darkness from the settings sits on top of the picture, so the picture itself stays clear. */
-html.has-bg body::after {
+html:is(.has-bg, .has-live) body::after {
   content: "";
   position: fixed;
   inset: -16px;
@@ -81,18 +81,18 @@ html.has-bg body::after {
   background: color-mix(in srgb, var(--bg-chat) var(--bg-dim, 30%), transparent);
   pointer-events: none;
 }
-html.has-bg .rail {
+html:is(.has-bg, .has-live) .rail {
   background: color-mix(in srgb, var(--bg-rail) 20%, transparent);
 }
-html.has-bg .left-col,
-html.has-bg .members,
-html.has-bg .srv-foot,
-html.has-bg .srv-profile {
+html:is(.has-bg, .has-live) .left-col,
+html:is(.has-bg, .has-live) .members,
+html:is(.has-bg, .has-live) .srv-foot,
+html:is(.has-bg, .has-live) .srv-profile {
   background: color-mix(in srgb, var(--bg-pane) 20%, transparent);
 }
-html.has-bg .chat,
-html.has-bg .srv-home,
-html.has-bg .pm-page {
+html:is(.has-bg, .has-live) .chat,
+html:is(.has-bg, .has-live) .srv-home,
+html:is(.has-bg, .has-live) .pm-page {
   background: color-mix(in srgb, var(--bg-chat) 20%, transparent);
 }
 
@@ -103,15 +103,15 @@ svg[stroke-width][fill='none'][stroke='currentColor'] {
 }
 
 /* Text over a picture: a soft shadow keeps small labels and times readable on bright spots. */
-html.has-bg .rail,
-html.has-bg .left-col,
-html.has-bg .members,
-html.has-bg .srv-foot,
-html.has-bg .srv-profile,
-html.has-bg .chat,
-html.has-bg .srv-home,
-html.has-bg .pm-page,
-html.has-bg .chat-with-share {
+html:is(.has-bg, .has-live) .rail,
+html:is(.has-bg, .has-live) .left-col,
+html:is(.has-bg, .has-live) .members,
+html:is(.has-bg, .has-live) .srv-foot,
+html:is(.has-bg, .has-live) .srv-profile,
+html:is(.has-bg, .has-live) .chat,
+html:is(.has-bg, .has-live) .srv-home,
+html:is(.has-bg, .has-live) .pm-page,
+html:is(.has-bg, .has-live) .chat-with-share {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
@@ -149,4 +149,33 @@ html.has-bg .chat-with-share {
 .bg-slot-head small {
   font-size: 11.5px;
   color: var(--text-muted);
+}
+
+/* Live wallpaper: a looping video behind the app, under the same dimming and blur as a picture. */
+.bg-live {
+  position: fixed;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  object-fit: cover;
+  z-index: -1;
+  filter: blur(var(--bg-blur, 0px));
+  pointer-events: none;
+}
+html.has-live body::before {
+  display: none;
+}
+.bg-live-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 8px;
+  border-top: 1px solid var(--border);
+}
+.bg-live-row > span {
+  font-weight: 600;
+}
+.bg-live-row > small {
+  color: var(--text-muted);
+  font-size: 12px;
 }

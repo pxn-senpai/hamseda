@@ -21,6 +21,7 @@ import './styles/theme-diamonds.css';
 import './styles/settings-glass.css';
 import './styles/overlay.css';
 import { SettingsProvider } from './settings';
+import { LiveWallpaper } from './components/LiveWallpaper';
 import { App } from './App';
 import { OverlayView } from './components/OverlayView';
 
@@ -31,7 +32,7 @@ if (isOverlay) document.documentElement.classList.add('is-overlay');
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SettingsProvider>
-      {isOverlay ? <OverlayView /> : <App />}
+      {isOverlay ? <OverlayView /> : <><LiveWallpaper /><App /></>}
     </SettingsProvider>
   </StrictMode>,
 );
