@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.80': {
+    fa: [
+      'والپیپر زنده: در تنظیمات ← ظاهر، می‌توانی برای خانه و داخل سرور یک ویدیوی تکرارشونده پشت برنامه بگذاری',
+      'بخش به‌روزرسانی: دکمه‌ها و متن‌ها دیگر به هم نمی‌چسبند',
+    ],
+    en: [
+      'Live wallpaper: in Settings → Appearance, set a looping video behind the app for home and for servers',
+      'Updates section: the icon, text and button no longer crowd each other',
+    ],
+  },
   '0.2.79': {
     fa: [
       'تم جدید «لیکوید (مثل اپل)»: شیشه‌ی روشن و خنثی با لبه‌ی براق، شبیه سبک Liquid Glass اپل',
