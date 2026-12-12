@@ -187,3 +187,28 @@ html.has-live .members {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* Chat over any picture or video: no tinted layer. Text carries its own halo, dark on dark themes and light on light themes. */
+html:is(.has-bg, .has-live) .chat,
+html:is(.has-bg, .has-live) .chat-with-share {
+  background: transparent !important;
+  text-shadow: 0 0 2px rgb(0 0 0 / 0.9), 0 0 7px rgb(0 0 0 / 0.6);
+}
+html:is(.has-bg, .has-live)[data-theme='light'] .chat,
+html:is(.has-bg, .has-live)[data-theme='paper'] .chat,
+html:is(.has-bg, .has-live)[data-theme='mint'] .chat,
+html:is(.has-bg, .has-live)[data-theme='peach'] .chat,
+html:is(.has-bg, .has-live)[data-theme='lavender'] .chat,
+html:is(.has-bg, .has-live)[data-theme='sakura'] .chat,
+html:is(.has-bg, .has-live)[data-theme='mono'] .chat,
+html:is(.has-bg, .has-live)[data-theme='liquid'] .chat,
+html:is(.has-bg, .has-live)[data-theme='light'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='paper'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='mint'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='peach'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='lavender'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='sakura'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='mono'] .chat-with-share,
+html:is(.has-bg, .has-live)[data-theme='liquid'] .chat-with-share {
+  text-shadow: 0 0 2px rgb(255 255 255 / 0.95), 0 0 7px rgb(255 255 255 / 0.7);
+}
