@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.84': {
+    fa: [
+      'ستون کانال‌ها همان ماتی شیشه‌ای ستون اعضا را دارد',
+    ],
+    en: [
+      'The channel column has the same matte glass as the member list',
+    ],
+  },
   '0.2.83': {
     fa: [
       'ستون کانال‌ها، ستون اعضا و نوار سرورها به‌صورت کارت‌های گرد و جدا از لبه‌ی پنجره نمایش داده می‌شوند، در همه‌ی تم‌ها',
