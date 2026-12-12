@@ -3649,3 +3649,17 @@ kbd {
 .cat {
   padding-block: 6px;
 }
+
+/* The self panel under the channel list gets its own space, so the list and the panel no longer touch. */
+.left-col > .pane-scroll,
+.left-col > .pane > .pane-scroll {
+  padding-bottom: 14px;
+}
+.left-col > .user-panel {
+  margin: 0 8px 8px;
+  height: auto;
+  min-height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-panel);
+}
