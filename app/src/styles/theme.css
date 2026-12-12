@@ -304,27 +304,32 @@
 /* Full glass: every surface is a frosted pane over a soft colour field. */
 :root[data-theme='glass'] {
   color-scheme: dark;
-  --bg-rail: rgb(255 255 255 / 0.06); --bg-pane: rgb(255 255 255 / 0.08); --bg-chat: rgb(255 255 255 / 0.03);
-  --bg-members: rgb(255 255 255 / 0.08); --bg-panel: rgb(255 255 255 / 0.12);
-  --bg-input: rgb(255 255 255 / 0.12); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
-  --bg-modal: rgb(22 28 56 / 0.6);
-  --border: rgb(255 255 255 / 0.22);
+  --bg-rail: rgb(255 255 255 / 0.04); --bg-pane: rgb(255 255 255 / 0.05); --bg-chat: rgb(255 255 255 / 0.02);
+  --bg-members: rgb(255 255 255 / 0.05); --bg-panel: rgb(255 255 255 / 0.09);
+  --bg-input: rgb(255 255 255 / 0.1); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
+  --bg-modal: rgb(30 31 36 / 0.45);
+  --border: rgb(255 255 255 / 0.28);
   --text: #f5f5f7; --text-muted: #c4c5cb; --text-faint: #8e9099;
   --accent: #e6e7ec; --accent-text: #111214; --accent-soft: rgb(230 231 236 / 0.2);
   --accent-2: #9a9da8;
   --good: #6ff0b4; --warn: #ffd66b; --bad: #ff9bb0;
   --shadow: 0 16px 48px rgb(0 0 0 / 0.35);
-  --glass-blur: 22px; --glass-alpha: 1;
+  --glass-blur: 34px; --glass-alpha: 1;
 }
 :root[data-theme='glass'] body {
-  background: linear-gradient(135deg, #1c1d22 0%, #2b2c33 50%, #141519 100%) fixed;
+  background:
+    radial-gradient(circle at 18% 22%, rgb(255 255 255 / 0.28) 0, rgb(255 255 255 / 0) 22%),
+    radial-gradient(circle at 82% 70%, rgb(255 255 255 / 0.22) 0, rgb(255 255 255 / 0) 26%),
+    radial-gradient(circle at 60% 10%, rgb(255 255 255 / 0.14) 0, rgb(255 255 255 / 0) 18%),
+    linear-gradient(135deg, #3a3b42 0%, #1f2026 50%, #4a4b53 100%) fixed;
 }
 :root[data-theme='glass'] .rail,
 :root[data-theme='glass'] .left-col,
 :root[data-theme='glass'] .members,
 :root[data-theme='glass'] .chat-area,
 :root[data-theme='glass'] .composer {
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  border-color: rgb(255 255 255 / 0.18);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%) brightness(1.08);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) brightness(1.08);
+  border-color: rgb(255 255 255 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 18px 50px rgb(0 0 0 / 0.3);
 }
