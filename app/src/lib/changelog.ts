@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.82': {
+    fa: [
+      'نوار سرورها: دکمه‌های صفحه‌ی اصلی و چت خصوصی در یک لایه‌ی جدا، سرورها در لایه‌ی دیگر',
+      'ستون اعضا: لایه‌ی آن فقط تا آخر لیست اعضا ادامه دارد',
+      'چت روی والپیپر زنده: بدون لایه‌ی تیره، متن‌ها با سایه‌ی هاله‌ای خوانا هستند',
+      'لیست کانال‌ها و اعضا: فاصله‌ها یکدست شدند و پنل پایین جدا شده است',
+      'نوار کنار و ستون اعضا در همه‌ی تم‌ها لایه‌ی شیشه‌ای دارند',
+    ],
+    en: [
+      'Server strip: home and private chats sit on their own layer, servers on another',
+      'Member list: its layer ends where the list ends',
+      'Chat over live wallpaper: no tinted layer; text is readable with a halo',
+      'Channel and member lists: consistent spacing, and the self panel is a separate card',
+      'The server strip and member list have a frosted layer in every theme',
+    ],
+  },
   '0.2.81': {
     fa: [
       'والپیپر زنده: ناحیه‌ی چت، لیست کانال‌ها و لیست اعضا روی ویدیو یک لایه‌ی شیشه‌ای دارند و متن‌ها خواناتر شدند',
