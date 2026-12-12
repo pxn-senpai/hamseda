@@ -1,12 +1,32 @@
 /** Live wallpapers: a short video kept in IndexedDB on this computer, one per place (home or server). */
 
-const LIVE_TYPES = ['video/mp4', 'video/webm'];
 const DB_NAME = 'ava-wallpaper';
 const STORE = 'videos';
 export const LIVE_CHANGED = 'ava-live-wallpaper-changed';
 
 export type LiveSlot = 'home' | 'server';
 export type LiveError = 'type' | 'failed';
+
+/** Checks that this computer's player can open the file, by loading it once. Any format the player accepts works. */
+function canPlay(file: File): Promise<boolean> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => done(false), 8000);
+    video.onloadeddata = () => done(video.videoWidth > 0);
+    video.onerror = () => done(false);
+    video.src = url;
+  });
+}
 
 export class LiveFailure extends Error {
   code: LiveError;
@@ -39,9 +59,10 @@ async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => I
   }
 }
 
-/** Stores a picked video for one place. Only MP4 and WebM are kept; there is no size limit. */
+/** Stores a picked video for one place. Any format this computer can play is kept; there is no size limit. */
 export async function saveLive(file: File, slot: LiveSlot): Promise<void> {
-  if (!LIVE_TYPES.includes(file.type)) throw new LiveFailure('type');
+  if (!file.type.startsWith('video/') && file.type !== '') throw new LiveFailure('type');
+  if (!(await canPlay(file))) throw new LiveFailure('type');
   try {
     await run('readwrite', (s) => s.put(file, slot));
   } catch {

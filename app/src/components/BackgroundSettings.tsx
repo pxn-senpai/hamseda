@@ -160,7 +160,7 @@ function BgSlot({ slot, title, hint, url, setUrl, dim, setDim, blur, setBlur, se
         <input
           ref={liveInput}
           type="file"
-          accept="video/mp4,video/webm"
+          accept="video/*"
           hidden
           onChange={(e) => {
             void pickLive(e.target.files?.[0]);
