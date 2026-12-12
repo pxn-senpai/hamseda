@@ -3619,3 +3619,33 @@ kbd {
   white-space: nowrap;
   min-width: 0;
 }
+
+/* Lists pass: one spacing rhythm for the channel list and the member list. */
+.channel {
+  padding: 8px 10px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.channel .count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+}
+.channel-users li {
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
+}
+.members li {
+  border-radius: 10px;
+}
+.member-row {
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.members h4 {
+  padding: 14px 10px 6px;
+}
+.cat {
+  padding-block: 6px;
+}
