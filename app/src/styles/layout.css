@@ -3680,3 +3680,10 @@ kbd {
 .rail-group .rail-sep {
   width: 28px;
 }
+
+/* The member list sizes to its own content, so its layer stops where the list ends. */
+.members {
+  align-self: flex-start;
+  height: auto;
+  max-height: 100%;
+}
