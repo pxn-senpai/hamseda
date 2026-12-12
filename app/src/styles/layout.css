@@ -3695,3 +3695,15 @@ kbd {
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
 }
+
+/* Side columns float as rounded glass cards, like the glass theme, instead of sharp strips at the window edge. */
+.rail,
+.members {
+  margin: 8px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.rail {
+  margin-inline-end: 0;
+}
