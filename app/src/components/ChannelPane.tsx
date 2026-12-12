@@ -172,7 +172,8 @@ export function ChannelPane({
 
         {snap && server.status === 'connected' && rows.length === 0 && (
           <div className="state-box">
-            <p>{t('emptyChannels')}</p>
+            <strong>{t('emptyChannelsTitle')}</strong>
+            <small>{t('emptyChannelsHint')}</small>
           </div>
         )}
 
@@ -227,6 +228,9 @@ export function ChannelPane({
                           <span key={tag} className="tag-chip" style={{ '--tag': tagColor(tag) } as React.CSSProperties}>{tag}</span>
                         ))}
                       </span>
+                    )}
+                    {users.length === 0 && !ch.password && (
+                      <small className="ch-empty-note">{t('channelEmptyNow')}</small>
                     )}
                     {ch.maxClients ? (
                       <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
