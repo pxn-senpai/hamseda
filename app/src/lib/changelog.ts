@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.79': {
+    fa: [
+      'تم جدید «لیکوید (مثل اپل)»: شیشه‌ی روشن و خنثی با لبه‌ی براق، شبیه سبک Liquid Glass اپل',
+      'تم «شیشه‌ای کامل» شفاف‌تر و تارتر شد و بدون هیچ رنگی است',
+      'حالت خالی چت: عنوان و راهنمای کوتاه به‌جای یک خط ساده',
+      'لیست کانال‌ها: اسم کانال‌های بلند کوتاه می‌شود و متن خالی بودن کانال‌ها بهتر شده است',
+    ],
+    en: [
+      'New theme "Liquid (Apple style)": a light, neutral glass with bright edges, close to Apple\'s Liquid Glass',
+      'The "Full glass" theme is clearer and blurrier, and has no colour at all',
+      'Empty chat: a short title and hint instead of a single line',
+      'Channel list: long channel names are shortened with an ellipsis, and empty-channel messages are clearer',
+    ],
+  },
   '0.2.78': {
     fa: [
       'نسخه‌ی گوشی: کانال‌ها و لیست اعضا به‌صورت کشو باز می‌شوند و چت عرض کامل صفحه را می‌گیرد',
@@ -12,7 +26,7 @@ export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
       'Phone: channels and members open as drawers, and the chat uses the full width',
       'Phone: the status filter fits on one row, and the welcome card no longer blocks taps',
       'Microphone: loud peaks are softened without crackle; the low-rumble filter and noise strength can be adjusted',
-      'Speakers: per-app voice volume, a soft limiter for loud voices, and notification sound volume',
+      'Speakers: voice volume per person, a soft limiter for loud voices, and notification sound volume',
     ],
   },
   '0.2.77': {
