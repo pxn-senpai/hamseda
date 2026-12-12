@@ -3663,3 +3663,20 @@ kbd {
   border-radius: 14px;
   background: var(--bg-panel);
 }
+
+/* Rail layers: the top buttons (home, private chats) and the servers each sit on their own layer. */
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  width: 56px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-pane) 60%, transparent);
+  border: 1px solid var(--border);
+  flex: none;
+}
+.rail-group .rail-sep {
+  width: 28px;
+}

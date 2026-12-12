@@ -29,6 +29,7 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
   const { t } = useSettings();
   return (
     <nav className="rail" aria-label={t('appName')}>
+      <div className="rail-group rail-group-top">
       <button
         className={`rail-item home${activeId === null ? ' active' : ''}`}
         onClick={() => onSelect(null)}
@@ -41,7 +42,8 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
         <MessageCircle size={22} />
         {pmUnread > 0 && <span className="rail-badge">{pmUnread}</span>}
       </button>
-      <div className="rail-sep" />
+      </div>
+      <div className="rail-group rail-group-servers">
       {dms.slice(0, 8).map((d) => (
         <button
           key={d.key}
@@ -72,6 +74,7 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
       <button className="rail-item add" onClick={onAdd} data-tip={t('addServer')} aria-label={t('addServer')}>
         <Plus size={22} />
       </button>
+      </div>
     </nav>
   );
 }
