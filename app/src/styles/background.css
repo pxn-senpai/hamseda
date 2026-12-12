@@ -179,3 +179,21 @@ html.has-live body::before {
   color: var(--text-muted);
   font-size: 12px;
 }
+
+/* Live wallpaper: the chat sits on a frosted layer so its text stays readable over moving video. */
+html.has-live .chat-area {
+  background: color-mix(in srgb, var(--bg-chat) 55%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
+html.has-live .chat-blank strong,
+html.has-live .chat-blank small,
+html.has-live .chat-head,
+html.has-live .chat-empty,
+html.has-live .chat-none {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+html.has-live .chat-blank-icon {
+  background: color-mix(in srgb, var(--bg-active) 80%, transparent);
+  backdrop-filter: blur(10px);
+}
