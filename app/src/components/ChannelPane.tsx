@@ -229,9 +229,6 @@ export function ChannelPane({
                         ))}
                       </span>
                     )}
-                    {users.length === 0 && !ch.password && (
-                      <small className="ch-empty-note">{t('channelEmptyNow')}</small>
-                    )}
                     {ch.maxClients ? (
                       <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
                         {users.length}/{ch.maxClients}
