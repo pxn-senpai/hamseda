@@ -3707,3 +3707,11 @@ kbd {
 .rail {
   margin-inline-end: 0;
 }
+
+/* The channel column floats as a rounded glass card too. */
+.left-col {
+  margin: 8px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
