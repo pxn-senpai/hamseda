@@ -10,7 +10,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { customFamily, loadCustomFonts } from './lib/fonts';
 import { DEFAULT_SIGNAL_URL } from './lib/screenshare-store';
 
-export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber' | 'paper' | 'lavender' | 'mint' | 'peach' | 'mono' | 'ruby' | 'volt' | 'terminal' | 'ember' | 'royal' | 'glass';
+export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber' | 'paper' | 'lavender' | 'mint' | 'peach' | 'mono' | 'ruby' | 'volt' | 'terminal' | 'ember' | 'royal' | 'glass' | 'liquid';
 /** Lines of icons inside the app: thin, normal (default) or bold. */
 export type IconStyle = 'thin' | 'normal' | 'bold';
 /** Font of the interface; 'default' keeps the font of the chosen theme. */
@@ -226,7 +226,7 @@ function save(key: string, value: string) {
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => load('hamseda.lang', ['fa', 'en'], 'fa'));
   const [theme, setThemeState] = useState<ThemeSetting>(() =>
-    load('hamseda.theme', ['dark', 'light', 'system', 'amoled', 'ocean', 'persian', 'aurora', 'sakura', 'forest', 'sunset', 'cyber', 'paper', 'lavender', 'mint', 'peach', 'mono', 'ruby', 'volt', 'terminal', 'ember', 'royal', 'glass'], 'dark'),
+    load('hamseda.theme', ['dark', 'light', 'system', 'amoled', 'ocean', 'persian', 'aurora', 'sakura', 'forest', 'sunset', 'cyber', 'paper', 'lavender', 'mint', 'peach', 'mono', 'ruby', 'volt', 'terminal', 'ember', 'royal', 'glass', 'liquid'], 'dark'),
   );
   const [status, setStatusState] = useState<UserStatus>(() =>
     load('hamseda.status', ['online', 'idle', 'dnd', 'invisible'], 'online'),

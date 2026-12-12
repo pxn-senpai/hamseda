@@ -333,3 +333,42 @@
   border-color: rgb(255 255 255 / 0.28);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 18px 50px rgb(0 0 0 / 0.3);
 }
+
+/* Liquid: light, neutral glass with bright specular edges, close to Apple's Liquid Glass look. */
+:root[data-theme='liquid'] {
+  color-scheme: light;
+  --bg-rail: rgb(255 255 255 / 0.35); --bg-pane: rgb(255 255 255 / 0.3); --bg-chat: rgb(255 255 255 / 0.14);
+  --bg-members: rgb(255 255 255 / 0.3); --bg-panel: rgb(255 255 255 / 0.5);
+  --bg-input: rgb(255 255 255 / 0.5); --bg-hover: rgb(255 255 255 / 0.4); --bg-active: rgb(255 255 255 / 0.62);
+  --bg-modal: rgb(255 255 255 / 0.55);
+  --border: rgb(255 255 255 / 0.8);
+  --text: #1d1d1f; --text-muted: #55565c; --text-faint: #8a8b92;
+  --accent: #1d1d1f; --accent-text: #ffffff; --accent-soft: rgb(29 29 31 / 0.12);
+  --accent-2: #6e6f76;
+  --good: #1f9d55; --warn: #b7791f; --bad: #d64545;
+  --shadow: 0 20px 50px rgb(40 42 50 / 0.18);
+  --glass-blur: 40px; --glass-alpha: 1;
+}
+:root[data-theme='liquid'] body {
+  background:
+    radial-gradient(circle at 15% 18%, rgb(255 255 255 / 0.9) 0, rgb(255 255 255 / 0) 20%),
+    radial-gradient(circle at 85% 80%, rgb(255 255 255 / 0.7) 0, rgb(255 255 255 / 0) 24%),
+    radial-gradient(circle at 70% 25%, rgb(160 162 172 / 0.45) 0, rgb(160 162 172 / 0) 30%),
+    radial-gradient(circle at 25% 85%, rgb(120 122 132 / 0.35) 0, rgb(120 122 132 / 0) 28%),
+    linear-gradient(135deg, #dfe1e8 0%, #c9cbd3 50%, #e9eaef 100%) fixed;
+}
+:root[data-theme='liquid'] .rail,
+:root[data-theme='liquid'] .left-col,
+:root[data-theme='liquid'] .members,
+:root[data-theme='liquid'] .chat-area,
+:root[data-theme='liquid'] .composer {
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%) brightness(1.06);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%) brightness(1.06);
+  border-color: rgb(255 255 255 / 0.8);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(255 255 255 / 0.35),
+    inset 1.5px 0 0 rgb(255 255 255 / 0.4),
+    0 20px 50px rgb(40 42 50 / 0.18);
+}
