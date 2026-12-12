@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.83': {
+    fa: [
+      'ستون کانال‌ها، ستون اعضا و نوار سرورها به‌صورت کارت‌های گرد و جدا از لبه‌ی پنجره نمایش داده می‌شوند، در همه‌ی تم‌ها',
+    ],
+    en: [
+      'The channel column, member list and server strip are rounded cards that float off the window edge, in every theme',
+    ],
+  },
   '0.2.82': {
     fa: [
       'نوار سرورها: دکمه‌های صفحه‌ی اصلی و چت خصوصی در یک لایه‌ی جدا، سرورها در لایه‌ی دیگر',
