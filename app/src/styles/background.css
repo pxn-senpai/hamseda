@@ -197,3 +197,11 @@ html.has-live .chat-blank-icon {
   background: color-mix(in srgb, var(--bg-active) 80%, transparent);
   backdrop-filter: blur(10px);
 }
+
+/* Live wallpaper: the channel list and the member list get the same frosted layer as the chat. */
+html.has-live .left-col,
+html.has-live .members {
+  background: color-mix(in srgb, var(--bg-rail) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+}
