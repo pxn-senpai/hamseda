@@ -1,4 +1,5 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { LIVE_CHANGED, LiveFailure, clearLive, loadLive, saveLive } from '../lib/livewall';
 import { useSettings } from '../settings';
 import { BackgroundFailure, removeBackground, saveBackground, type BackgroundSlot } from '../lib/background';
 
@@ -70,6 +71,29 @@ function BgSlot({ slot, title, hint, url, setUrl, dim, setDim, blur, setBlur, se
   const { t } = useSettings();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [hasLive, setHasLive] = useState(false);
+  const liveInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const check = () => void loadLive(slot).then((b) => setHasLive(!!b));
+    check();
+    window.addEventListener(LIVE_CHANGED, check);
+    return () => window.removeEventListener(LIVE_CHANGED, check);
+  }, [slot]);
+
+  async function pickLive(file: File | undefined) {
+    if (!file || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await saveLive(file, slot);
+    } catch (err) {
+      const code = err instanceof LiveFailure ? err.code : 'failed';
+      setError(code === 'type' ? t('liveErrType') : t('liveErrFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function pick(file: File | undefined) {
     if (!file || busy) return;
@@ -119,6 +143,31 @@ function BgSlot({ slot, title, hint, url, setUrl, dim, setDim, blur, setBlur, se
           </button>
         </div>
       )}
+
+      <div className="bg-live-row">
+        <span>{t('liveTitle')}</span>
+        <small>{t('liveHint')}</small>
+        <div className="bg-actions">
+          <button type="button" className="btn" disabled={busy} onClick={() => liveInput.current?.click()}>
+            {hasLive ? t('liveChange') : t('liveChoose')}
+          </button>
+          {hasLive && (
+            <button type="button" className="btn danger" onClick={() => void clearLive(slot)}>
+              {t('liveRemove')}
+            </button>
+          )}
+        </div>
+        <input
+          ref={liveInput}
+          type="file"
+          accept="video/*"
+          hidden
+          onChange={(e) => {
+            void pickLive(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      </div>
 
       <label className="bg-slider">
         <span>{t('bgDim')}</span>

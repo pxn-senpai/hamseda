@@ -395,11 +395,19 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
 }
 
 /* Update section: a glass card with a status icon, the version and one clear action. */
+/* The update block: the label, the card and the note each get their own space. */
+.field:has(> .upd-card) {
+  display: grid;
+  gap: 10px;
+}
+.field:has(> .upd-card) > span {
+  margin: 0;
+}
 .upd-card {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
+  flex-wrap: nowrap;
+  gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid var(--hg-edge);
@@ -431,7 +439,7 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
   background: color-mix(in srgb, var(--bad) 20%, transparent);
 }
 .upd-main {
-  flex: 1 1 180px;
+  flex: 1 1 0;
   min-width: 0;
   display: grid;
   gap: 3px;
@@ -470,6 +478,11 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
 }
 .upd-btn:disabled { opacity: .6; cursor: default; }
 .upd-detail { margin-top: 8px; color: var(--bad); }
+.field:has(> .upd-card) > .hint { margin: 0; padding-inline: 2px; }
+@media (max-width: 380px) {
+  .upd-card { flex-wrap: wrap; }
+  .upd-card > .upd-btn { width: 100%; }
+}
 .upd-spin { animation: upd-spin 1s linear infinite; }
 @keyframes upd-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .upd-spin { animation: none; } }
