@@ -89,7 +89,7 @@ function BgSlot({ slot, title, hint, url, setUrl, dim, setDim, blur, setBlur, se
       await saveLive(file, slot);
     } catch (err) {
       const code = err instanceof LiveFailure ? err.code : 'failed';
-      setError(code === 'type' ? t('liveErrType') : code === 'size' ? t('liveErrSize') : t('liveErrFailed'));
+      setError(code === 'type' ? t('liveErrType') : t('liveErrFailed'));
     } finally {
       setBusy(false);
     }
