@@ -5,7 +5,7 @@ import type { Key } from '../i18n';
 
 const BASIC: ThemeSetting[] = ['dark', 'light', 'system', 'amoled'];
 const COLORFUL: ThemeSetting[] = ['ocean', 'persian', 'aurora', 'sakura', 'forest', 'sunset', 'cyber',
-  'paper', 'lavender', 'mint', 'peach', 'mono', 'ruby', 'volt', 'terminal', 'ember', 'royal',
+  'paper', 'lavender', 'mint', 'peach', 'mono', 'ruby', 'volt', 'terminal', 'ember', 'royal', 'glass', 'liquid',
 ];
 
 /** The two colors of each theme's diamond: left half and right half. */
@@ -31,6 +31,8 @@ const SWATCH: Record<ThemeSetting, [string, string]> = {
   terminal: ['#000000', '#35f06a'],
   ember: ['#120d0a', '#ff8a2b'],
   royal: ['#0a0a1f', '#8f9bff'],
+  glass: ['#1c1d22', '#e6e7ec'],
+  liquid: ['#d9dbe2', '#ffffff'],
 };
 
 const LABEL: Record<ThemeSetting, Key> = {
@@ -54,6 +56,8 @@ const LABEL: Record<ThemeSetting, Key> = {
   volt: 'themeVolt',
   terminal: 'themeTerminal',
   ember: 'themeEmber',
+  glass: 'themeGlass',
+  liquid: 'themeLiquid',
   royal: 'themeRoyal',
 };
 

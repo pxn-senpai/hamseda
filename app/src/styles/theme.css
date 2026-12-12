@@ -300,3 +300,77 @@
 :root[data-theme='terminal'] { --accent-2: #7dff9c; }
 :root[data-theme='ember'] { --accent-2: #ffb347; }
 :root[data-theme='royal'] { --accent-2: #b9a2ff; }
+
+/* Full glass: every surface is a frosted pane over a soft colour field. */
+:root[data-theme='glass'] {
+  color-scheme: dark;
+  --bg-rail: rgb(255 255 255 / 0.04); --bg-pane: rgb(255 255 255 / 0.05); --bg-chat: rgb(255 255 255 / 0.02);
+  --bg-members: rgb(255 255 255 / 0.05); --bg-panel: rgb(255 255 255 / 0.09);
+  --bg-input: rgb(255 255 255 / 0.1); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
+  --bg-modal: rgb(30 31 36 / 0.45);
+  --border: rgb(255 255 255 / 0.28);
+  --text: #f5f5f7; --text-muted: #c4c5cb; --text-faint: #8e9099;
+  --accent: #e6e7ec; --accent-text: #111214; --accent-soft: rgb(230 231 236 / 0.2);
+  --accent-2: #9a9da8;
+  --good: #6ff0b4; --warn: #ffd66b; --bad: #ff9bb0;
+  --shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+  --glass-blur: 34px; --glass-alpha: 1;
+}
+:root[data-theme='glass'] body {
+  background:
+    radial-gradient(circle at 18% 22%, rgb(255 255 255 / 0.28) 0, rgb(255 255 255 / 0) 22%),
+    radial-gradient(circle at 82% 70%, rgb(255 255 255 / 0.22) 0, rgb(255 255 255 / 0) 26%),
+    radial-gradient(circle at 60% 10%, rgb(255 255 255 / 0.14) 0, rgb(255 255 255 / 0) 18%),
+    linear-gradient(135deg, #3a3b42 0%, #1f2026 50%, #4a4b53 100%) fixed;
+}
+:root[data-theme='glass'] .rail,
+:root[data-theme='glass'] .left-col,
+:root[data-theme='glass'] .members,
+:root[data-theme='glass'] .chat-area,
+:root[data-theme='glass'] .composer {
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%) brightness(1.08);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) brightness(1.08);
+  border-color: rgb(255 255 255 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 18px 50px rgb(0 0 0 / 0.3);
+}
+
+/* Liquid: light, neutral glass with bright specular edges, close to Apple's Liquid Glass look. */
+:root[data-theme='liquid'] {
+  color-scheme: light;
+  /* Colours taken from Glisse's light tokens (MIT, glisse@1.0.2). */
+  --bg-rail: var(--lg-sidebar-glass); --bg-pane: var(--lg-glass); --bg-chat: var(--lg-glass-clear);
+  --bg-members: var(--lg-sidebar-glass); --bg-panel: var(--lg-surface);
+  --bg-input: var(--lg-field-glass); --bg-hover: var(--lg-hover); --bg-active: var(--lg-glass-active);
+  --bg-modal: var(--lg-surface);
+  --border: var(--lg-edge);
+  --text: var(--lg-foreground); --text-muted: var(--lg-muted); --text-faint: rgb(60 60 67 / 0.4);
+  --accent: #0088ff; --accent-text: #ffffff; --accent-soft: rgb(0 136 255 / 0.14);
+  --accent-2: #6e6f76;
+  --good: var(--lg-on); --warn: #b7791f; --bad: var(--lg-destructive);
+  --shadow: 0 20px 50px var(--lg-shadow);
+  --glass-blur: 40px; --glass-alpha: 1;
+}
+:root[data-theme='liquid'] body {
+  background: linear-gradient(135deg, #dfe1e8 0%, #c9cbd3 50%, #e9eaef 100%) fixed;
+}
+:root[data-theme='liquid'] .rail,
+:root[data-theme='liquid'] .left-col,
+:root[data-theme='liquid'] .members,
+:root[data-theme='liquid'] .chat-area,
+:root[data-theme='liquid'] .composer {
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%) brightness(1.06);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%) brightness(1.06);
+  border-color: rgb(255 255 255 / 0.8);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(255 255 255 / 0.35),
+    inset 1.5px 0 0 rgb(255 255 255 / 0.4),
+    0 20px 50px rgb(40 42 50 / 0.18);
+}
+
+/* Liquid: the home page's coloured glow circles are hidden, so the page stays neutral. */
+:root[data-theme='liquid'] .srv-home::before,
+:root[data-theme='liquid'] .srv-home::after {
+  display: none;
+}

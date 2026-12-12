@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle } from 'lucide-react';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
@@ -250,7 +250,13 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
           </div>
         )}
 
-        {messages.length === 0 && !privateWith && <p className="chat-none">{t('noMessages')}</p>}
+        {messages.length === 0 && !privateWith && (
+          <div className="chat-blank">
+            <span className="chat-blank-icon" aria-hidden="true"><MessageCircle size={22} /></span>
+            <strong>{t('noMessagesTitle')}</strong>
+            <small>{t('noMessagesHint')}</small>
+          </div>
+        )}
         {messages.length > 0 && shown.length === 0 && <p className="chat-none">{t('noSearchResults')}</p>}
 
         {shown.map((m, i) => {

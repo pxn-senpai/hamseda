@@ -172,7 +172,8 @@ export function ChannelPane({
 
         {snap && server.status === 'connected' && rows.length === 0 && (
           <div className="state-box">
-            <p>{t('emptyChannels')}</p>
+            <strong>{t('emptyChannelsTitle')}</strong>
+            <small>{t('emptyChannelsHint')}</small>
           </div>
         )}
 
