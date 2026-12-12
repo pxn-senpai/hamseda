@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.81': {
+    fa: [
+      'والپیپر زنده: ناحیه‌ی چت، لیست کانال‌ها و لیست اعضا روی ویدیو یک لایه‌ی شیشه‌ای دارند و متن‌ها خواناتر شدند',
+    ],
+    en: [
+      'Live wallpaper: the chat, channel list and member list sit on a frosted layer, so text stays readable over video',
+    ],
+  },
   '0.2.80': {
     fa: [
       'والپیپر زنده: در تنظیمات ← ظاهر، می‌توانی برای خانه و داخل سرور یک ویدیوی تکرارشونده پشت برنامه بگذاری',
