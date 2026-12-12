@@ -201,7 +201,7 @@ html.has-live .chat-blank-icon {
 /* Live wallpaper: the channel list and the member list get the same frosted layer as the chat. */
 html.has-live .left-col,
 html.has-live .members {
-  background: color-mix(in srgb, var(--bg-rail) 70%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-  backdrop-filter: blur(16px) saturate(120%);
+  background: color-mix(in srgb, var(--bg-rail) 55%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(110%);
+  backdrop-filter: blur(8px) saturate(110%);
 }
