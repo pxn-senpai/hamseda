@@ -3715,3 +3715,10 @@ kbd {
   border: 1px solid var(--border);
   overflow: hidden;
 }
+
+/* The channel column has the same matte glass as the member list. */
+.left-col {
+  background: color-mix(in srgb, var(--bg-rail) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
