@@ -3687,3 +3687,11 @@ kbd {
   height: auto;
   max-height: 100%;
 }
+
+/* Frosted side columns in every theme: the server strip and the member list get the same glass layer. */
+.rail,
+.members {
+  background: color-mix(in srgb, var(--bg-rail) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
