@@ -31,7 +31,7 @@ const SWATCH: Record<ThemeSetting, [string, string]> = {
   terminal: ['#000000', '#35f06a'],
   ember: ['#120d0a', '#ff8a2b'],
   royal: ['#0a0a1f', '#8f9bff'],
-  glass: ['#1b2a5c', '#7fd4ff'],
+  glass: ['#1c1d22', '#e6e7ec'],
 };
 
 const LABEL: Record<ThemeSetting, Key> = {

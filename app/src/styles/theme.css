@@ -309,15 +309,15 @@
   --bg-input: rgb(255 255 255 / 0.12); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
   --bg-modal: rgb(22 28 56 / 0.6);
   --border: rgb(255 255 255 / 0.22);
-  --text: #f4f7ff; --text-muted: #cdd5f2; --text-faint: #a3adcf;
-  --accent: #7fd4ff; --accent-text: #06142a; --accent-soft: rgb(127 212 255 / 0.22);
-  --accent-2: #b48cff;
+  --text: #f5f5f7; --text-muted: #c4c5cb; --text-faint: #8e9099;
+  --accent: #e6e7ec; --accent-text: #111214; --accent-soft: rgb(230 231 236 / 0.2);
+  --accent-2: #9a9da8;
   --good: #6ff0b4; --warn: #ffd66b; --bad: #ff9bb0;
   --shadow: 0 16px 48px rgb(0 0 0 / 0.35);
   --glass-blur: 22px; --glass-alpha: 1;
 }
 :root[data-theme='glass'] body {
-  background: linear-gradient(135deg, #1b2a5c 0%, #3b1f6b 46%, #0f4f63 100%) fixed;
+  background: linear-gradient(135deg, #1c1d22 0%, #2b2c33 50%, #141519 100%) fixed;
 }
 :root[data-theme='glass'] .rail,
 :root[data-theme='glass'] .left-col,
