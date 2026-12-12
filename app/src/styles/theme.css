@@ -351,12 +351,7 @@
   --glass-blur: 40px; --glass-alpha: 1;
 }
 :root[data-theme='liquid'] body {
-  background:
-    radial-gradient(circle at 15% 18%, rgb(255 255 255 / 0.9) 0, rgb(255 255 255 / 0) 20%),
-    radial-gradient(circle at 85% 80%, rgb(255 255 255 / 0.7) 0, rgb(255 255 255 / 0) 24%),
-    radial-gradient(circle at 70% 25%, rgb(160 162 172 / 0.45) 0, rgb(160 162 172 / 0) 30%),
-    radial-gradient(circle at 25% 85%, rgb(120 122 132 / 0.35) 0, rgb(120 122 132 / 0) 28%),
-    linear-gradient(135deg, #dfe1e8 0%, #c9cbd3 50%, #e9eaef 100%) fixed;
+  background: linear-gradient(135deg, #dfe1e8 0%, #c9cbd3 50%, #e9eaef 100%) fixed;
 }
 :root[data-theme='liquid'] .rail,
 :root[data-theme='liquid'] .left-col,
