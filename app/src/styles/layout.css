@@ -3568,3 +3568,34 @@ kbd {
   .srv-seg { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
   .srv-seg button { flex: 1 1 0; min-width: 0; }
 }
+
+/* Empty chat: a short title and hint instead of a bare line. */
+.chat-blank {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.chat-blank-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+  background: var(--bg-active);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.chat-blank strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.chat-blank small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
