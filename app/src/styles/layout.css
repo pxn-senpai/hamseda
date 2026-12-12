@@ -3619,3 +3619,79 @@ kbd {
   white-space: nowrap;
   min-width: 0;
 }
+
+/* Lists pass: one spacing rhythm for the channel list and the member list. */
+.channel {
+  padding: 8px 10px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.channel .count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+}
+.channel-users li {
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
+}
+.members li {
+  border-radius: 10px;
+}
+.member-row {
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.members h4 {
+  padding: 14px 10px 6px;
+}
+.cat {
+  padding-block: 6px;
+}
+
+/* The self panel under the channel list gets its own space, so the list and the panel no longer touch. */
+.left-col > .pane-scroll,
+.left-col > .pane > .pane-scroll {
+  padding-bottom: 14px;
+}
+.left-col > .user-panel {
+  margin: 0 8px 8px;
+  height: auto;
+  min-height: 56px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-panel);
+}
+
+/* Rail layers: the top buttons (home, private chats) and the servers each sit on their own layer. */
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  width: 56px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-pane) 60%, transparent);
+  border: 1px solid var(--border);
+  flex: none;
+}
+.rail-group .rail-sep {
+  width: 28px;
+}
+
+/* The member list sizes to its own content, so its layer stops where the list ends. */
+.members {
+  align-self: flex-start;
+  height: auto;
+  max-height: 100%;
+}
+
+/* Frosted side columns in every theme: the server strip and the member list get the same glass layer. */
+.rail,
+.members {
+  background: color-mix(in srgb, var(--bg-rail) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
