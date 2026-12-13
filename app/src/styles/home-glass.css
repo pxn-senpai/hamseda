@@ -538,3 +538,55 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .channels > li, .channel, .channel .ch-ic, .channel.joined .ch-ic::after, .srv-seg[data-seg]::before { animation: none !important; transition: none !important; }
 }
+
+/* Server names: a plain English name cut by the ellipsis keeps its "…" at the end, even in RTL. */
+.srv-card .srv-name {
+  unicode-bidi: plaintext;
+}
+
+/* Phone: each server is a compact row (avatar, name and status, then its buttons), so more
+   servers fit on screen. Desktop keeps the tall cards. */
+@media (max-width: 520px) {
+  .srv-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .srv-grid > .srv-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 8px;
+    min-height: 0;
+    padding: 14px;
+    text-align: start;
+    border-radius: 18px;
+  }
+  .srv-grid > .srv-card::before {
+    display: none;
+  }
+  .srv-grid > .srv-card .srv-more {
+    top: 8px;
+    inset-inline-end: 8px;
+  }
+  .srv-grid > .srv-card .srv-avatar-wrap {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .srv-grid > .srv-card .srv-name {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    text-align: right;
+    padding-inline-end: 28px;
+  }
+  .srv-grid > .srv-card .srv-status {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    justify-self: start;
+  }
+  .srv-grid > .srv-card .srv-btn {
+    grid-column: 1 / -1;
+  }
+}
