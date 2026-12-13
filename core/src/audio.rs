@@ -85,6 +85,22 @@ pub fn soft_limit(x: f32) -> f32 {
 	y.copysign(x)
 }
 
+/// Level above which the speaker output is smoothly rounded instead of cut flat.
+const GUARD_KNEE: f32 = 0.95;
+
+/// Peak guard for the speaker output. Normal voices pass through unchanged; only the
+/// last 5% of full scale is rounded off. This is what stops several voices mixed together
+/// from turning into harsh flat-topped distortion.
+pub fn peak_guard(x: f32) -> f32 {
+	let a = x.abs();
+	if a <= GUARD_KNEE {
+		return x;
+	}
+	let over = (a - GUARD_KNEE) / (1.0 - GUARD_KNEE);
+	let y = (GUARD_KNEE + (1.0 - GUARD_KNEE) * over.tanh()).min(0.9999);
+	y.copysign(x)
+}
+
 /// Multiplies every sample by `gain` and keeps the result in the valid range (-1..1),
 /// so a loud microphone cannot wrap around or distort the encoder.
 pub fn apply_gain(frame: &mut [f32], gain: f32) {
@@ -351,7 +367,7 @@ impl Playback {
 			muted: false,
 			gains: std::collections::HashMap::new(),
 			master: 1.0,
-			// Off by default: plain clipping keeps loud voices clear. The soft limiter squashed peaks.
+			// Off by default: the peak guard only touches the very top of the range.
 			limiter_on: false,
 			tap: crate::echo::RenderTap::new(),
 		};
@@ -376,7 +392,7 @@ impl Playback {
 		out.iter_mut().for_each(|s| *s = 0.0);
 		if !self.muted {
 			self.handler.fill_buffer(out);
-			let limit = |x: f32| if self.limiter_on { soft_limit(x) } else { x.clamp(-1.0, 1.0) };
+			let limit = |x: f32| if self.limiter_on { soft_limit(x) } else { peak_guard(x) };
 			for s in out.iter_mut() {
 				*s = limit(*s * self.master);
 			}
@@ -987,6 +1003,22 @@ mod end_packet_tests {
 		assert!(sender.process(&tone, false).unwrap().is_some());
 		assert!(sender.process(&tone, true).unwrap().is_some(), "end packet on mute");
 		assert!(sender.process(&tone, true).unwrap().is_none());
+	}
+
+	#[test]
+	fn peak_guard_is_transparent_for_normal_levels_and_never_clips_flat() {
+		for i in -95..=95 {
+			let x = i as f32 / 100.0;
+			assert_eq!(peak_guard(x), x, "levels up to 95% must pass unchanged");
+		}
+		let mut prev = 0.0f32;
+		for i in 0..=400 {
+			let x = 0.9 + i as f32 / 200.0;
+			let y = peak_guard(x);
+			assert!(y < 1.0 && y >= prev, "guard must stay below full scale and rise smoothly");
+			prev = y;
+		}
+		assert!((peak_guard(-1.5) + peak_guard(1.5)).abs() < 1e-6);
 	}
 
 	#[test]
