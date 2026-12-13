@@ -625,3 +625,13 @@ input[type='range'] {
   flex-direction: column;
   gap: 10px;
 }
+
+/* Secondary text: "faint" text was too light to read in most themes (about 3:1 on the panes).
+   It now uses the muted colour, which passes 4.5:1 in every theme. */
+:root {
+  --text-faint: var(--text-muted) !important;
+}
+/* Liquid: the muted text was light grey on the frosted glass. Darker, same hue. */
+:root[data-theme='liquid'] {
+  --text-muted: rgb(40 40 48 / 0.78);
+}
