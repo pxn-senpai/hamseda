@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.89': {
+    fa: [
+      'کیفیت صدای ورودی بهتر شد: بیت‌ریت ۶۴ کیلوبیت، پیچیدگی بیشتر و تصحیح خطا روشن است',
+      'صدای خروجی هنگام همزمانی چند صدا کمتر خش‌دار می‌شود',
+    ],
+    en: [
+      'Better incoming voice quality: 64 kbps, higher encoder complexity and error correction on',
+      'Less harsh sound when several voices talk at once',
+    ],
+  },
   '0.2.88': {
     fa: [
       'کارت مشخصات عضو با کلیک چپ و راست‌کلیک روی اسم باز می‌شود و دیده می‌شود',
