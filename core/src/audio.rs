@@ -44,8 +44,16 @@ impl Encoder {
 			.map_err(|e| anyhow!("could not start the Opus encoder: {e}"))?;
 		// Clear speech at a modest bitrate, and tuned for networks that lose some packets.
 		inner
-			.set_bitrate(Bitrate::BitsPerSecond(40_000))
+			.set_bitrate(Bitrate::BitsPerSecond(64_000))
 			.map_err(|e| anyhow!("could not set the Opus bitrate: {e}"))?;
+		inner
+			.set_complexity(10)
+			.map_err(|e| anyhow!("could not set the Opus complexity: {e}"))?;
+		// Forward error correction: each packet carries a copy of the previous frame, so a lost
+		// packet can be rebuilt. Without this switch the loss setting below does nothing.
+		inner
+			.set_inband_fec(true)
+			.map_err(|e| anyhow!("could not turn on Opus error correction: {e}"))?;
 		inner
 			.set_packet_loss_perc(10)
 			.map_err(|e| anyhow!("could not set the Opus loss tolerance: {e}"))?;
