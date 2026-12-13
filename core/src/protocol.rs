@@ -209,6 +209,10 @@ pub enum Action {
 	SetMicGain {
 		gain: f32,
 	},
+	/// Echo cancellation (removes our speakers' sound from the microphone) on or off.
+	SetEchoCancel {
+		on: bool,
+	},
 	/// Noise suppression on or off.
 	SetNoiseSuppression {
 		on: bool,

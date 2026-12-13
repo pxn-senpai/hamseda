@@ -90,6 +90,8 @@ struct AudioState {
 	playback: Arc<Mutex<Playback>>,
 	sink: PacketSink,
 	sender: Sender,
+	/// What the speaker plays, used as the echo reference.
+	echo_tap: crate::echo::RenderTap,
 }
 
 /// Handle the caller keeps to control a running session.
@@ -207,9 +209,11 @@ async fn run(
 
 	// Audio is optional: without a usable microphone or speaker the text side still works.
 	let (playback_obj, sink) = Playback::new();
+	let echo_tap = playback_obj.tap.clone();
 	let playback = Arc::new(Mutex::new(playback_obj));
 	let mut audio_state = AudioState {
 		playback: playback.clone(),
+		echo_tap,
 		sink,
 		sender: Sender::new(TransmitMode::VoiceActivation {
 			threshold_db: DEFAULT_VOICE_THRESHOLD_DB,
@@ -576,6 +580,9 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			TransmitConfig::Voice { threshold_db } => TransmitMode::VoiceActivation { threshold_db },
 		}),
 		Action::SetMicGain { gain } => audio.sender.set_gain(gain),
+		Action::SetEchoCancel { on } => {
+			audio.sender.set_echo_cancel(on.then(|| audio.echo_tap.clone()));
+		}
 		Action::SetNoiseSuppression { on } => audio.sender.set_noise_suppression(on),
 		Action::SetMicHighPass { on } => audio.sender.set_highpass(on),
 		Action::SetNoiseAmount { amount } => audio.sender.set_noise_amount(amount),

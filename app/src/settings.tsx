@@ -74,6 +74,9 @@ interface Settings {
   /** Background noise suppression on or off. */
   noiseSuppression: boolean;
   setNoiseSuppression: (on: boolean) => void;
+  /** Removes the sound of our speakers from the microphone. */
+  echoCancel: boolean;
+  setEchoCancel: (on: boolean) => void;
   /** Low-frequency filter on the microphone (removes rumble). */
   micHighPass: boolean;
   setMicHighPass: (on: boolean) => void;
@@ -246,6 +249,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
   const [noiseSuppression, setNoiseSuppressionState] = useState(
     () => load('hamseda.noiseSuppression', ['on', 'off'], 'off') === 'on',
+  );
+  const [echoCancel, setEchoCancelState] = useState(
+    () => load('hamseda.echoCancel', ['on', 'off'], 'off') === 'on',
   );
   const [micHighPass, setMicHighPassState] = useState(
     () => load('hamseda.micHighPass', ['on', 'off'], 'on') === 'on',
@@ -434,6 +440,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setNoiseSuppressionState(on);
     save('hamseda.noiseSuppression', on ? 'on' : 'off');
   }, []);
+  const setEchoCancel = useCallback((on: boolean) => {
+    setEchoCancelState(on);
+    save('hamseda.echoCancel', on ? 'on' : 'off');
+  }, []);
   const setMicHighPass = useCallback((on: boolean) => {
     setMicHighPassState(on);
     save('hamseda.micHighPass', on ? 'on' : 'off');
@@ -567,7 +577,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const keys = [
       'hamseda.lang', 'hamseda.theme', 'hamseda.status', 'hamseda.transmit', 'hamseda.sounds',
       'hamseda.botNames', 'hamseda.audioInput', 'hamseda.audioOutput', 'hamseda.desktopNotify',
-      'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.keys',
+      'hamseda.voiceThreshold', 'hamseda.micGain', 'hamseda.noiseSuppression', 'hamseda.echoCancel', 'hamseda.keys',
       'hamseda.micHighPass', 'hamseda.noiseAmount', 'hamseda.speakerVolume',
       'hamseda.soundVolume', 'hamseda.speakerLimiter',
       'hamseda.channelNotify', 'hamseda.notifyJoin', 'hamseda.notifyLeave', 'hamseda.chatLog',
@@ -606,6 +616,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setMicGain,
       noiseSuppression,
       setNoiseSuppression,
+      echoCancel,
+      setEchoCancel,
       micHighPass,
       setMicHighPass,
       noiseAmount,
@@ -675,7 +687,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, micHighPass, setMicHighPass, noiseAmount, setNoiseAmount, speakerVolume, setSpeakerVolume, soundVolume, setSoundVolume, speakerLimiter, setSpeakerLimiter, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, echoCancel, setEchoCancel, micHighPass, setMicHighPass, noiseAmount, setNoiseAmount, speakerVolume, setSpeakerVolume, soundVolume, setSoundVolume, speakerLimiter, setSpeakerLimiter, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

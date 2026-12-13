@@ -124,6 +124,8 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setMicGain,
     noiseSuppression,
     setNoiseSuppression,
+    echoCancel,
+    setEchoCancel,
     micHighPass,
     setMicHighPass,
     noiseAmount,
@@ -492,6 +494,15 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 />
               </label>
               <p className="hint">{t('noiseSuppressionNote')}</p>
+              <label className="select-row">
+                {t('echoCancel')}
+                <input
+                  type="checkbox"
+                  checked={echoCancel}
+                  onChange={(e) => setEchoCancel(e.target.checked)}
+                />
+              </label>
+              <p className="hint">{t('echoCancelNote')}</p>
               <div className="select-row">
                 <span>
                   {t('noiseAmount')}: <b dir="ltr">{noiseAmount}%</b>
