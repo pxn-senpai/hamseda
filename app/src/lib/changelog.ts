@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.85': {
+    fa: [
+      'صدای ارسالی و دریافتی دوباره واضح‌تر است: محدودکننده‌ی صدای بلندگو پیش‌فرض خاموش شد و بهره‌ی میکروفون صدای بلند را فشرده نمی‌کند',
+      'حذف پژواک: گزینه‌ی جدید در تنظیمات میکروفون (پیش‌فرض خاموش)',
+      'فرستادن فایل به کانال فعلی و دانلود فایل با نام آن، تا ۲۰ مگابایت، به پوشه‌ی Downloads',
+      'پشتیبان هویت را می‌توان در پوشه‌ی Downloads ذخیره کرد و از آن‌جا بازیابی کرد',
+    ],
+    en: [
+      'Voice is clearer again: the speaker soft limiter is off by default, and microphone gain no longer squeezes loud voices',
+      'Echo cancellation: new option in microphone settings (off by default)',
+      'Send a file to the current channel and download it by name, up to 20 MB, into Downloads',
+      'Identity backups can be saved to Downloads and restored from there',
+    ],
+  },
   '0.2.84': {
     fa: [
       'ستون کانال‌ها همان ماتی شیشه‌ای ستون اعضا را دارد',
