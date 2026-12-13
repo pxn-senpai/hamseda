@@ -3704,6 +3704,11 @@ kbd {
   border: 1px solid var(--border);
   overflow: hidden;
 }
+/* The member list scrolls: a later rule above sets overflow hidden, which cut off the lower sections and bots. */
+.members {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 .rail {
   margin-inline-end: 0;
 }
