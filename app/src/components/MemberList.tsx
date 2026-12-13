@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
 import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, MicOff, MoonStar } from 'lucide-react';
@@ -114,6 +115,10 @@ export function MemberList({ className, clients, groups, channels, privateMessag
                   className="member-row"
                   aria-haspopup="dialog"
                   onClick={(e) => setOpen({ client: c, anchor: e.currentTarget.getBoundingClientRect() })}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setOpen({ client: c, anchor: e.currentTarget.getBoundingClientRect() });
+                  }}
                 >
                   <ClientAvatar clientId={c.id} name={c.nickname} size={32} talking={c.talking} dim={c.away} />
                   <span className="m-main">
@@ -139,7 +144,7 @@ export function MemberList({ className, clients, groups, channels, privateMessag
         />
       )}
 
-      {open && openClient && (
+      {open && openClient && createPortal(
         <ProfileCard
           client={openClient}
           groups={groups}
@@ -166,7 +171,8 @@ export function MemberList({ className, clients, groups, channels, privateMessag
               : undefined
           }
           onClose={() => setOpen(null)}
-        />
+        />,
+        document.body,
       )}
     </aside>
   );
