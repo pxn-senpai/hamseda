@@ -226,6 +226,8 @@ pub struct Sender {
 	noise_amount: f32,
 	packet_id: u16,
 	buf: Vec<u8>,
+	/// Sound-pad audio waiting to be sent (48 kHz mono). While it has samples, the microphone is ignored.
+	pad: std::collections::VecDeque<f32>,
 	/// True while voice packets are going out. When it ends, one empty packet tells the server
 	/// (and the other users) that we stopped talking.
 	sending: bool,
@@ -238,6 +240,7 @@ impl Sender {
 			gate: Gate::new(mode),
 			highpass: HighPass::new(SAMPLE_RATE as f32, 80.0),
 			gain: 1.0,
+			pad: std::collections::VecDeque::new(),
 			denoiser: None,
 			highpass_on: true,
 			echo: None,
@@ -283,7 +286,36 @@ impl Sender {
 	}
 
 	/// Returns a voice packet to send, or `None` when the frame is muted or gated out.
+	/// Queues a sound-pad clip (48 kHz mono) to be sent after whatever is already queued.
+	pub fn queue_pad(&mut self, samples: &[f32]) {
+		self.pad.extend(samples.iter().map(|s| s.clamp(-1.0, 1.0)));
+	}
+
+	/// Samples of sound-pad audio still waiting to go out.
+	pub fn pad_remaining(&self) -> usize {
+		self.pad.len()
+	}
+
 	pub fn process(&mut self, frame: &[f32], input_muted: bool) -> Result<Option<OutPacket>> {
+		// A sound-pad clip goes out in place of the microphone, whatever the gate says.
+		if !self.pad.is_empty() {
+			let mut clip = vec![0.0f32; FRAME_SAMPLES];
+			for s in clip.iter_mut() {
+				match self.pad.pop_front() {
+					Some(v) => *s = v,
+					None => break,
+				}
+			}
+			let n = self.encoder.encode(&clip, &mut self.buf)?;
+			self.sending = true;
+			let id = self.packet_id;
+			self.packet_id = self.packet_id.wrapping_add(1);
+			return Ok(Some(OutAudio::new(&AudioData::C2S {
+				id,
+				codec: CodecType::OpusVoice,
+				data: &self.buf[..n],
+			})));
+		}
 		// The filter runs on every frame, so its state stays correct while the gate is closed.
 		let mut filtered = frame.to_vec();
 		if self.highpass_on {
@@ -1011,6 +1043,24 @@ mod end_packet_tests {
 		assert!(sender.process(&tone, false).unwrap().is_some());
 		assert!(sender.process(&tone, true).unwrap().is_some(), "end packet on mute");
 		assert!(sender.process(&tone, true).unwrap().is_none());
+	}
+
+	#[test]
+	fn sound_pad_is_sent_even_when_the_gate_is_closed() {
+		let mut sender = Sender::new(TransmitMode::PushToTalk).unwrap();
+		let clip: Vec<f32> = (0..FRAME_SAMPLES * 2)
+			.map(|i| 0.5 * (i as f32 * 2.0 * std::f32::consts::PI * 440.0 / 48_000.0).sin())
+			.collect();
+		sender.queue_pad(&clip);
+		let silent = vec![0.0f32; FRAME_SAMPLES];
+		let mut sent = 0;
+		for _ in 0..3 {
+			if sender.process(&silent, false).unwrap().is_some() {
+				sent += 1;
+			}
+		}
+		assert_eq!(sent, 3, "two clip frames, then one end-of-speech packet from the closed microphone");
+		assert_eq!(sender.pad_remaining(), 0);
 	}
 
 	#[test]
