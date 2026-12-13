@@ -3739,3 +3739,83 @@ kbd {
   flex: 1;
   min-width: 0;
 }
+
+/* ---- Sound pad panel ---- */
+.pad-panel {
+  margin: 0 0 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-panel, var(--bg-input));
+}
+.pad-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.pad-head b { font-size: 14px; }
+.pad-add {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 12px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pad-msg { margin: 0 0 8px; font-size: 12px; color: var(--warn, #f0a53a); }
+.pad-empty { margin: 4px 0; font-size: 12px; color: var(--text-muted); }
+.pad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.pad-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-input);
+}
+.pad-tile.live { border-color: #2fbf71; box-shadow: 0 0 0 3px rgba(47, 191, 113, 0.18); }
+.pad-play {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 2px;
+  cursor: pointer;
+  text-align: start;
+}
+.pad-play span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pad-play:disabled { opacity: 0.5; cursor: default; }
+.pad-tile small { font-size: 11px; color: var(--text-muted); }
+.pad-del {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 3px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.pad-del:hover { opacity: 1; color: #e5484d; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown, Volume2, Plus } from 'lucide-react';
+import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
@@ -92,16 +93,22 @@ interface Props {
   onDeleteMessage?: (msgId: string) => void;
   /** Sends a file to the file area of this channel. */
   onSendFile?: (file: File) => void;
+  /** Plays a sound-pad clip (base64 WAV) to the channel. */
+  onPlayPad?: (data: string) => void;
   /** Downloads a file by name from the file area of this channel. */
   onFetchFile?: (name: string) => void;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad }: Props) {
   const { t, lang } = useSettings();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [panel, setPanel] = useState<'emoji' | 'gif' | 'file' | null>(null);
+  const [panel, setPanel] = useState<'emoji' | 'gif' | 'file' | 'pad' | null>(null);
+  const [pads, setPads] = useState<PadClip[]>([]);
+  const [padPlaying, setPadPlaying] = useState<string | null>(null);
+  const [padMsg, setPadMsg] = useState<string | null>(null);
+  const padInput = useRef<HTMLInputElement>(null);
   const [fetchName, setFetchName] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const closePanel = useCallback(() => setPanel(null), []);
@@ -429,6 +436,72 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
             </button>
           </div>
         )}
+        {panel === 'pad' && (
+          <div className="pad-panel" role="group" aria-label={t('padTitle')}>
+            <div className="pad-head">
+              <b>{t('padTitle')}</b>
+              <button type="button" className="pad-add" onClick={() => padInput.current?.click()}>
+                <Plus size={15} /> {t('padAdd')}
+              </button>
+              <input
+                ref={padInput}
+                type="file"
+                accept=".wav,audio/wav"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  const res = await addPad(file);
+                  if (res.ok) {
+                    setPads(loadPads());
+                    setPadMsg(null);
+                  } else {
+                    setPadMsg(t(res.reason === 'big' ? 'padBig' : res.reason === 'full' ? 'padFull' : res.reason === 'type' ? 'padType' : 'padSave'));
+                  }
+                }}
+              />
+            </div>
+            {padMsg && <p className="pad-msg" role="status">{padMsg}</p>}
+            {pads.length === 0 ? (
+              <p className="pad-empty">{t('padEmpty')}</p>
+            ) : (
+              <div className="pad-grid">
+                {pads.map((c, i) => (
+                  <div key={c.id} className={`pad-tile${padPlaying === c.id ? ' live' : ''}`}>
+                    <button
+                      type="button"
+                      className="pad-play"
+                      disabled={!onPlayPad}
+                      title={c.name}
+                      aria-label={`${t('padPlayed')}: ${c.name}`}
+                      onClick={() => {
+                        onPlayPad?.(c.data);
+                        setPadPlaying(c.id);
+                        window.setTimeout(() => setPadPlaying((p) => (p === c.id ? null : p)), Math.max(300, c.seconds * 1000));
+                      }}
+                    >
+                      <Volume2 size={16} />
+                      <span>{c.name}</span>
+                    </button>
+                    <small>
+                      {i + 1} · {c.seconds ? `${c.seconds}s` : ''}
+                    </small>
+                    <button
+                      type="button"
+                      className="pad-del"
+                      aria-label={t('padRemove')}
+                      title={t('padRemove')}
+                      onClick={() => setPads(removePad(c.id))}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {panel === 'gif' && (
           <GifPicker
             onPick={(url) => {
@@ -448,6 +521,21 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
             onClick={() => fileInput.current?.click()}
           >
             <Paperclip size={18} />
+          </button>
+        )}
+        {!privateWith && onPlayPad && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('padOpen')}
+            title={t('padOpen')}
+            disabled={!canSend}
+            onClick={() => {
+              if (panel !== 'pad') setPads(loadPads());
+              setPanel((p) => (p === 'pad' ? null : 'pad'));
+            }}
+          >
+            <Volume2 size={18} />
           </button>
         )}
         {!privateWith && onFetchFile && (
