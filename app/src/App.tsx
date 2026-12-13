@@ -125,7 +125,9 @@ export function App() {
     (message: string, code?: string) => {
       // Only a microphone that actually stopped gets a sound; small device glitches stay silent.
       if (code === 'audio_stopped') playMicError();
-      showToast(message);
+      const prefix =
+        code === 'file_sent' ? t('fileSent') : code === 'file_saved' ? t('fileSaved') : code === 'file_failed' ? t('fileFailed') : null;
+      showToast(prefix ? `${prefix} ${message}` : message);
     },
     [showToast],
   );
@@ -606,6 +608,19 @@ export function App() {
   // Our picture goes to every server we are connected to, now and after each new connection.
   const sendPicture = (connId: string, picture: string) =>
     send({ type: 'setAvatar', connId, data: picture.split(',')[1] ?? '' });
+  // Files for a channel: read the file as base64 and hand it to the session, which uploads it.
+  const sendFile = (connId: string, file: File) => {
+    if (file.size > 20 * 1024 * 1024) {
+      showToast(t('fileTooBig'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result ?? '');
+      send({ type: 'sendFile', connId, name: file.name, data: url.split(',')[1] ?? '' });
+    };
+    reader.readAsDataURL(file);
+  };
   const connectedKey = list
     .filter((s) => s.status === 'connected')
     .map((s) => s.config.id)
@@ -832,6 +847,8 @@ export function App() {
                       : []
                 }
                 selfId={snap?.selfId ?? 0}
+                onSendFile={(file) => sendFile(active.config.id, file)}
+                onFetchFile={(name) => send({ type: 'fetchFile', connId: active.config.id, name })}
                 canSend={
                   canInteract &&
                   (pmWith !== null || (!!self && self.channelId === channelId))

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown } from 'lucide-react';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
@@ -90,14 +90,20 @@ interface Props {
   privateWith?: string;
   /** Removes one message of a private conversation from this computer. */
   onDeleteMessage?: (msgId: string) => void;
+  /** Sends a file to the file area of this channel. */
+  onSendFile?: (file: File) => void;
+  /** Downloads a file by name from the file area of this channel. */
+  onFetchFile?: (name: string) => void;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile }: Props) {
   const { t, lang } = useSettings();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [panel, setPanel] = useState<'emoji' | 'gif' | null>(null);
+  const [panel, setPanel] = useState<'emoji' | 'gif' | 'file' | null>(null);
+  const [fetchName, setFetchName] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
   const closePanel = useCallback(() => setPanel(null), []);
 
   // Reactions are kept on this computer only: TeamSpeak has no reaction message type.
@@ -398,6 +404,31 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         )}
         {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
         {panel === 'emoji' && <EmojiPicker onPick={(e) => insertText(e)} onClose={closePanel} />}
+        {panel === 'file' && (
+          <div className="file-panel" role="group">
+            <input
+              className="file-name"
+              value={fetchName}
+              onChange={(e) => setFetchName(e.target.value)}
+              placeholder={t('fileNamePh')}
+              dir="auto"
+            />
+            <button
+              type="button"
+              className="icon-btn"
+              disabled={!fetchName.trim() || !onFetchFile}
+              aria-label={t('fileGet')}
+              title={t('fileGet')}
+              onClick={() => {
+                onFetchFile?.(fetchName.trim());
+                setFetchName('');
+                setPanel(null);
+              }}
+            >
+              <FolderDown size={18} />
+            </button>
+          </div>
+        )}
         {panel === 'gif' && (
           <GifPicker
             onPick={(url) => {
@@ -407,6 +438,40 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
             onClose={closePanel}
           />
         )}
+        {!privateWith && onSendFile && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('fileSend')}
+            title={t('fileSend')}
+            disabled={!canSend}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Paperclip size={18} />
+          </button>
+        )}
+        {!privateWith && onFetchFile && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('fileGet')}
+            title={t('fileGet')}
+            disabled={!canSend}
+            onClick={() => setPanel((p) => (p === 'file' ? null : 'file'))}
+          >
+            <FolderDown size={18} />
+          </button>
+        )}
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) onSendFile?.(file);
+          }}
+        />
         <button
           type="button"
           className="icon-btn"

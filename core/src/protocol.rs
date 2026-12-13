@@ -237,6 +237,15 @@ pub enum Action {
 	SetAvatar {
 		data: String,
 	},
+	/// Send a file to the file area of the channel we are in. `data` is base64.
+	SendFile {
+		name: String,
+		data: String,
+	},
+	/// Download a file from the file area of the channel we are in, into the Downloads folder.
+	FetchFile {
+		name: String,
+	},
 	/// Send one allowlisted TeamSpeak 6 stream-signalling command.
 	StreamRequest {
 		command: String,

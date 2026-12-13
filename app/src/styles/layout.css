@@ -3722,3 +3722,15 @@ kbd {
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
 }
+
+/* Channel file download: a small row above the message box with a name box and a button. */
+.file-panel {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+}
+.file-panel .file-name {
+  flex: 1;
+  min-width: 0;
+}

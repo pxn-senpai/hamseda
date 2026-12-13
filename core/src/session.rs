@@ -81,6 +81,8 @@ mod speakers_tests {
 
 /// Largest avatar we send or accept, in bytes (TeamSpeak's own default limit is 500 KB).
 const MAX_AVATAR_BYTES: usize = 500 * 1024;
+/// Largest file we send or save through the channel file area.
+const MAX_FILE_BYTES: usize = 20 * 1024 * 1024;
 
 /// Voice activation level used until the UI chooses one.
 const DEFAULT_VOICE_THRESHOLD_DB: f32 = -45.0;
@@ -244,6 +246,9 @@ async fn run(
 	// File transfers in flight: avatar downloads (by client id) and our own avatar upload.
 	let mut downloads: HashMap<FiletransferHandle, u16> = HashMap::new();
 	let mut uploads: HashMap<FiletransferHandle, Vec<u8>> = HashMap::new();
+	// Channel file transfers: the name of each file, by transfer handle.
+	let mut file_downloads: HashMap<FiletransferHandle, String> = HashMap::new();
+	let mut file_uploads: HashMap<FiletransferHandle, String> = HashMap::new();
 	// (client id, avatar name) pairs already requested, so each avatar is asked for once.
 	let mut asked: HashSet<(u16, String)> = HashSet::new();
 	let mut speakers = Speakers::default();
@@ -408,14 +413,21 @@ async fn run(
 			Step::Download(handle, result) => {
 				if let Some(client_id) = downloads.remove(&handle) {
 					tokio::spawn(read_avatar(events.clone(), conn_id.to_owned(), client_id, result));
+				} else if let Some(name) = file_downloads.remove(&handle) {
+					tokio::spawn(save_file(events.clone(), conn_id.to_owned(), name, result));
 				}
 			}
 			Step::Upload(handle, result) => {
 				if let Some(bytes) = uploads.remove(&handle) {
+					let name = file_uploads.remove(&handle);
+					let events = events.clone();
+					let conn_id = conn_id.to_owned();
 					tokio::spawn(async move {
 						let mut stream = result.stream;
-						let _ = stream.write_all(&bytes).await;
-						let _ = stream.shutdown().await;
+						let ok = stream.write_all(&bytes).await.is_ok() && stream.shutdown().await.is_ok();
+						if let (true, Some(name)) = (ok, name) {
+							send_notice(&events, &conn_id, "file_sent", name);
+						}
 					});
 				}
 			}
@@ -423,7 +435,23 @@ async fn run(
 				// No avatar on the server for that person, or the transfer broke. Show the letter.
 				downloads.remove(&handle);
 				uploads.remove(&handle);
+				if let Some(name) = file_downloads.remove(&handle).or_else(|| file_uploads.remove(&handle)) {
+					send_notice(events, conn_id, "file_failed", name);
+				}
 			}
+			Step::Action(Some(Action::SendFile { name, data })) => match send_file(&mut con, &name, &data) {
+				Ok((handle, bytes)) => {
+					uploads.insert(handle, bytes);
+					file_uploads.insert(handle, name);
+				}
+				Err(err) => send_notice(events, conn_id, "file_failed", format!("{err:#}")),
+			},
+			Step::Action(Some(Action::FetchFile { name })) => match fetch_file(&mut con, &name) {
+				Ok(handle) => {
+					file_downloads.insert(handle, name);
+				}
+				Err(err) => send_notice(events, conn_id, "file_failed", format!("{err:#}")),
+			},
 			Step::Action(Some(Action::SetAvatar { data })) => match upload_avatar(&mut con, &data) {
 				Ok((handle, bytes)) => {
 					uploads.insert(handle, bytes);
@@ -599,6 +627,7 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.
 		Action::SetAvatar { .. } => {}
+		Action::SendFile { .. } | Action::FetchFile { .. } => {}
 		Action::StreamRequest { .. } => {}
 	}
 	Ok(())
@@ -703,6 +732,107 @@ fn data_url(bytes: &[u8]) -> String {
 
 /// Decodes our avatar from the UI and starts the upload. The bytes are written later,
 /// when the library reports that the transfer is ready.
+/// The channel we are in, where channel files live.
+fn own_channel(con: &Connection) -> Result<ChannelId> {
+	let state = con.get_state().map_err(|_| anyhow!("not connected"))?;
+	let channel = state
+		.clients
+		.get(&state.own_client)
+		.map(|c| c.channel.0)
+		.context("we are not in a channel")?;
+	Ok(ChannelId(channel))
+}
+
+/// Keeps only a plain file name: no folders, no hidden or empty names, at most 100 characters.
+fn safe_file_name(name: &str) -> Result<String> {
+	let base = name.rsplit(['/', '\\']).next().unwrap_or("").trim();
+	let cleaned: String = base
+		.chars()
+		.map(|c| if c.is_alphanumeric() || " .-_()".contains(c) { c } else { '_' })
+		.collect();
+	let cleaned = cleaned.trim_start_matches('.').to_owned();
+	if cleaned.is_empty() || cleaned.chars().count() > 100 {
+		return Err(anyhow!("the file name is not valid"));
+	}
+	Ok(cleaned)
+}
+
+/// Starts uploading a file to the channel we are in. Returns the bytes to send once the
+/// server accepts the transfer. An existing file with the same name is not overwritten.
+fn send_file(con: &mut Connection, name: &str, data: &str) -> Result<(FiletransferHandle, Vec<u8>)> {
+	let name = safe_file_name(name)?;
+	let bytes = base64::engine::general_purpose::STANDARD
+		.decode(data.trim())
+		.context("the file is not valid base64")?;
+	if bytes.is_empty() || bytes.len() > MAX_FILE_BYTES {
+		return Err(anyhow!("the file must be between 1 byte and 20 MB"));
+	}
+	let channel = own_channel(con)?;
+	let handle = con
+		.upload_file(channel, &format!("/{name}"), None, bytes.len() as u64, false, false)
+		.context("could not start the file upload")?;
+	Ok((handle, bytes))
+}
+
+/// Starts downloading a file from the channel we are in.
+fn fetch_file(con: &mut Connection, name: &str) -> Result<FiletransferHandle> {
+	let name = safe_file_name(name)?;
+	let channel = own_channel(con)?;
+	con.download_file(channel, &format!("/{name}"), None, None)
+		.context("could not start the file download")
+}
+
+/// The Downloads folder of this user, or the home folder when there is none.
+fn downloads_dir() -> std::path::PathBuf {
+	let home = std::env::var_os("USERPROFILE")
+		.or_else(|| std::env::var_os("HOME"))
+		.map(std::path::PathBuf::from)
+		.unwrap_or_else(|| std::path::PathBuf::from("."));
+	let dir = home.join("Downloads");
+	if dir.is_dir() { dir } else { home }
+}
+
+/// A path in `dir` for `name` that does not exist yet: "a.png", then "a (2).png", and so on.
+fn free_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+	let first = dir.join(name);
+	if !first.exists() {
+		return first;
+	}
+	let (stem, ext) = match name.rsplit_once('.') {
+		Some((s, e)) if !s.is_empty() => (s.to_owned(), format!(".{e}")),
+		_ => (name.to_owned(), String::new()),
+	};
+	(2..).map(|n| dir.join(format!("{stem} ({n}){ext}"))).find(|p| !p.exists()).unwrap()
+}
+
+/// Reads a downloaded file and saves it to the Downloads folder, then tells the UI where.
+async fn save_file(
+	events: mpsc::UnboundedSender<Event>,
+	conn_id: String,
+	name: String,
+	result: FileDownloadResult,
+) {
+	let size = result.size as usize;
+	if size == 0 || size > MAX_FILE_BYTES {
+		send_notice(&events, &conn_id, "file_failed", name);
+		return;
+	}
+	let mut stream = result.stream;
+	let mut bytes = vec![0u8; size];
+	match tokio::time::timeout(std::time::Duration::from_secs(120), stream.read_exact(&mut bytes)).await {
+		Ok(Ok(_)) => {}
+		_ => {
+			send_notice(&events, &conn_id, "file_failed", name);
+			return;
+		}
+	}
+	let path = free_path(&downloads_dir(), &name);
+	match std::fs::write(&path, &bytes) {
+		Ok(()) => send_notice(&events, &conn_id, "file_saved", path.display().to_string()),
+		Err(err) => send_notice(&events, &conn_id, "file_failed", format!("{name}: {err}")),
+	}
+}
+
 fn upload_avatar(con: &mut Connection, data: &str) -> Result<(FiletransferHandle, Vec<u8>)> {
 	let bytes = base64::engine::general_purpose::STANDARD
 		.decode(data.trim())
@@ -727,5 +857,33 @@ fn friendly(err: &anyhow::Error) -> String {
 		"Address not found. Check the spelling of the server address.".into()
 	} else {
 		msg
+	}
+}
+
+#[cfg(test)]
+mod file_tests {
+	use super::*;
+
+	#[test]
+	fn file_names_are_made_safe() {
+		assert_eq!(safe_file_name("report.pdf").unwrap(), "report.pdf");
+		assert_eq!(safe_file_name("C:\\Users\\me\\عکس.png").unwrap(), "عکس.png");
+		assert_eq!(safe_file_name("../../etc/passwd").unwrap(), "passwd");
+		assert_eq!(safe_file_name("a/b:c*d?.txt").unwrap(), "b_c_d_.txt");
+		assert_eq!(safe_file_name(".hidden").unwrap(), "hidden");
+		assert!(safe_file_name("").is_err());
+		assert!(safe_file_name("..").is_err());
+		assert!(safe_file_name(&"x".repeat(101)).is_err());
+	}
+
+	#[test]
+	fn free_path_adds_a_number_when_taken() {
+		let dir = std::env::temp_dir().join(format!("hamseda-free-{}", std::process::id()));
+		std::fs::create_dir_all(&dir).unwrap();
+		let first = free_path(&dir, "a.txt");
+		assert_eq!(first, dir.join("a.txt"));
+		std::fs::write(&first, b"x").unwrap();
+		assert_eq!(free_path(&dir, "a.txt"), dir.join("a (2).txt"));
+		std::fs::remove_dir_all(&dir).unwrap();
 	}
 }
