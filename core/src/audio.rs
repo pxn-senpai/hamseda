@@ -1013,3 +1013,46 @@ mod end_packet_tests {
 		assert!(!sender.highpass_on);
 	}
 }
+
+#[cfg(test)]
+mod quality_probe {
+	use super::*;
+	use audiopus::coder::Decoder;
+	use audiopus::{Channels, SampleRate};
+
+	fn rms(v: &[f32]) -> f64 {
+		(v.iter().map(|s| (*s as f64).powi(2)).sum::<f64>() / v.len() as f64).sqrt()
+	}
+
+	/// Guards the sending chart against regressions: a 140 Hz voice-like tone must keep its
+	/// level through the default high-pass filter and the Opus encoder (within 1.5 dB).
+	#[test]
+	fn default_send_chain_keeps_voice_level() {
+		let total = 48_000 * 2;
+		let input: Vec<f32> = (0..total)
+			.map(|i| {
+				let t = i as f32 / 48_000.0;
+				0.3 * ((2.0 * std::f32::consts::PI * 140.0 * t).sin()
+					+ 0.5 * (2.0 * std::f32::consts::PI * 280.0 * t).sin())
+			})
+			.collect();
+		let mut hp = HighPass::new(48_000.0, 80.0);
+		let mut filtered = input.clone();
+		hp.apply(&mut filtered);
+		let mut enc = Encoder::new().unwrap();
+		let mut dec = Decoder::new(SampleRate::Hz48000, Channels::Mono).unwrap();
+		let mut out = Vec::new();
+		let mut bytes = vec![0u8; MAX_OPUS_BYTES];
+		let mut dbuf = vec![0f32; FRAME_SAMPLES];
+		for chunk in filtered.chunks(FRAME_SAMPLES) {
+			let n = enc.encode(chunk, &mut bytes).unwrap();
+			let got = dec.decode_float(Some(&bytes[..n]), &mut dbuf[..], false).unwrap();
+			out.extend_from_slice(&dbuf[..got]);
+		}
+		let tail = &input[48_000..];
+		let hp_db = 20.0 * (rms(&filtered[48_000..]) / rms(tail)).log10();
+		let opus_db = 20.0 * (rms(&out[48_000..]) / rms(&filtered[48_000..])).log10();
+		assert!(hp_db > -1.5, "high-pass lost {hp_db:.2} dB");
+		assert!(opus_db > -1.5, "opus lost {opus_db:.2} dB");
+	}
+}
