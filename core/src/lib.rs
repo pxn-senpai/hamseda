@@ -10,4 +10,5 @@ pub mod identity;
 pub mod protocol;
 pub mod snapshot;
 pub mod session;
+pub mod soundpad;
 pub mod vault;

@@ -574,6 +574,8 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'chat', target: { kind: 'client', clientId: msg.clientId }, text: msg.text };
     case 'setAvatar':
       return { type: 'setAvatar', data: msg.data };
+    case 'playSound':
+      return { type: 'playSound', data: msg.data };
     case 'sendFile':
       return { type: 'sendFile', name: msg.name, data: msg.data };
     case 'fetchFile':

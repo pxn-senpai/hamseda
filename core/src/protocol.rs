@@ -242,6 +242,10 @@ pub enum Action {
 		name: String,
 		data: String,
 	},
+	/// Play a sound-pad clip (a WAV file, base64) to the channel we are in.
+	PlaySound {
+		data: String,
+	},
 	/// Download a file from the file area of the channel we are in, into the Downloads folder.
 	FetchFile {
 		name: String,

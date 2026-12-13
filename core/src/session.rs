@@ -611,6 +611,13 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 		Action::SetEchoCancel { on } => {
 			audio.sender.set_echo_cancel(on.then(|| audio.echo_tap.clone()));
 		}
+		Action::PlaySound { data } => {
+			let bytes = base64::engine::general_purpose::STANDARD
+				.decode(data.as_bytes())
+				.map_err(|e| anyhow::anyhow!("the sound is not valid base64: {e}"))?;
+			let clip = crate::soundpad::decode_wav(&bytes)?;
+			audio.sender.queue_pad(&clip);
+		}
 		Action::SetNoiseSuppression { on } => audio.sender.set_noise_suppression(on),
 		Action::SetMicHighPass { on } => audio.sender.set_highpass(on),
 		Action::SetNoiseAmount { amount } => audio.sender.set_noise_amount(amount),
