@@ -635,3 +635,74 @@ input[type='range'] {
 :root[data-theme='liquid'] {
   --text-muted: rgb(40 40 48 / 0.78);
 }
+
+/* ---------- Glass theme: neutral, with real glass depth (light from the top-left edge) ---------- */
+:root[data-theme='glass'] body {
+  background:
+    radial-gradient(circle at 20% 14%, rgb(255 255 255 / 0.34) 0, rgb(255 255 255 / 0) 24%),
+    radial-gradient(circle at 86% 78%, rgb(255 255 255 / 0.26) 0, rgb(255 255 255 / 0) 28%),
+    radial-gradient(circle at 56% 44%, rgb(255 255 255 / 0.07) 0, rgb(255 255 255 / 0) 40%),
+    linear-gradient(135deg, #5a5b63 0%, #232429 45%, #55565e 100%) fixed;
+}
+:root[data-theme='glass'] .rail,
+:root[data-theme='glass'] .left-col,
+:root[data-theme='glass'] .members,
+:root[data-theme='glass'] .composer {
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.03) 42%, rgb(255 255 255 / 0.07) 100%);
+  border-color: rgb(255 255 255 / 0.32);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 1px 0 0 rgb(255 255 255 / 0.14),
+    0 18px 50px rgb(0 0 0 / 0.36);
+}
+
+/* ---------- Liquid theme: neutral frosted glass, names readable ---------- */
+/* The blue cast came from boosting colours behind the panels, so the saturation boost is removed. */
+:root[data-theme='liquid'] .rail,
+:root[data-theme='liquid'] .left-col,
+:root[data-theme='liquid'] .members,
+:root[data-theme='liquid'] .chat-area,
+:root[data-theme='liquid'] .composer {
+  backdrop-filter: blur(var(--glass-blur)) saturate(100%) brightness(1.03);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(100%) brightness(1.03);
+}
+/* Names keep their role colours, darkened so they read on the light glass. */
+:root[data-theme='liquid'] .m-name,
+:root[data-theme='liquid'] .u-name {
+  filter: brightness(0.6) saturate(1.2);
+}
+/* Liquid: the channel and member cards also sampled the background with a colour boost,
+   which turned them blue. They keep the neutral glass now. */
+:root[data-theme='liquid'] .channels > li:has(> button.channel),
+:root[data-theme='liquid'] .members section,
+:root[data-theme='liquid'] .srv-home .srv-card {
+  backdrop-filter: blur(var(--glass-blur)) saturate(100%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(100%);
+}
+/* Liquid: a neutral grey background, so the glass panels do not pick up a blue cast. */
+:root[data-theme='liquid'] body {
+  background: linear-gradient(135deg, #e4e4e6 0%, #cbcbce 50%, #ececee 100%) fixed;
+}
+
+/* Liquid: the cards and home glows used the blue accent as a tint, so they looked blue. Use neutral white glass instead. */
+:root[data-theme='liquid'] {
+  --hg-top: rgb(255 255 255 / 0.6);
+  --hg-bottom: rgb(255 255 255 / 0.32);
+  --hg-edge: rgb(255 255 255 / 0.8);
+}
+:root[data-theme='liquid'] .srv-home {
+  background: var(--bg-chat);
+}
+
+/* Glass: the connection filter and search pill were too faint on the grey glass, so they get a darker base. */
+:root[data-theme='glass'] .srv-home .srv-seg {
+  background: rgb(0 0 0 / 0.28);
+  border-color: rgb(255 255 255 / 0.18);
+}
+:root[data-theme='glass'] .srv-home .srv-seg button {
+  color: rgb(255 255 255 / 0.9);
+}
+:root[data-theme='glass'] .srv-home .srv-seg .on {
+  background: rgb(255 255 255 / 0.3);
+  color: #fff;
+}

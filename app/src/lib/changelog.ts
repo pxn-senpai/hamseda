@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.86': {
+    fa: [
+      'تم شیشه‌ای و تم سبک اپل (Liquid) بی‌رنگ‌تر شد؛ دیگر به آبی نمی‌زند',
+      'کارت‌های صفحه‌ی اصلی در تم شیشه‌ای و Liquid خواناتر شدند',
+      'فیلتر اتصال (همه / متصل / قطع) در تم شیشه‌ای خواناتر است',
+    ],
+    en: [
+      'Glass and Liquid themes are neutral now and no longer tint blue',
+      'Home page cards are easier to read in the Glass and Liquid themes',
+      'The connection filter (All / Connected / Offline) is easier to read in the Glass theme',
+    ],
+  },
   '0.2.85': {
     fa: [
       'صدای ارسالی و دریافتی دوباره واضح‌تر است: محدودکننده‌ی صدای بلندگو پیش‌فرض خاموش شد و بهره‌ی میکروفون صدای بلند را فشرده نمی‌کند',
