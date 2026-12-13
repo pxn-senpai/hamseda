@@ -350,7 +350,8 @@ impl Playback {
 			muted: false,
 			gains: std::collections::HashMap::new(),
 			master: 1.0,
-			limiter_on: true,
+			// Off by default: plain clipping keeps loud voices clear. The soft limiter squashed peaks.
+			limiter_on: false,
 			tap: crate::echo::RenderTap::new(),
 		};
 		(playback, tx)

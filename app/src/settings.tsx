@@ -266,7 +266,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     loadNumber('hamseda.soundVolume', 0, 100, 100),
   );
   const [speakerLimiter, setSpeakerLimiterState] = useState(
-    () => load('hamseda.speakerLimiter', ['on', 'off'], 'on') === 'on',
+    () => load('hamseda.speakerLimiter', ['on', 'off'], 'off') === 'on',
   );
   const [bindings, setBindingsState] = useState<Bindings>(() => {
     try {
