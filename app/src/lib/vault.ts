@@ -23,8 +23,11 @@ export const vaultChangePassword = (oldPassword: string, newPassword: string) =>
 export const vaultDisable = (password: string) => invoke<void>('vault_disable', { password });
 export const vaultBackup = (backupPassword: string) => invoke<string>('vault_backup', { backupPassword });
 export const vaultListBackups = () => invoke<string[]>('vault_list_backups');
-export const vaultRestorePreview = (fileName: string, backupPassword: string) =>
-  invoke<string[]>('vault_restore_preview', { fileName, backupPassword });
+export const vaultExportToDownloads = (backupPassword: string) =>
+  invoke<string>('vault_export_to_downloads', { backupPassword });
+export const vaultListDownloads = () => invoke<string[]>('vault_list_downloads');
+export const vaultRestorePreview = (fileName: string, backupPassword: string, fromDownloads = false) =>
+  invoke<string[]>('vault_restore_preview', { fileName, backupPassword, fromDownloads });
 export const vaultRestoreApply = (choices: Record<string, 'keep' | 'backup'>) =>
   invoke<number>('vault_restore_apply', { choices });
 export const vaultResetFromBackup = (fileName: string, backupPassword: string, newPassword: string) =>

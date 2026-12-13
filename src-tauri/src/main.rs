@@ -510,6 +510,17 @@ fn lock_vault(state: &AppState) -> Result<std::sync::MutexGuard<'_, VaultState>,
 	state.vault.lock().map_err(|_| "internal lock error".to_string())
 }
 
+/// Path of a backup in the Downloads folder. Only plain .avabackup file names are accepted.
+fn download_backup_path(file_name: &str) -> Result<PathBuf, String> {
+	let ok = file_name.ends_with(".avabackup")
+		&& !file_name.contains(['/', '\\'])
+		&& file_name != ".avabackup";
+	if !ok {
+		return Err("this backup file is not allowed".into());
+	}
+	Ok(downloads_dir().join(file_name))
+}
+
 /// Path of a backup chosen in the list. Only plain file names inside the backups folder are accepted.
 fn backup_path(app: &AppHandle, file_name: &str) -> Result<PathBuf, String> {
 	let ok = file_name.ends_with(".avabackup")
@@ -610,25 +621,84 @@ fn vault_disable(app: AppHandle, state: State<'_, AppState>, password: String) -
 }
 
 /// Makes an encrypted backup of the identities, protected by the backup password. Returns the file name.
-#[tauri::command]
-fn vault_backup(app: AppHandle, state: State<'_, AppState>, backup_password: String) -> Result<String, String> {
-	let guard = lock_vault(&state)?;
-	let vault_on = vault_file(&app)?.exists();
+/// The encrypted backup of this user's identities, as file contents.
+fn backup_bytes(app: &AppHandle, state: &AppState, backup_password: &str) -> Result<Vec<u8>, String> {
+	let guard = lock_vault(state)?;
+	let vault_on = vault_file(app)?.exists();
 	if vault_on && guard.key.is_none() {
 		return Err("the vault is locked".into());
 	}
-	let bundle = vault::collect_bundle(&identities_dir(&app)?, guard.key.as_ref()).map_err(err)?;
+	let bundle = vault::collect_bundle(&identities_dir(app)?, guard.key.as_ref()).map_err(err)?;
 	let plain = vault::bundle_bytes(&bundle).map_err(err)?;
-	let data = vault::create_backup(&backup_password, &plain).map_err(err)?;
+	vault::create_backup(backup_password, &plain).map_err(err)
+}
+
+fn backup_stamp() -> String {
 	let secs = std::time::SystemTime::now()
 		.duration_since(std::time::UNIX_EPOCH)
 		.map(|d| d.as_secs())
 		.unwrap_or(0);
-	let name = format!("ava-backup-{secs}.avabackup");
+	format!("ava-backup-{secs}.avabackup")
+}
+
+#[tauri::command]
+fn vault_backup(app: AppHandle, state: State<'_, AppState>, backup_password: String) -> Result<String, String> {
+	let data = backup_bytes(&app, &state, &backup_password)?;
+	let name = backup_stamp();
 	let dir = backups_dir(&app)?;
 	std::fs::create_dir_all(&dir).map_err(err)?;
 	std::fs::write(dir.join(&name), data).map_err(err)?;
 	Ok(name)
+}
+
+/// Saves a backup into the Downloads folder, so it can be copied to another computer.
+/// Returns the full path of the saved file.
+#[tauri::command]
+fn vault_export_to_downloads(app: AppHandle, state: State<'_, AppState>, backup_password: String) -> Result<String, String> {
+	let data = backup_bytes(&app, &state, &backup_password)?;
+	let dir = downloads_dir();
+	let path = free_download_path(&dir, &backup_stamp());
+	std::fs::write(&path, data).map_err(err)?;
+	Ok(path.display().to_string())
+}
+
+/// Backup files in the Downloads folder (for importing a backup made on another computer), newest first.
+#[tauri::command]
+fn vault_list_downloads() -> Result<Vec<String>, String> {
+	let mut names: Vec<String> = match std::fs::read_dir(downloads_dir()) {
+		Ok(entries) => entries
+			.filter_map(|e| e.ok())
+			.filter_map(|e| e.file_name().into_string().ok())
+			.filter(|n| n.ends_with(".avabackup") && !n.contains(['/', '\\']) && n != ".avabackup")
+			.collect(),
+		Err(_) => Vec::new(),
+	};
+	names.sort();
+	names.reverse();
+	Ok(names)
+}
+
+/// The Downloads folder of this user, or the home folder when there is none.
+fn downloads_dir() -> PathBuf {
+	let home = std::env::var_os("USERPROFILE")
+		.or_else(|| std::env::var_os("HOME"))
+		.map(PathBuf::from)
+		.unwrap_or_else(|| PathBuf::from("."));
+	let dir = home.join("Downloads");
+	if dir.is_dir() { dir } else { home }
+}
+
+/// A path in `dir` that does not exist yet, adding " (2)", " (3)"... before the extension if needed.
+fn free_download_path(dir: &std::path::Path, name: &str) -> PathBuf {
+	let first = dir.join(name);
+	if !first.exists() {
+		return first;
+	}
+	let (stem, ext) = match name.rsplit_once('.') {
+		Some((s, e)) => (s.to_owned(), format!(".{e}")),
+		None => (name.to_owned(), String::new()),
+	};
+	(2..).map(|n| dir.join(format!("{stem} ({n}){ext}"))).find(|p| !p.exists()).unwrap()
 }
 
 /// Backup files in the backups folder, newest first.
@@ -655,9 +725,15 @@ fn vault_restore_preview(
 	state: State<'_, AppState>,
 	file_name: String,
 	backup_password: String,
+	from_downloads: Option<bool>,
 ) -> Result<Vec<String>, String> {
 	require_unlocked(&app, &state)?;
-	let data = std::fs::read(backup_path(&app, &file_name)?).map_err(err)?;
+	let path = if from_downloads == Some(true) {
+		download_backup_path(&file_name)?
+	} else {
+		backup_path(&app, &file_name)?
+	};
+	let data = std::fs::read(path).map_err(err)?;
 	let plain = password_attempt(&state, true, || vault::open_backup(&backup_password, &data).map_err(err))?;
 	let bundle = vault::parse_bundle(&plain).map_err(err)?;
 	let mut guard = lock_vault(&state)?;
@@ -889,6 +965,8 @@ fn main() {
 			vault_backup,
 			vault_list_backups,
 			vault_restore_preview,
+			vault_export_to_downloads,
+			vault_list_downloads,
 			vault_restore_apply,
 			vault_reset_from_backup
 		])

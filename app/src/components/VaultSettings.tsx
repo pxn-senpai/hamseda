@@ -8,6 +8,8 @@ import {
   vaultDisable,
   vaultEnable,
   vaultListBackups,
+  vaultListDownloads,
+  vaultExportToDownloads,
   vaultRestoreApply,
   vaultRestorePreview,
   waitSecondsFrom,
@@ -190,18 +192,32 @@ function BackupSection({ t, onMessage, onError }: { t: T; onMessage: (s: string)
   const [backupPassword, setBackupPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [backups, setBackups] = useState<string[]>([]);
+  const [downloads, setDownloads] = useState<string[]>([]);
+  // Backups in the app folder are plain names; files in Downloads are prefixed with "dl:".
   const [file, setFile] = useState('');
   const [openPassword, setOpenPassword] = useState('');
   const [conflicts, setConflicts] = useState<string[] | null>(null);
   const [choices, setChoices] = useState<Record<string, 'keep' | 'backup'>>({});
 
   function reloadList() {
-    vaultListBackups()
-      .then((list) => {
-        setBackups(list);
-        setFile((cur) => (list.includes(cur) ? cur : (list[0] ?? '')));
-      })
-      .catch(() => setBackups([]));
+    const dl = vaultListDownloads().catch(() => [] as string[]);
+    Promise.all([vaultListBackups().catch(() => [] as string[]), dl]).then(([list, dlList]) => {
+      setBackups(list);
+      setDownloads(dlList);
+      const all = [...list, ...dlList.map((n) => `dl:${n}`)];
+      setFile((cur) => (all.includes(cur) ? cur : (all[0] ?? '')));
+    });
+  }
+  async function exportToDownloads() {
+    try {
+      const path = await vaultExportToDownloads(backupPassword);
+      setBackupPassword('');
+      setRepeat('');
+      onMessage(`${t('secExportSaved')} ${path}`);
+      reloadList();
+    } catch (err) {
+      onError(err);
+    }
   }
   useEffect(reloadList, []);
 
@@ -221,7 +237,8 @@ function BackupSection({ t, onMessage, onError }: { t: T; onMessage: (s: string)
   async function open(e: FormEvent) {
     e.preventDefault();
     try {
-      const list = await vaultRestorePreview(file, openPassword);
+      const fromDl = file.startsWith('dl:');
+      const list = await vaultRestorePreview(fromDl ? file.slice(3) : file, openPassword, fromDl);
       setOpenPassword('');
       setConflicts(list);
       setChoices(Object.fromEntries(list.map((name) => [name, 'keep' as const])));
@@ -250,10 +267,12 @@ function BackupSection({ t, onMessage, onError }: { t: T; onMessage: (s: string)
         <input type="password" className="vault-input" dir="ltr" aria-label={t('secBackupPassword')} placeholder={t('secBackupPassword')} value={backupPassword} onChange={(e) => setBackupPassword(e.target.value)} />
         <input type="password" className="vault-input" dir="ltr" aria-label={t('secPasswordRepeat')} placeholder={t('secPasswordRepeat')} value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         <button type="submit" className="btn" disabled={backupPassword.length < VAULT_MIN_CHARS || repeat !== backupPassword}>{t('secCreateBackup')}</button>
+        <button type="button" className="btn" disabled={backupPassword.length < VAULT_MIN_CHARS || repeat !== backupPassword} onClick={exportToDownloads}>{t('secExport')}</button>
       </form>
+      <p className="hint">{t('secExportNote')}</p>
 
       <span>{t('secRestoreTitle')}</span>
-      {backups.length === 0 ? (
+      {backups.length + downloads.length === 0 ? (
         <p className="hint">{t('secNoBackups')}</p>
       ) : (
         <form onSubmit={open} className="vault-form">
@@ -262,6 +281,9 @@ function BackupSection({ t, onMessage, onError }: { t: T; onMessage: (s: string)
             <select value={file} onChange={(e) => setFile(e.target.value)} dir="ltr">
               {backups.map((b) => (
                 <option key={b} value={b}>{b}</option>
+              ))}
+              {downloads.map((b) => (
+                <option key={`dl:${b}`} value={`dl:${b}`}>{`${t('secFromDownloads')}: ${b}`}</option>
               ))}
             </select>
           </label>
