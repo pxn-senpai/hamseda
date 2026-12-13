@@ -88,8 +88,9 @@ pub fn soft_limit(x: f32) -> f32 {
 /// Multiplies every sample by `gain` and keeps the result in the valid range (-1..1),
 /// so a loud microphone cannot wrap around or distort the encoder.
 pub fn apply_gain(frame: &mut [f32], gain: f32) {
+	// Hard clip to full scale, as before: the soft limiter bent every peak above 80%, even at 100% gain.
 	for s in frame.iter_mut() {
-		*s = soft_limit(*s * gain);
+		*s = (*s * gain).clamp(-1.0, 1.0);
 	}
 }
 
@@ -894,10 +895,11 @@ mod priority1_tests {
 	fn gain_scales_and_clamps_to_full_scale() {
 		let mut frame = vec![0.25, -0.25, 0.9];
 		apply_gain(&mut frame, 2.0);
-		// 1.8 is softly limited: it stays below full scale instead of hard-clipping.
-		assert_eq!(frame[0], 0.5);
-		assert_eq!(frame[1], -0.5);
-		assert!(frame[2] > 0.8 && frame[2] < 1.0, "got {}", frame[2]);
+		// 1.8 is clipped to full scale; quiet samples are only scaled.
+		assert_eq!(frame, vec![0.5, -0.5, 1.0]);
+		let mut unity = vec![0.95, -0.9];
+		apply_gain(&mut unity, 1.0);
+		assert_eq!(unity, vec![0.95, -0.9]); // 100% gain leaves loud voices untouched
 		let mut silent = vec![0.5, -0.5];
 		apply_gain(&mut silent, 0.0);
 		assert_eq!(silent, vec![0.0, 0.0]);
