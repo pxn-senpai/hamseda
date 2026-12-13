@@ -195,6 +195,8 @@ pub struct Sender {
 	denoiser: Option<Box<DenoiseState<'static>>>,
 	/// Whether the low-frequency filter (removes rumble and handling noise) is applied.
 	highpass_on: bool,
+	/// Echo canceller, present only while the option is on.
+	echo: Option<crate::echo::EchoCancel>,
 	/// How much of the denoised signal is used: 0.0 keeps the raw voice, 1.0 is fully denoised.
 	noise_amount: f32,
 	packet_id: u16,
@@ -213,6 +215,7 @@ impl Sender {
 			gain: 1.0,
 			denoiser: None,
 			highpass_on: true,
+			echo: None,
 			noise_amount: 1.0,
 			packet_id: 0,
 			buf: vec![0; MAX_OPUS_BYTES],
@@ -238,6 +241,12 @@ impl Sender {
 		self.denoiser = if on { Some(DenoiseState::new()) } else { None };
 	}
 
+	/// Turns echo cancellation on or off. `tap` is the playback side's record of what is
+	/// played; pass `None` to turn it off. Turning it on starts with a fresh canceller.
+	pub fn set_echo_cancel(&mut self, tap: Option<crate::echo::RenderTap>) {
+		self.echo = tap.map(crate::echo::EchoCancel::new);
+	}
+
 	/// Turns the low-frequency filter on or off.
 	pub fn set_highpass(&mut self, on: bool) {
 		self.highpass_on = on;
@@ -258,6 +267,10 @@ impl Sender {
 			// Keep the filter's memory in step, so turning it back on does not click.
 			let mut ignored = filtered.clone();
 			self.highpass.apply(&mut ignored);
+		}
+		// Echo cancellation runs before the gain, so the reference level matches the speaker.
+		if let Some(echo) = self.echo.as_mut() {
+			echo.process(&mut filtered);
 		}
 		apply_gain(&mut filtered, self.gain);
 		if let Some(denoiser) = self.denoiser.as_mut() {
@@ -310,6 +323,8 @@ pub struct Playback {
 	pub master: f32,
 	/// Soft limiter on the output (on). When off, peaks are only hard-clipped at full scale.
 	pub limiter_on: bool,
+	/// What is played, for the echo canceller to remove from the microphone.
+	pub tap: crate::echo::RenderTap,
 }
 
 /// How loud one speaker is for us: `volume` 1.0 is normal, 2.0 is double. `muted` silences them.
@@ -336,6 +351,7 @@ impl Playback {
 			gains: std::collections::HashMap::new(),
 			master: 1.0,
 			limiter_on: true,
+			tap: crate::echo::RenderTap::new(),
 		};
 		(playback, tx)
 	}
@@ -363,6 +379,8 @@ impl Playback {
 				*s = limit(*s * self.master);
 			}
 		}
+		// Record the output (silence when deafened) as the echo reference.
+		self.tap.push_stereo(out);
 	}
 }
 
