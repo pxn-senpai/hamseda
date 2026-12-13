@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.87': {
+    fa: [
+      'دو دایره‌ی رنگی پس‌زمینه‌ی صفحه‌ی اصلی حذف شد',
+      'تم شیشه‌ای و تم Liquid بی‌رنگ‌تر و خواناتر شدند',
+    ],
+    en: [
+      'The two coloured circles behind the home page are removed',
+      'Glass and Liquid themes are more neutral and easier to read',
+    ],
+  },
   '0.2.86': {
     fa: [
       'تم شیشه‌ای و تم سبک اپل (Liquid) بی‌رنگ‌تر شد؛ دیگر به آبی نمی‌زند',
