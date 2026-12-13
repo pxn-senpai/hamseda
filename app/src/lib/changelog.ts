@@ -1,6 +1,24 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.90': {
+    fa: [
+      'ساوندپد: صداهای WAV خودتان را اضافه کنید و برای همه‌ی اعضای کانال پخش کنید (دکمه‌ی بلندگو کنار نوشتن پیام)',
+      'ستون چنل‌های صوتی و ستون اعضا ساده‌تر و مرتب‌تر شدند',
+      'تعداد اعضای هر گروه کنار عنوان آن نمایش داده می‌شود',
+      'کلیک یا راست‌کلیک روی عضو، کارت مشخصات او را باز می‌کند',
+      'ستون اعضا اسکرول می‌شود و همه‌ی اعضا و رباتها قابل دیدن‌اند',
+      'فیلتر همه / متصل / قطع درست کار می‌کند',
+    ],
+    en: [
+      'Sound pad: add your own WAV sounds and play them to everyone in the channel (speaker button next to the message box)',
+      'Voice channel and member columns are cleaner and tidier',
+      'The member count is shown next to each group title',
+      'Click or right-click a member to open their profile card',
+      'The member list scrolls, so every member and bot can be seen',
+      'The All / Connected / Offline filter works correctly',
+    ],
+  },
   '0.2.89': {
     fa: [
       'کیفیت صدای ورودی بهتر شد: بیت‌ریت ۶۴ کیلوبیت، پیچیدگی بیشتر و تصحیح خطا روشن است',
