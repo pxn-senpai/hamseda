@@ -730,3 +730,29 @@ input[type='range'] {
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
+
+/* ---- Member column: same calm cards as the voice column ---- */
+.members section {
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 8px;
+  background: color-mix(in srgb, var(--bg-input) 55%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.members section h4 {
+  margin: 6px 8px 4px;
+  color: var(--text-muted);
+}
+.members section .member-row {
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+.members section .member-row:hover {
+  background: var(--bg-hover);
+}
+
+/* Composer: a little breathing room between the typed text and the buttons. */
+.composer textarea {
+  padding-inline: 4px 12px;
+}
