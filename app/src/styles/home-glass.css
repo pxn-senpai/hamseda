@@ -590,3 +590,38 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
     grid-column: 1 / -1;
   }
 }
+
+/* Sliders always run left to right, so the thumb position matches the number shown
+   (in an RTL page a browser would flip them and 100% would sit at the left end). */
+input[type='range'] {
+  direction: ltr;
+}
+
+/* Channel file panel: its own full-width row above the message buttons. */
+.composer:has(> .file-panel) {
+  flex-wrap: wrap;
+}
+.composer > .file-panel {
+  flex: 0 0 100%;
+  order: -1;
+}
+
+/* Phone: the emoji button is left to the phone keyboard, and the other buttons are smaller,
+   so the message box keeps enough width to type in. */
+@media (max-width: 520px) {
+  .composer button[aria-label='ایموجی'] {
+    display: none;
+  }
+  .composer .icon-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+}
+
+/* Advanced settings: the cards keep a clear gap between them. */
+.st-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
