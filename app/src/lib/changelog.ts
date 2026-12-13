@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.88': {
+    fa: [
+      'کارت مشخصات عضو با کلیک چپ و راست‌کلیک روی اسم باز می‌شود و دیده می‌شود',
+      'ستون اعضا اسکرول می‌شود و همه‌ی اعضا و ربات‌ها قابل دیدن‌اند',
+      'فیلتر همه / متصل / قطع درست کار می‌کند و قرص انتخاب زیر گزینه‌ی درست می‌نشیند',
+    ],
+    en: [
+      'Click or right-click a member to open their profile card, which is now fully visible',
+      'The member list scrolls, so every member and bot can be seen',
+      'The All / Connected / Offline filter works, and its pill sits under the selected option',
+    ],
+  },
   '0.2.87': {
     fa: [
       'دو دایره‌ی رنگی پس‌زمینه‌ی صفحه‌ی اصلی حذف شد',

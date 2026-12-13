@@ -468,14 +468,16 @@ input[type='checkbox']:disabled { opacity: .5; cursor: default; }
 /* ---- Motion ---- */
 
 /* Status filter (all / connected / disconnected): one pill slides between the options. */
-.srv-seg[data-seg] { position: relative; isolation: isolate; }
+.srv-seg[data-seg] { position: relative; isolation: isolate; gap: 0; }
+/* Equal-width options with no gap, so the pill lands exactly under the selected option. */
+.srv-seg[data-seg] button { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
 .srv-seg[data-seg]::before {
   content: '';
   position: absolute;
-  top: 4px;
-  bottom: 4px;
-  inset-inline-start: 4px;
-  width: calc((100% - 8px) / var(--seg-count, 1));
+  top: 3px;
+  bottom: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / var(--seg-count, 1));
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 35%, transparent);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
