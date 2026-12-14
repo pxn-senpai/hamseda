@@ -34,8 +34,8 @@ fn visible_groups(groups: &HashMap<ServerGroupId, ServerGroup>) -> Vec<Group> {
 }
 
 pub(crate) fn is_normal_group(g: &ServerGroup) -> bool {
-	// tsclientlib exposes the group type; only "normal" (1) groups are user-facing.
-	format!("{:?}", g.group_type).to_ascii_lowercase().contains("normal")
+	// tsclientlib names the type "Regular" (server group type 1). Template and Query groups are not ranks.
+	format!("{:?}", g.group_type).to_ascii_lowercase().contains("regular")
 }
 
 /// Builds the full snapshot the UI renders. `own` is our own client id, if known.
