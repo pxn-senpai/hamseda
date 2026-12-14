@@ -190,6 +190,29 @@ async fn connect_server(
 	Ok(())
 }
 
+/// What the admin panel asks ServerQuery to run.
+#[derive(serde::Deserialize)]
+struct QueryRequest {
+	host: String,
+	port: u16,
+	login: String,
+	password: String,
+	server_id: u32,
+	command: String,
+	#[serde(default)]
+	args: std::collections::HashMap<String, String>,
+}
+
+/// Runs one allowed ServerQuery command and returns its rows (the admin panel's read and unban calls).
+#[tauri::command]
+async fn query_run(req: QueryRequest) -> Result<Vec<hamseda_core::query::Row>, String> {
+	let mut args: Vec<(String, String)> = req.args.into_iter().collect();
+	args.sort();
+	hamseda_core::query::run(&req.host, req.port, &req.login, &req.password, req.server_id, &req.command, &args)
+		.await
+		.map_err(|e| format!("{e:#}"))
+}
+
 /// Lists microphones and speakers for the settings screen.
 #[tauri::command]
 fn list_audio_devices() -> hamseda_core::audio::AudioDevices {
@@ -939,6 +962,7 @@ fn main() {
 		})
 		.invoke_handler(tauri::generate_handler![
 			connect_server,
+			query_run,
 			ptt_set_key,
 			overlay::overlay_set_enabled,
 			overlay::overlay_set_hotkey,

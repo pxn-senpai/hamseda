@@ -8,6 +8,7 @@ pub mod audio;
 pub mod echo;
 pub mod identity;
 pub mod protocol;
+pub mod query;
 pub mod snapshot;
 pub mod session;
 pub mod soundpad;

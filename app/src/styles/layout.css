@@ -3832,3 +3832,17 @@ kbd {
 .file-list em { font-style: normal; opacity: 0.6; font-size: 12px; flex: 0 0 auto; }
 .file-empty { margin: 6px 4px; opacity: 0.65; font-size: 13px; }
 .file-crumb { display: flex; align-items: center; gap: 6px; padding: 2px 6px 6px; font-size: 12px; opacity: 0.8; }
+
+/* Admin panel (ServerQuery). */
+.query-warn { font-size: 12px; opacity: 0.8; margin: 0 0 10px; }
+.query-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.query-tabs { display: flex; gap: 6px; margin: 12px 0 8px; flex-wrap: wrap; }
+.query-tabs button { padding: 6px 12px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; font: inherit; opacity: 0.7; }
+.query-tabs button.on { opacity: 1; font-weight: 600; }
+.query-tabs button:disabled { opacity: 0.35; cursor: default; }
+.query-error { color: #e5484d; font-size: 13px; }
+.query-empty { opacity: 0.65; font-size: 13px; }
+.query-table-wrap { max-height: 320px; overflow: auto; border-radius: 10px; }
+.query-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.query-table th, .query-table td { padding: 6px 8px; text-align: start; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); white-space: nowrap; }
+.query-table th { position: sticky; top: 0; background: var(--bg-chat, transparent); opacity: 0.8; }

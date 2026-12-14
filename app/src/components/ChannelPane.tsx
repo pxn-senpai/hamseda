@@ -22,6 +22,7 @@ import { getChannelTags, tagColor } from '../lib/tags';
 import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
 import { ChannelDialog, type ChannelMode } from './ChannelDialog';
+import { QueryPanel } from './QueryPanel';
 
 interface Props {
   server: ServerState;
@@ -57,6 +58,7 @@ export function ChannelPane({
   onChannelAdmin,
 }: Props) {
   const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string } | null>(null);
+  const [queryOpen, setQueryOpen] = useState(false);
   const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
   const { t } = useSettings();
   const copyText = (value: string) => {
@@ -132,6 +134,9 @@ export function ChannelPane({
             <>
               <div className="menu-cover" onClick={() => setMenuOpen(false)} />
               <ul className="menu" role="menu" onClick={() => setMenuOpen(false)}>
+                <li role="menuitem" onClick={() => setQueryOpen(true)}>
+                  {t('queryOpen')}
+                </li>
                 {server.status === 'connected' || server.status === 'connecting' ? (
                   <li role="menuitem" onClick={onDisconnect}>
                     {t('disconnect')}
@@ -359,6 +364,7 @@ export function ChannelPane({
           />
         );
       })()}
+      {queryOpen && <QueryPanel server={server.config} onClose={() => setQueryOpen(false)} />}
       {chDialog && (
         <ChannelDialog
           mode={chDialog.mode}
