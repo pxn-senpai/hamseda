@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal } from './Modal';
 import { useSettings } from '../settings';
 
-export type ModKind = 'poke' | 'kick' | 'kickServer' | 'ban' | 'away';
+export type ModKind = 'poke' | 'kick' | 'kickServer' | 'ban' | 'away' | 'talk' | 'token';
 
 interface Props {
   kind: ModKind;
@@ -23,11 +23,25 @@ export function ModerateDialog({ kind, name, onClose, onConfirm }: Props) {
   const { t } = useSettings();
   const [text, setText] = useState('');
   const [banIndex, setBanIndex] = useState(0);
-  const title =
-    kind === 'away'
-      ? t('modAway')
-      : `${kind === 'poke' ? t('modPoke') : kind === 'ban' ? t('modBan') : t(kind === 'kick' ? 'modKick' : 'modKickServer')}${name ? ` · ${name}` : ''}`;
-  const textLabel = kind === 'poke' ? t('modPokeText') : kind === 'away' ? t('modAwayText') : t('modReason');
+  const titles: Record<ModKind, string> = {
+    away: t('modAway'),
+    talk: t('modTalkRequest'),
+    token: t('modUseToken'),
+    poke: t('modPoke'),
+    ban: t('modBan'),
+    kick: t('modKick'),
+    kickServer: t('modKickServer'),
+  };
+  const title = `${titles[kind]}${name ? ` · ${name}` : ''}`;
+  const textLabel = {
+    away: t('modAwayText'),
+    talk: t('modTalkText'),
+    token: t('modTokenText'),
+    poke: t('modPokeText'),
+    ban: t('modReason'),
+    kick: t('modReason'),
+    kickServer: t('modReason'),
+  }[kind];
   const confirm = () => {
     const seconds = kind === 'ban' ? BAN_CHOICES[banIndex].seconds : undefined;
     onConfirm({ text: text.trim(), seconds });

@@ -229,6 +229,21 @@ pub enum Action {
 		#[serde(default)]
 		message: Option<String>,
 	},
+	/// Asks for talk power in a moderated channel (`on: true`), or cancels the request.
+	RequestTalkPower {
+		on: bool,
+		#[serde(default)]
+		message: Option<String>,
+	},
+	/// Moderator: gives (`granted: true`) or takes back talk power from a client.
+	GrantTalkPower {
+		client_id: u16,
+		granted: bool,
+	},
+	/// Uses a privilege key (token) to get the rights it gives.
+	UsePrivilegeKey {
+		token: String,
+	},
 	/// `None` means "leave as it is".
 	SetMuted {
 		#[serde(default)]

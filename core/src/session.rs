@@ -10,7 +10,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, Mutex as AsyncMutex};
 use base64::Engine as _;
 use tsclientlib::prelude::{M2BClientMoveExt, M2BClientUpdateExt};
-use tsclientlib::messages::c2s::{OutBanClientPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart};
+use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutPrivilegeKeyUsePart};
 use tsclientlib::{ChannelId, ClientId, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
 
 use std::collections::{HashMap, HashSet};
@@ -734,6 +734,28 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 				channel_password: None,
 			}
 			.send(con)?;
+		}
+		Action::RequestTalkPower { on, message } => {
+			let state = con.get_state()?;
+			let mut update = state.client_update();
+			let text = message.as_deref().map(str::trim).filter(|m| !m.is_empty());
+			update = update.set_talk_power_request(if on { Some(text.unwrap_or("")) } else { None });
+			update.send(con)?;
+		}
+		Action::GrantTalkPower { client_id, granted } => {
+			OutClientEditPart {
+				client_id: ClientId(client_id),
+				description: None,
+				talk_power_granted: Some(granted),
+			}
+			.send(con)?;
+		}
+		Action::UsePrivilegeKey { token } => {
+			let token = token.trim().to_owned();
+			if token.is_empty() || token.len() > 200 {
+				return Err(anyhow!("the token is not valid"));
+			}
+			OutPrivilegeKeyUsePart { token: token.into() }.send(con)?;
 		}
 		Action::SetAway { message } => {
 			let state = con.get_state()?;

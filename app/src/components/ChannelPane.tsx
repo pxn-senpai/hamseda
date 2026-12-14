@@ -271,10 +271,24 @@ export function ChannelPane({
                                 items.push({ label: t('modKick'), danger: true, onSelect: ask('kick') });
                                 items.push({ label: t('modKickServer'), danger: true, onSelect: ask('kickServer') });
                                 items.push({ label: t('modBan'), danger: true, onSelect: ask('ban') });
+                                items.push({
+                                  label: t('modTalkGrant'),
+                                  onSelect: () => onModerate({ type: 'grantTalkPower', clientId: u.id, granted: true }),
+                                });
+                                items.push({
+                                  label: t('modTalkTake'),
+                                  onSelect: () => onModerate({ type: 'grantTalkPower', clientId: u.id, granted: false }),
+                                });
                                 items.push('sep');
                               }
                             } else if (onModerate) {
                               items.push({ label: t('modAway'), onSelect: () => setMod({ kind: 'away' }) });
+                              items.push({ label: t('modTalkRequest'), onSelect: () => setMod({ kind: 'talk' }) });
+                              items.push({
+                                label: t('modTalkCancel'),
+                                onSelect: () => onModerate({ type: 'requestTalkPower', on: false }),
+                              });
+                              items.push({ label: t('modUseToken'), onSelect: () => setMod({ kind: 'token' }) });
                               if (u.away) items.push({ label: t('modAwayBack'), onSelect: () => onModerate({ type: 'setAway', message: null }) });
                               items.push('sep');
                             }
@@ -341,6 +355,8 @@ export function ChannelPane({
           onConfirm={({ text, seconds }) => {
             if (!onModerate) return;
             if (mod.kind === 'away') onModerate({ type: 'setAway', message: text || null });
+            else if (mod.kind === 'talk') onModerate({ type: 'requestTalkPower', on: true, message: text });
+            else if (mod.kind === 'token') onModerate({ type: 'usePrivilegeKey', token: text });
             else if (mod.kind === 'poke') onModerate({ type: 'poke', clientId: mod.clientId, message: text });
             else if (mod.kind === 'ban') onModerate({ type: 'ban', clientId: mod.clientId, seconds, reason: text });
             else onModerate({ type: 'kick', clientId: mod.clientId, fromServer: mod.kind === 'kickServer', reason: text });

@@ -591,6 +591,12 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'moveClient', clientId: msg.clientId, channelId: msg.channelId };
     case 'setAway':
       return { type: 'setAway', message: msg.message };
+    case 'requestTalkPower':
+      return { type: 'requestTalkPower', on: !!msg.on, message: msg.message };
+    case 'grantTalkPower':
+      return { type: 'grantTalkPower', clientId: msg.clientId, granted: !!msg.granted };
+    case 'usePrivilegeKey':
+      return { type: 'usePrivilegeKey', token: msg.token };
     case 'sendFile':
       return { type: 'sendFile', name: msg.name, data: msg.data };
     case 'fetchFile':
