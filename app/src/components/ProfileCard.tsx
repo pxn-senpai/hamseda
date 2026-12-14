@@ -3,7 +3,7 @@ import { Bot, Headphones, Hash, MessageCircle, MicOff, MoonStar, Volume2 } from 
 import { useSettings } from '../settings';
 import { avatarColor } from '../lib/util';
 import type { Client, Group } from '../types';
-import { roleColor } from '../lib/util';
+import { roleColor, sortGroupsByRank } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { loadProfile } from '../lib/profile';
 import { bannerCss } from '../lib/banners';
@@ -97,7 +97,7 @@ export function ProfileCard({
   const status = client.away ? 'away' : 'online';
   const isSelf = client.isSelf;
 
-  const sortedGroups = [...groups].sort((a, b) => a.sortId - b.sortId);
+  const sortedGroups = sortGroupsByRank(groups);
   const roles = sortedGroups.filter((g) => client.groupIds.includes(g.id));
 
   return (
@@ -216,3 +216,4 @@ export function ProfileCard({
     </div>
   );
 }
+
