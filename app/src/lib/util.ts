@@ -17,6 +17,12 @@ export function avatarColor(name: string): string {
   return `hsl(${hash(name) % 360} 55% 45%)`;
 }
 
+/** Sorts server groups from the highest rank down.
+ *  TeamSpeak gives a group with a higher `sortid` a higher place, so a bigger number is a higher rank. */
+export function sortGroupsByRank(groups: Group[]): Group[] {
+  return [...groups].sort((a, b) => b.sortId - a.sortId || a.id - b.id);
+}
+
 // TeamSpeak groups have no color, so Hamseda picks one locally by importance.
 // (A backend could store real colors later; see the capability table.)
 const ROLE_COLORS = ['#f0605d', '#f0b34a', '#3ccf91', '#5fb4f5', '#b58cf5', '#f58cc4'];

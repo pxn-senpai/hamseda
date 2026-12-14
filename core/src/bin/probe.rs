@@ -54,6 +54,9 @@ async fn main() -> anyhow::Result<()> {
 					let _ = std::fs::write(format!("avatar-{client_id}.b64"), b64);
 				}
 			}
+			Event::GroupIcon { icon_id, data_url, .. } => {
+				eprintln!("[group icon] {icon_id}: {} chars, {}", data_url.len(), &data_url[..data_url.find(',').unwrap_or(0)]);
+			}
 			Event::Notice { message, .. } => eprintln!("[notice] {message}"),
 			Event::StreamCommand { command, .. } => eprintln!("[stream] {command}"),
 			Event::Talking { .. } => {}
@@ -68,6 +71,9 @@ async fn main() -> anyhow::Result<()> {
 
 fn print_tree(snap: &Snapshot) {
 	eprintln!("--- server: {} (self id {})", snap.server.name, snap.self_id);
+	for g in &snap.groups {
+		eprintln!("[group] {} id={} sort={} icon={}", g.name, g.id, g.sort_id, g.icon_id);
+	}
 	print_children(snap, 0, 0, "");
 	eprintln!("---");
 }
