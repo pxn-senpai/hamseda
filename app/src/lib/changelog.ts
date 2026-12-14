@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.91': {
+    fa: [
+      'آیکون رنک‌های سرور تیم‌اسپیک کنار اسم اعضا و در کارت مشخصات نمایش داده می‌شود',
+      'کارت مشخصات عضو بخش «رنک‌ها» دارد با همه‌ی رنک‌هایی که عضو گرفته',
+    ],
+    en: [
+      'The server\'s rank icons are shown next to member names and on the profile card',
+      'The profile card has a Ranks section with all the ranks the member has',
+    ],
+  },
   '0.2.90': {
     fa: [
       'ساوندپد: صداهای WAV خودتان را اضافه کنید و برای همه‌ی اعضای کانال پخش کنید (دکمه‌ی بلندگو کنار نوشتن پیام)',
