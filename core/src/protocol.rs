@@ -54,6 +54,8 @@ pub struct Group {
 	pub name: String,
 	/// Lower = more important. TeamSpeak's `sortid`.
 	pub sort_id: i32,
+	/// The server's icon for this group (0 = none). The picture comes as a `GroupIcon` event.
+	pub icon_id: u32,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -98,6 +100,12 @@ pub enum Event {
 	Talking {
 		conn_id: String,
 		client_ids: Vec<u16>,
+	},
+	/// A server group icon, downloaded from the server, as a `data:` URL.
+	GroupIcon {
+		conn_id: String,
+		icon_id: u32,
+		data_url: String,
 	},
 	/// A client's avatar, downloaded from the server, as a `data:` URL.
 	Avatar {

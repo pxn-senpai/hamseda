@@ -37,6 +37,8 @@ export interface Group {
   name: string;
   sortId: number; // lower = more important
   color?: string;
+  /** The server's icon for this group (0 = none). */
+  iconId?: number;
 }
 
 export interface Snapshot {
@@ -96,6 +98,8 @@ export interface ServerState {
   pmKeys?: Record<number, string>;
   /** Avatar pictures from the server, by client id (data URLs). */
   avatars?: Record<number, string>;
+  /** Server group icons, by icon id (data URLs). */
+  groupIcons?: Record<number, string>;
   /** Client ids of people sending voice right now (speaking indicator). */
   talkingIds?: number[];
   /** Recent TS6 screen-share signalling commands, consumed by the stream UI. */
@@ -110,5 +114,6 @@ export type BridgeEvent =
   | { type: 'message'; connId: string; channelId: number; pmWith?: number; message: ChatMessage }
   | { type: 'notice'; connId: string; code: string; message: string }
   | { type: 'avatar'; connId: string; clientId: number; dataUrl: string }
+  | { type: 'groupIcon'; connId: string; iconId: number; dataUrl: string }
   | { type: 'talking'; connId: string; clientIds: number[] }
   | { type: 'streamCommand'; connId: string; command: string; arguments: [string, string][] };

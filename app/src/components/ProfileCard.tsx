@@ -12,6 +12,8 @@ interface Props {
   client: Client;
   /** All server groups of this server (names and order). */
   groups: Group[];
+  /** Server group icons by icon id (data URLs). */
+  groupIcons?: Record<number, string>;
   channelName: string;
   isBot: boolean;
   /** The person is in the channel we are in. */
@@ -49,6 +51,7 @@ const EDGE = 8;
 export function ProfileCard({
   client,
   groups,
+  groupIcons = {},
   channelName,
   isBot,
   sameChannel,
@@ -134,7 +137,11 @@ export function ProfileCard({
             <small className="profile-roles-title">{t('ranks')}</small>
             {roles.map((g) => (
               <span key={g.id} className="role-chip">
-                <i style={{ background: roleColor(g, sortedGroups) }} />
+                {g.iconId && groupIcons[g.iconId] ? (
+                  <img className="role-icon" src={groupIcons[g.iconId]} alt="" />
+                ) : (
+                  <i style={{ background: roleColor(g, sortedGroups) }} />
+                )}
                 {g.name}
               </span>
             ))}

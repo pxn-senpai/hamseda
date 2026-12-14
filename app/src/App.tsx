@@ -884,6 +884,7 @@ export function App() {
                 className={membersOpen ? 'open' : undefined}
                 clients={snap.clients}
                 groups={snap.groups}
+                groupIcons={active.groupIcons ?? {}}
                 channels={snap.channels}
                 privateMessages={active.privateMessages}
                 onMessage={(id) => setPmWith(id)}

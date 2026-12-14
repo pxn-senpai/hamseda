@@ -26,13 +26,14 @@ fn visible_groups(groups: &HashMap<ServerGroupId, ServerGroup>) -> Vec<Group> {
 			id: g.id.0,
 			name: g.name.clone(),
 			sort_id: g.sort_id,
+			icon_id: g.icon.0,
 		})
 		.collect();
 	out.sort_by_key(|g| (g.sort_id, g.id));
 	out
 }
 
-fn is_normal_group(g: &ServerGroup) -> bool {
+pub(crate) fn is_normal_group(g: &ServerGroup) -> bool {
 	// tsclientlib exposes the group type; only "normal" (1) groups are user-facing.
 	format!("{:?}", g.group_type).to_ascii_lowercase().contains("normal")
 }

@@ -14,6 +14,8 @@ interface Props {
   className?: string;
   clients: Client[];
   groups: Group[];
+  /** Server group icons by icon id (data URLs). */
+  groupIcons: Record<number, string>;
   channels: Channel[];
   /** Private conversations, by client id (for the last message shown in the panel). */
   privateMessages?: Record<number, ChatMessage[]>;
@@ -34,7 +36,7 @@ function isBot(c: Client, botNames: string[]): boolean {
   return botNames.some((n) => n.trim().toLowerCase() === nick);
 }
 
-export function MemberList({ className, clients, groups, channels, privateMessages, onMessage, onJoinChannel }: Props) {
+export function MemberList({ className, clients, groups, groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
   const { t, botNames, setBotNames } = useSettings();
 
   // Mark or unmark a person as a music bot (kept on this computer, by nickname).
@@ -133,7 +135,7 @@ export function MemberList({ className, clients, groups, channels, privateMessag
                         <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
                           {roles.slice(0, 3).map((g) => (
                             <i key={g.id} style={{ background: roleColor(g, sortedGroups) }}>
-                              {g.name.charAt(0).toUpperCase()}
+                              {g.iconId && groupIcons[g.iconId] ? <img src={groupIcons[g.iconId]} alt="" /> : g.name.charAt(0).toUpperCase()}
                             </i>
                           ))}
                           {roles.length > 3 && <i className="more">+{roles.length - 3}</i>}
@@ -163,6 +165,7 @@ export function MemberList({ className, clients, groups, channels, privateMessag
         <ProfileCard
           client={openClient}
           groups={groups}
+          groupIcons={groupIcons}
           channelName={channelName(openClient.channelId)}
           isBot={isBot(openClient, botNames)}
           onToggleBot={openClient.isQuery ? undefined : () => toggleBot(openClient.nickname)}

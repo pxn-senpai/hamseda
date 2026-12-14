@@ -251,6 +251,9 @@ async fn run(
 	let mut file_uploads: HashMap<FiletransferHandle, String> = HashMap::new();
 	// (client id, avatar name) pairs already requested, so each avatar is asked for once.
 	let mut asked: HashSet<(u16, String)> = HashSet::new();
+	// Group icons: downloads in flight (by handle), and the icon ids already requested.
+	let mut icon_downloads: HashMap<FiletransferHandle, u32> = HashMap::new();
+	let mut asked_icons: HashSet<u32> = HashSet::new();
 	let mut speakers = Speakers::default();
 	let mut speak_tick = tokio::time::interval(SPEAK_TICK);
 	loop {
@@ -304,6 +307,7 @@ async fn run(
 					snapshot: snap,
 				});
 				request_avatars(&mut con, &mut downloads, &mut asked);
+				request_group_icons(&mut con, &mut icon_downloads, &mut asked_icons);
 			}
 			Step::Message(msg) => {
 				if let InMessage::TextMessage(text) = msg {
@@ -413,6 +417,8 @@ async fn run(
 			Step::Download(handle, result) => {
 				if let Some(client_id) = downloads.remove(&handle) {
 					tokio::spawn(read_avatar(events.clone(), conn_id.to_owned(), client_id, result));
+				} else if let Some(icon_id) = icon_downloads.remove(&handle) {
+					tokio::spawn(read_group_icon(events.clone(), conn_id.to_owned(), icon_id, result));
 				} else if let Some(name) = file_downloads.remove(&handle) {
 					tokio::spawn(save_file(events.clone(), conn_id.to_owned(), name, result));
 				}
@@ -434,6 +440,7 @@ async fn run(
 			Step::TransferFailed(handle) => {
 				// No avatar on the server for that person, or the transfer broke. Show the letter.
 				downloads.remove(&handle);
+				icon_downloads.remove(&handle);
 				uploads.remove(&handle);
 				if let Some(name) = file_downloads.remove(&handle).or_else(|| file_uploads.remove(&handle)) {
 					send_notice(events, conn_id, "file_failed", name);
@@ -698,6 +705,55 @@ fn request_avatars(
 			downloads.insert(handle, client_id);
 		}
 	}
+}
+
+/// Asks the server for the picture of every visible group that has one and was not asked yet.
+fn request_group_icons(
+	con: &mut Connection,
+	downloads: &mut HashMap<FiletransferHandle, u32>,
+	asked: &mut HashSet<u32>,
+) {
+	let wanted: Vec<u32> = match con.get_state() {
+		Ok(state) => state
+			.server_groups
+			.values()
+			.filter(|g| crate::snapshot::is_normal_group(g) && g.icon.0 != 0)
+			.map(|g| g.icon.0)
+			.collect(),
+		Err(_) => return,
+	};
+	for icon_id in wanted {
+		if !asked.insert(icon_id) {
+			continue;
+		}
+		if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
+			downloads.insert(handle, icon_id);
+		}
+	}
+}
+
+/// Reads one downloaded group icon and sends it to the UI as a data URL.
+async fn read_group_icon(
+	events: mpsc::UnboundedSender<Event>,
+	conn_id: String,
+	icon_id: u32,
+	result: FileDownloadResult,
+) {
+	let size = result.size as usize;
+	if size == 0 || size > MAX_AVATAR_BYTES {
+		return;
+	}
+	let mut stream = result.stream;
+	let mut bytes = vec![0u8; size];
+	match tokio::time::timeout(std::time::Duration::from_secs(20), stream.read_exact(&mut bytes)).await {
+		Ok(Ok(_)) => {}
+		_ => return,
+	}
+	let _ = events.send(Event::GroupIcon {
+		conn_id,
+		icon_id,
+		data_url: data_url(&bytes),
+	});
 }
 
 /// Reads one downloaded avatar and sends it to the UI as a data URL.

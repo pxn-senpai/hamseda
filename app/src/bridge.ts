@@ -202,6 +202,11 @@ function reducer(state: Servers, action: Action): Servers {
             },
           };
         }
+        case 'groupIcon':
+          return {
+            ...state,
+            [ev.connId]: { ...s, groupIcons: { ...(s.groupIcons ?? {}), [ev.iconId]: ev.dataUrl } },
+          };
         case 'avatar':
           return {
             ...state,
