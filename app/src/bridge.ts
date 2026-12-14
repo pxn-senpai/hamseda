@@ -604,6 +604,12 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'usePrivilegeKey', token: msg.token };
     case 'listFiles':
       return { type: 'listFiles' };
+    case 'createChannel':
+      return { type: 'createChannel', parentId: msg.parentId, name: msg.name, topic: msg.topic, password: msg.password };
+    case 'editChannel':
+      return { type: 'editChannel', channelId: msg.channelId, name: msg.name, topic: msg.topic, password: msg.password };
+    case 'deleteChannel':
+      return { type: 'deleteChannel', channelId: msg.channelId };
     case 'sendFile':
       return { type: 'sendFile', name: msg.name, data: msg.data };
     case 'fetchFile':

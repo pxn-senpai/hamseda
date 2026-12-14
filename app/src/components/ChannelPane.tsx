@@ -21,6 +21,7 @@ import { getChannelTags, tagColor } from '../lib/tags';
 
 import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
+import { ChannelDialog, type ChannelMode } from './ChannelDialog';
 
 interface Props {
   server: ServerState;
@@ -30,6 +31,8 @@ interface Props {
   onPrivate?: (clientId: number) => void;
   /** Sends a moderation or away action to the core (poke, kick, ban, move, away). */
   onModerate?: (action: Record<string, unknown>) => void;
+  /** Creates, edits or deletes a channel (needs rights on the server). */
+  onChannelAdmin?: (action: Record<string, unknown>) => void;
   selectedChannelId: number | null;
   onSelectChannel: (id: number) => void;
   onJoinChannel: (id: number) => void;
@@ -51,7 +54,9 @@ export function ChannelPane({
   onClientVolume,
   onPrivate,
   onModerate,
+  onChannelAdmin,
 }: Props) {
+  const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string } | null>(null);
   const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
   const { t } = useSettings();
   const copyText = (value: string) => {
@@ -218,9 +223,16 @@ export function ChannelPane({
                     onDoubleClick={() => onJoinChannel(ch.id)}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      setCtx({ x: e.clientX, y: e.clientY, items: [
+                      const items: MenuEntry[] = [
                         { label: t('channelTags'), icon: <Hash size={15} />, onSelect: () => setTagEdit(ch.name) },
-                      ] });
+                      ];
+                      if (onChannelAdmin) {
+                        items.push('sep');
+                        items.push({ label: t('chSubCreate'), onSelect: () => setChDialog({ mode: 'create', channelId: ch.id, name: ch.name }) });
+                        items.push({ label: t('chEdit'), onSelect: () => setChDialog({ mode: 'edit', channelId: ch.id, name: ch.name }) });
+                        items.push({ label: t('chDelete'), danger: true, onSelect: () => setChDialog({ mode: 'delete', channelId: ch.id, name: ch.name }) });
+                      }
+                      setCtx({ x: e.clientX, y: e.clientY, items });
                     }}
                     title={ch.topic ? `${ch.topic} · ${t('joinHint')}` : t('joinHint')}
                   >
@@ -347,6 +359,29 @@ export function ChannelPane({
           />
         );
       })()}
+      {chDialog && (
+        <ChannelDialog
+          mode={chDialog.mode}
+          channelName={chDialog.name}
+          onClose={() => setChDialog(null)}
+          onConfirm={({ name, topic, password }) => {
+            if (!onChannelAdmin) return;
+            if (chDialog.mode === 'create') {
+              onChannelAdmin({ type: 'createChannel', parentId: chDialog.channelId, name, topic, password: password ?? undefined });
+            } else if (chDialog.mode === 'edit') {
+              onChannelAdmin({
+                type: 'editChannel',
+                channelId: chDialog.channelId,
+                name: name || undefined,
+                topic: topic || undefined,
+                password: password ?? undefined,
+              });
+            } else {
+              onChannelAdmin({ type: 'deleteChannel', channelId: chDialog.channelId });
+            }
+          }}
+        />
+      )}
       {mod && (
         <ModerateDialog
           kind={mod.kind}

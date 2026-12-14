@@ -260,6 +260,31 @@ pub enum Action {
 	UsePrivilegeKey {
 		token: String,
 	},
+	/// Creates a channel under `parent_id` (the top level when `None`). Needs admin rights on the server.
+	CreateChannel {
+		#[serde(default)]
+		parent_id: Option<u64>,
+		name: String,
+		#[serde(default)]
+		topic: Option<String>,
+		#[serde(default)]
+		password: Option<String>,
+	},
+	/// Changes a channel's name, topic or password. A field left out stays as it is.
+	/// An empty password removes it.
+	EditChannel {
+		channel_id: u64,
+		#[serde(default)]
+		name: Option<String>,
+		#[serde(default)]
+		topic: Option<String>,
+		#[serde(default)]
+		password: Option<String>,
+	},
+	/// Deletes an empty channel. The server refuses when people are inside.
+	DeleteChannel {
+		channel_id: u64,
+	},
 	/// `None` means "leave as it is".
 	SetMuted {
 		#[serde(default)]

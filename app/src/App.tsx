@@ -774,6 +774,7 @@ export function App() {
               onRemove={() => remove(active.config.id)}
               onPrivate={(clientId) => openDm(active.config.id, clientId)}
               onModerate={(action) => send({ ...action, connId: active.config.id })}
+              onChannelAdmin={(action) => send({ ...action, connId: active.config.id })}
               onClientVolume={(clientId, volume, muted) =>
                 send({ type: 'setClientVolume', connId: active.config.id, clientId, volume, muted })
               }

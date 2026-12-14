@@ -9,8 +9,8 @@ use futures::StreamExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, Mutex as AsyncMutex};
 use base64::Engine as _;
-use tsclientlib::prelude::{M2BClientMoveExt, M2BClientUpdateExt};
-use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutFileListRequestPart, OutPrivilegeKeyUsePart};
+use tsclientlib::prelude::{M2BChannelEditExt, M2BClientMoveExt, M2BClientUpdateExt};
+use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutFileListRequestPart, OutPrivilegeKeyUsePart, OutChannelCreatePart, OutChannelDeletePart};
 use tsclientlib::{ChannelId, ClientId, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
 
 use std::collections::{HashMap, HashSet};
@@ -758,6 +758,62 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 				channel_password: None,
 			}
 			.send(con)?;
+		}
+		Action::CreateChannel { parent_id, name, topic, password } => {
+			let name = name.trim().to_owned();
+			if name.is_empty() || name.chars().count() > 40 {
+				return Err(anyhow!("the channel name must be 1 to 40 characters"));
+			}
+			let topic = topic.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty());
+			let password = password.filter(|p| !p.is_empty());
+			OutChannelCreatePart {
+				parent_id: parent_id.map(ChannelId),
+				name: name.into(),
+				topic: topic.map(Into::into),
+				description: None,
+				password: password.clone().map(Into::into),
+				codec: None,
+				codec_quality: None,
+				max_clients: None,
+				max_family_clients: None,
+				order: None,
+				has_password: password.as_ref().map(|_| true),
+				is_unencrypted: None,
+				delete_delay: None,
+				is_max_clients_unlimited: None,
+				is_max_family_clients_unlimited: None,
+				inherits_max_family_clients: None,
+				phonetic_name: None,
+				is_permanent: None,
+				is_semi_permanent: None,
+				is_default: None,
+			}
+			.send(con)?;
+		}
+		Action::EditChannel { channel_id, name, topic, password } => {
+			let state = con.get_state()?;
+			let channel = state
+				.channels
+				.get(&ChannelId(channel_id))
+				.ok_or_else(|| anyhow!("this channel is not known"))?;
+			let mut part = channel.edit();
+			if let Some(n) = name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+				if n.chars().count() > 40 {
+					return Err(anyhow!("the channel name must be 1 to 40 characters"));
+				}
+				part = part.set_name(n);
+			}
+			if let Some(t) = topic.as_deref() {
+				part = part.set_topic(t.trim());
+			}
+			if let Some(p) = password.as_deref() {
+				let p = (!p.is_empty()).then_some(p);
+				part = part.set_password(p);
+			}
+			part.send(con)?;
+		}
+		Action::DeleteChannel { channel_id } => {
+			OutChannelDeletePart { channel_id: ChannelId(channel_id), force: false }.send(con)?;
 		}
 		Action::ListFiles { path } => {
 			let path = path.unwrap_or_else(|| "/".to_owned());
