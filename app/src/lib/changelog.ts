@@ -1,6 +1,30 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.94': {
+    fa: [
+      'رنک‌ها روی سرورهایی که فهرست گروه‌ها را با یک مقدار ناشناس می‌فرستند هم نمایش داده می‌شود',
+      'آیکن رنک‌ها و عکس کاربران روی سرورهایی که آدرس فایل‌ها را صفر می‌فرستند هم دانلود می‌شود',
+    ],
+    en: [
+      'Ranks now show on servers that send the group list with one unknown value',
+      'Rank icons and user pictures now download on servers that send a zero file address',
+    ],
+  },
+  '0.2.93': {
+    fa: [
+      'رنک‌ها حالا روی همه‌ی سرورها می‌آیند: برنامه بعد از اتصال، فهرست گروه‌های سرور را از خود سرور می‌گیرد',
+      'ترتیب رنک‌ها درست شد: گروهی که رتبه‌ی بالاتری دارد، بالاتر از بقیه نشان داده می‌شود',
+      'آیکن هر رنک کنار اسم عضو و در کارت مشخصات او نمایش داده می‌شود',
+      'گروه‌هایی که بعد از اتصال ساخته یا عوض می‌شوند هم بدون اتصال دوباره دیده می‌شوند',
+    ],
+    en: [
+      'Ranks now show on every server: after connecting, the app asks the server for its group list',
+      'Rank order fixed: a group with a higher rank now sits above the others',
+      'Each rank icon shows next to the member name and on their profile card',
+      'Groups made or changed after connecting appear without reconnecting',
+    ],
+  },
   '0.2.92': {
     fa: [
       'رفع مشکل نمایش رنک‌ها: رنک‌های سرور حالا کنار اسم اعضا و در کارت مشخصات دیده می‌شوند',

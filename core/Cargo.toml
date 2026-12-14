@@ -13,6 +13,11 @@ path = "src/lib.rs"
 name = "hamseda-probe"
 path = "src/bin/probe.rs"
 
+# A local copy of ts-bookkeeping that keeps a group list message when one field has a
+# value the library does not know (some servers send an unknown group naming mode).
+[patch.crates-io]
+ts-bookkeeping = { path = "vendor/ts-bookkeeping" }
+
 [dependencies]
 tsclientlib = { version = "0.2", path = "vendor/tsclientlib" }
 futures = "0.3"

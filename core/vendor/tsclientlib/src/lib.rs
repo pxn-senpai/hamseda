@@ -1431,7 +1431,13 @@ impl ConnectedConnection {
 		} else if let InMessage::FileDownload(msg) = &msg {
 			for msg in msg.iter() {
 				let ft_id = FiletransferHandle(msg.client_filetransfer_id);
-				let ip = msg.ip.unwrap_or_else(|| self.client.address.ip());
+				// Some servers send 0.0.0.0 as the file transfer address. That means "use the
+				// address of this connection". Using 0.0.0.0 directly fails, so no file (no
+				// avatar, no rank icon) would download.
+				let ip = msg
+					.ip
+					.filter(|ip| !ip.is_unspecified())
+					.unwrap_or_else(|| self.client.address.ip());
 				let addr = SocketAddr::new(ip, msg.port);
 				let key = msg.filetransfer_key.clone();
 				let size = msg.size;
@@ -1457,7 +1463,10 @@ impl ConnectedConnection {
 		} else if let InMessage::FileUpload(msg) = &msg {
 			for msg in msg.iter() {
 				let ft_id = FiletransferHandle(msg.client_filetransfer_id);
-				let ip = msg.ip.unwrap_or_else(|| self.client.address.ip());
+				let ip = msg
+					.ip
+					.filter(|ip| !ip.is_unspecified())
+					.unwrap_or_else(|| self.client.address.ip());
 				let addr = SocketAddr::new(ip, msg.port);
 				let key = msg.filetransfer_key.clone();
 				let seek_position = msg.seek_position;

@@ -32,6 +32,8 @@ const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const SPEAK_HOLD: std::time::Duration = std::time::Duration::from_millis(600);
 /// How often the talking set is checked.
 const SPEAK_TICK: std::time::Duration = std::time::Duration::from_millis(150);
+/// How often the server group list may be asked for again when a new group id shows up.
+const GROUP_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Tracks who is sending voice, for the speaking indicator.
 #[derive(Default)]
@@ -254,6 +256,9 @@ async fn run(
 	// Group icons: downloads in flight (by handle), and the icon ids already requested.
 	let mut icon_downloads: HashMap<FiletransferHandle, u32> = HashMap::new();
 	let mut asked_icons: HashSet<u32> = HashSet::new();
+	// The server group list is asked for once per connection, and again when the book shows
+	// a rank id we do not know yet (a group made after we connected).
+	let mut groups_asked_at: Option<std::time::Instant> = None;
 	let mut speakers = Speakers::default();
 	let mut speak_tick = tokio::time::interval(SPEAK_TICK);
 	loop {
@@ -288,6 +293,12 @@ async fn run(
 
 		match step {
 			Step::Book => {
+				if groups_asked_at.is_none() {
+					// The library does not ask for the group list on its own on every server. Without
+					// it the book has no group names, rank order or icon ids, so no ranks show.
+					request_group_list(&mut con);
+					groups_asked_at = Some(std::time::Instant::now());
+				}
 				if !connected {
 					connected = true;
 					// Like the official client, subscribe to all channels. Without this the
@@ -302,6 +313,16 @@ async fn run(
 				// Full snapshot after each book update. Simple and always correct;
 				// finer-grained patches can come later if the UI needs them.
 				let snap = build_snapshot(con.get_state()?);
+				// A rank we cannot name yet: ask for the group list again, at most once a minute.
+				let known: HashSet<u64> = snap.groups.iter().map(|g| g.id).collect();
+				let unknown = snap
+					.clients
+					.iter()
+					.any(|c| !c.is_query && c.group_ids.iter().any(|g| !known.contains(g)));
+				if unknown && groups_asked_at.is_some_and(|t| t.elapsed() >= GROUP_REFRESH) {
+					request_group_list(&mut con);
+					groups_asked_at = Some(std::time::Instant::now());
+				}
 				let _ = events.send(Event::Snapshot {
 					conn_id: conn_id.to_owned(),
 					snapshot: snap,
@@ -705,6 +726,13 @@ fn request_avatars(
 			downloads.insert(handle, client_id);
 		}
 	}
+}
+
+/// Asks the server for its full server group list, so the book gets the name, rank order
+/// and icon id of every group. A refusal needs no message: the screen then has no ranks.
+fn request_group_list(con: &mut Connection) {
+	let packet = OutCommand::new(Direction::C2S, Flags::empty(), PacketType::Command, "servergrouplist");
+	let _ = packet.send_with_result(con);
 }
 
 /// Asks the server for the picture of every visible group that has one and was not asked yet.
