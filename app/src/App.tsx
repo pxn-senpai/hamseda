@@ -850,6 +850,8 @@ export function App() {
                 selfId={snap?.selfId ?? 0}
                 onSendFile={(file) => sendFile(active.config.id, file)}
                 onFetchFile={(name) => send({ type: 'fetchFile', connId: active.config.id, name })}
+                files={active.files ?? []}
+                onListFiles={() => send({ type: 'listFiles', connId: active.config.id })}
                 onPlayPad={(data) => send({ type: 'playSound', connId: active.config.id, data })}
                 canSend={
                   canInteract &&

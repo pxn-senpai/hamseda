@@ -76,10 +76,26 @@ pub struct Snapshot {
 	pub clients: Vec<Client>,
 }
 
+/// One item in a channel's file area.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct FileEntry {
+	pub name: String,
+	pub size: u64,
+	pub is_file: bool,
+	/// Unix time in seconds.
+	pub modified: i64,
+}
+
 /// Messages from the core to the UI. Serialized as JSON with `type` and `connId`.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Event {
+	/// The files in one folder of our channel's file area (after a `ListFiles` action).
+	FileList {
+		conn_id: String,
+		path: String,
+		entries: Vec<FileEntry>,
+	},
 	Status {
 		conn_id: String,
 		state: ConnState,
@@ -299,6 +315,11 @@ pub enum Action {
 	/// Play a sound-pad clip (a WAV file, base64) to the channel we are in.
 	PlaySound {
 		data: String,
+	},
+	/// Ask for the list of files in one folder of the channel we are in (default `/`).
+	ListFiles {
+		#[serde(default)]
+		path: Option<String>,
 	},
 	/// Download a file from the file area of the channel we are in, into the Downloads folder.
 	FetchFile {

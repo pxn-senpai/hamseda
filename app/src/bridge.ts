@@ -202,6 +202,11 @@ function reducer(state: Servers, action: Action): Servers {
             },
           };
         }
+        case 'fileList':
+          return {
+            ...state,
+            [ev.connId]: { ...s, files: ev.entries },
+          };
         case 'groupIcon':
           return {
             ...state,
@@ -597,6 +602,8 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'grantTalkPower', clientId: msg.clientId, granted: !!msg.granted };
     case 'usePrivilegeKey':
       return { type: 'usePrivilegeKey', token: msg.token };
+    case 'listFiles':
+      return { type: 'listFiles' };
     case 'sendFile':
       return { type: 'sendFile', name: msg.name, data: msg.data };
     case 'fetchFile':

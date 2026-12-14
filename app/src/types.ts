@@ -15,6 +15,14 @@ export interface Channel {
   isSpacer?: boolean; // TeamSpeak "[cspacer]Title" channels, shown as category headers
 }
 
+export interface FileEntry {
+  name: string;
+  size: number;
+  isFile: boolean;
+  /** Unix time in seconds. */
+  modified: number;
+}
+
 export interface Client {
   id: number;
   /** Stable identity used to pick a character avatar when there is no picture. */
@@ -100,6 +108,8 @@ export interface ServerState {
   avatars?: Record<number, string>;
   /** Server group icons, by icon id (data URLs). */
   groupIcons?: Record<number, string>;
+  /** Files in this channel's file area (the last list we asked for). */
+  files?: FileEntry[];
   /** Client ids of people sending voice right now (speaking indicator). */
   talkingIds?: number[];
   /** Recent TS6 screen-share signalling commands, consumed by the stream UI. */
@@ -115,5 +125,6 @@ export type BridgeEvent =
   | { type: 'notice'; connId: string; code: string; message: string }
   | { type: 'avatar'; connId: string; clientId: number; dataUrl: string }
   | { type: 'groupIcon'; connId: string; iconId: number; dataUrl: string }
+  | { type: 'fileList'; connId: string; path: string; entries: FileEntry[] }
   | { type: 'talking'; connId: string; clientIds: number[] }
   | { type: 'streamCommand'; connId: string; command: string; arguments: [string, string][] };

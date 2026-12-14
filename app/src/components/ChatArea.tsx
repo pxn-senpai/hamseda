@@ -5,7 +5,7 @@ import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
 import { formatDay, formatTime } from '../lib/util';
-import type { Channel, ChatMessage } from '../types';
+import type { Channel, ChatMessage, FileEntry } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { Avatar } from './Avatar';
 import { EmojiPicker } from './EmojiPicker';
@@ -97,14 +97,27 @@ interface Props {
   onPlayPad?: (data: string) => void;
   /** Downloads a file by name from the file area of this channel. */
   onFetchFile?: (name: string) => void;
+  /** The files in this channel's file area, and a request to refresh them. */
+  files?: FileEntry[];
+  onListFiles?: () => void;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad }: Props) {
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles }: Props) {
   const { t, lang } = useSettings();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [panel, setPanel] = useState<'emoji' | 'gif' | 'file' | 'pad' | null>(null);
+  // Ask the core for the file list each time the file panel opens.
+  useEffect(() => {
+    if (panel === 'file') onListFiles?.();
+  }, [panel]);
   const [pads, setPads] = useState<PadClip[]>([]);
   const [padPlaying, setPadPlaying] = useState<string | null>(null);
   const [padMsg, setPadMsg] = useState<string | null>(null);
@@ -413,6 +426,29 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         {panel === 'emoji' && <EmojiPicker onPick={(e) => insertText(e)} onClose={closePanel} />}
         {panel === 'file' && (
           <div className="file-panel" role="group">
+            {files && files.length > 0 ? (
+              <ul className="file-list">
+                {files
+                  .filter((f) => f.isFile)
+                  .map((f) => (
+                    <li key={f.name}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onFetchFile?.(f.name);
+                          setPanel(null);
+                        }}
+                        disabled={!onFetchFile}
+                      >
+                        <span className="file-name-text" dir="auto">{f.name}</span>
+                        <em>{formatSize(f.size)}</em>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="file-empty">{t('fileNone')}</p>
+            )}
             <input
               className="file-name"
               value={fetchName}

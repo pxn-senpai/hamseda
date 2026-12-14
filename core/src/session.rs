@@ -10,7 +10,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, Mutex as AsyncMutex};
 use base64::Engine as _;
 use tsclientlib::prelude::{M2BClientMoveExt, M2BClientUpdateExt};
-use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutPrivilegeKeyUsePart};
+use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutFileListRequestPart, OutPrivilegeKeyUsePart};
 use tsclientlib::{ChannelId, ClientId, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
 
 use std::collections::{HashMap, HashSet};
@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use tsproto_packets::packets::{AudioData, Direction, Flags, InAudioBuf, OutCommand, PacketType};
 
 use crate::audio::{self, PacketSink, Playback, Sender, TransmitMode};
-use crate::protocol::{Action, ChatFrom, ChatMessage, ChatTarget, ConnState, Event, TransmitConfig};
+use crate::protocol::{Action, ChatFrom, ChatMessage, ChatTarget, ConnState, Event, FileEntry, TransmitConfig};
 use crate::snapshot::build_snapshot;
 
 /// How many times a connection attempt is tried when the library fails before connecting.
@@ -269,6 +269,8 @@ async fn run(
 	let mut groups_asked_at: Option<std::time::Instant> = None;
 	let mut speakers = Speakers::default();
 	let mut speak_tick = tokio::time::interval(SPEAK_TICK);
+	// File list entries arriving for the folder we asked about; sent to the UI at the end.
+	let mut file_list: Vec<FileEntry> = Vec::new();
 	loop {
 		let (frames, audio_errors) = match engine.as_mut() {
 			Some(engine) => (Some(&mut engine.frames), Some(&mut engine.errors)),
@@ -340,6 +342,28 @@ async fn run(
 				queue_group_icons(&mut con, &mut icon_queue, &mut icon_tries);
 			}
 			Step::Message(msg) => {
+				match &msg {
+					InMessage::FileList(list) => {
+						for part in list.iter() {
+							file_list.push(FileEntry {
+								name: part.name.clone(),
+								size: part.size,
+								is_file: part.is_file,
+								modified: part.date_time.unix_timestamp(),
+							});
+						}
+					}
+					InMessage::FileListFinished(done) => {
+						let entries = std::mem::take(&mut file_list);
+						let path = done.iter().next().map(|p| p.path.clone()).unwrap_or_else(|| "/".to_owned());
+						let _ = events.send(Event::FileList {
+							conn_id: conn_id.to_owned(),
+							path,
+							entries,
+						});
+					}
+					_ => {}
+				}
 				if let InMessage::TextMessage(text) = msg {
 					let Ok(state) = con.get_state() else { continue };
 					let own_channel = state
@@ -732,6 +756,19 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 				client_id: ClientId(client_id),
 				channel_id: ChannelId(channel_id),
 				channel_password: None,
+			}
+			.send(con)?;
+		}
+		Action::ListFiles { path } => {
+			let path = path.unwrap_or_else(|| "/".to_owned());
+			if !path.starts_with('/') || path.contains("..") || path.len() > 300 {
+				return Err(anyhow!("the folder path is not valid"));
+			}
+			let channel = own_channel(con)?;
+			OutFileListRequestPart {
+				channel_id: channel,
+				channel_password: "".into(),
+				path: path.into(),
 			}
 			.send(con)?;
 		}
