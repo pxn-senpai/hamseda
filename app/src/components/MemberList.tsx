@@ -4,7 +4,7 @@ import { Modal } from './Modal';
 import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, MicOff, MoonStar } from 'lucide-react';
 import { useSettings } from '../settings';
-import { roleColor } from '../lib/util';
+import { roleColor, sortGroupsByRank } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { ProfileCard } from './ProfileCard';
@@ -48,10 +48,10 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
   const [open, setOpen] = useState<{ client: Client; anchor: DOMRect } | null>(null);
   const [roleRev, setRoleRev] = useState(0);
   const [colorFor, setColorFor] = useState<string | null>(null);
-  const sortedGroups = useMemo(() => [...groups].sort((a, b) => a.sortId - b.sortId), [groups]);
+  const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
 
   const sections = useMemo<Section[]>(() => {
-    const sorted = [...groups].sort((a, b) => a.sortId - b.sortId);
+    const sorted = sortGroupsByRank(groups);
     const rank = new Map(sorted.map((g, i) => [g.id, i]));
 
     // Each person is listed once, under their most important role.
