@@ -34,8 +34,11 @@ fn visible_groups(groups: &HashMap<ServerGroupId, ServerGroup>) -> Vec<Group> {
 }
 
 pub(crate) fn is_normal_group(g: &ServerGroup) -> bool {
-	// tsclientlib names the type "Regular" (server group type 1). Template and Query groups are not ranks.
-	format!("{:?}", g.group_type).to_ascii_lowercase().contains("regular")
+	// TeamSpeak has three group types: regular (1), template (0) and query (2). The library
+	// names them in different ways across versions, so instead of trusting one spelling we
+	// drop the two kinds that are never a rank. Everything else is a group a member can have.
+	let kind = format!("{:?}", g.group_type).to_ascii_lowercase();
+	!kind.contains("query") && !kind.contains("template")
 }
 
 /// Builds the full snapshot the UI renders. `own` is our own client id, if known.
