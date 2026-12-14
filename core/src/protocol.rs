@@ -324,6 +324,9 @@ pub enum Action {
 	/// Download a file from the file area of the channel we are in, into the Downloads folder.
 	FetchFile {
 		name: String,
+		/// Folder inside the file area (default `/`).
+		#[serde(default)]
+		path: Option<String>,
 	},
 	/// Send one allowlisted TeamSpeak 6 stream-signalling command.
 	StreamRequest {

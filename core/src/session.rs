@@ -527,7 +527,7 @@ async fn run(
 				}
 				Err(err) => send_notice(events, conn_id, "file_failed", format!("{err:#}")),
 			},
-			Step::Action(Some(Action::FetchFile { name })) => match fetch_file(&mut con, &name) {
+			Step::Action(Some(Action::FetchFile { name, path })) => match fetch_file(&mut con, &name, path.as_deref()) {
 				Ok(handle) => {
 					file_downloads.insert(handle, name);
 				}
@@ -1014,10 +1014,15 @@ fn send_file(con: &mut Connection, name: &str, data: &str) -> Result<(Filetransf
 }
 
 /// Starts downloading a file from the channel we are in.
-fn fetch_file(con: &mut Connection, name: &str) -> Result<FiletransferHandle> {
+fn fetch_file(con: &mut Connection, name: &str, folder: Option<&str>) -> Result<FiletransferHandle> {
 	let name = safe_file_name(name)?;
+	let folder = folder.unwrap_or("/");
+	if !folder.starts_with('/') || folder.contains("..") || folder.len() > 300 {
+		return Err(anyhow!("the folder path is not valid"));
+	}
+	let dir = if folder.ends_with('/') { folder.to_owned() } else { format!("{folder}/") };
 	let channel = own_channel(con)?;
-	con.download_file(channel, &format!("/{name}"), None, None)
+	con.download_file(channel, &format!("{dir}{name}"), None, None)
 		.context("could not start the file download")
 }
 

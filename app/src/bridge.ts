@@ -205,7 +205,7 @@ function reducer(state: Servers, action: Action): Servers {
         case 'fileList':
           return {
             ...state,
-            [ev.connId]: { ...s, files: ev.entries },
+            [ev.connId]: { ...s, files: ev.entries, filesPath: ev.path },
           };
         case 'groupIcon':
           return {
@@ -607,7 +607,7 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
     case 'sendFile':
       return { type: 'sendFile', name: msg.name, data: msg.data };
     case 'fetchFile':
-      return { type: 'fetchFile', name: msg.name };
+      return { type: 'fetchFile', name: msg.name, path: msg.path };
     case 'streamRequest':
       return { type: 'streamRequest', command: msg.command, arguments: msg.arguments };
     case 'sendMessage':

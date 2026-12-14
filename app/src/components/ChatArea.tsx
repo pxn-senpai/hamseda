@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown, Volume2, Plus } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown, Volume2, Plus, Folder } from 'lucide-react';
 import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
@@ -96,10 +96,17 @@ interface Props {
   /** Plays a sound-pad clip (base64 WAV) to the channel. */
   onPlayPad?: (data: string) => void;
   /** Downloads a file by name from the file area of this channel. */
-  onFetchFile?: (name: string) => void;
+  onFetchFile?: (name: string, path?: string) => void;
   /** The files in this channel's file area, and a request to refresh them. */
   files?: FileEntry[];
-  onListFiles?: () => void;
+  onListFiles?: (path?: string) => void;
+}
+
+/** The folder above `folder` (for example /a/b/ gives /a/). */
+function parentFolder(folder: string): string {
+  const parts = folder.split('/').filter(Boolean);
+  parts.pop();
+  return parts.length ? `/${parts.map((p) => `${p}/`).join('')}` : '/';
 }
 
 function formatSize(bytes: number): string {
@@ -114,9 +121,10 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [panel, setPanel] = useState<'emoji' | 'gif' | 'file' | 'pad' | null>(null);
+  const [folder, setFolder] = useState('/');
   // Ask the core for the file list each time the file panel opens.
   useEffect(() => {
-    if (panel === 'file') onListFiles?.();
+    if (panel === 'file') onListFiles?.(folder);
   }, [panel]);
   const [pads, setPads] = useState<PadClip[]>([]);
   const [padPlaying, setPadPlaying] = useState<string | null>(null);
@@ -426,16 +434,33 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         {panel === 'emoji' && <EmojiPicker onPick={(e) => insertText(e)} onClose={closePanel} />}
         {panel === 'file' && (
           <div className="file-panel" role="group">
+            <div className="file-crumb">
+              {folder !== '/' && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={t('fileUp')}
+                  title={t('fileUp')}
+                  onClick={() => {
+                    const up = parentFolder(folder);
+                    setFolder(up);
+                    onListFiles?.(up);
+                  }}
+                >
+                  ↑
+                </button>
+              )}
+              <span dir="ltr">{folder}</span>
+            </div>
             {files && files.length > 0 ? (
               <ul className="file-list">
-                {files
-                  .filter((f) => f.isFile)
-                  .map((f) => (
-                    <li key={f.name}>
+                {files.map((f) => (
+                  <li key={f.name}>
+                    {f.isFile ? (
                       <button
                         type="button"
                         onClick={() => {
-                          onFetchFile?.(f.name);
+                          onFetchFile?.(f.name, folder);
                           setPanel(null);
                         }}
                         disabled={!onFetchFile}
@@ -443,8 +468,20 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                         <span className="file-name-text" dir="auto">{f.name}</span>
                         <em>{formatSize(f.size)}</em>
                       </button>
-                    </li>
-                  ))}
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = `${folder}${f.name}/`;
+                          setFolder(next);
+                          onListFiles?.(next);
+                        }}
+                      >
+                        <span className="file-name-text" dir="auto"><Folder size={14} /> {f.name}</span>
+                      </button>
+                    )}
+                  </li>
+                ))}
               </ul>
             ) : (
               <p className="file-empty">{t('fileNone')}</p>

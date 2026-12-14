@@ -110,6 +110,8 @@ export interface ServerState {
   groupIcons?: Record<number, string>;
   /** Files in this channel's file area (the last list we asked for). */
   files?: FileEntry[];
+  /** The folder that the file list above is for. */
+  filesPath?: string;
   /** Client ids of people sending voice right now (speaking indicator). */
   talkingIds?: number[];
   /** Recent TS6 screen-share signalling commands, consumed by the stream UI. */
