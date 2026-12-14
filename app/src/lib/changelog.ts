@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.95': {
+    fa: [
+      'عکس پروفایل کاربران و آیکن رنک‌ها حالا همیشه دانلود می‌شوند (قبلن سرور درخواست‌های زیاد را رد می‌کرد)',
+      'اگر یک دانلود شکست بخورد، برنامه دو بار دیگر تلاش می‌کند',
+    ],
+    en: [
+      'User pictures and rank icons now always download (the server used to refuse many requests at once)',
+      'A failed download is tried two more times',
+    ],
+  },
   '0.2.94': {
     fa: [
       'رنک‌ها روی سرورهایی که فهرست گروه‌ها را با یک مقدار ناشناس می‌فرستند هم نمایش داده می‌شود',

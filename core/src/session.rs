@@ -32,6 +32,9 @@ const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const SPEAK_HOLD: std::time::Duration = std::time::Duration::from_millis(600);
 /// How often the talking set is checked.
 const SPEAK_TICK: std::time::Duration = std::time::Duration::from_millis(150);
+/// File transfer requests go out one at a time. A burst makes the server refuse most of
+/// them, so avatars and rank icons would never arrive.
+const FETCH_TICK: std::time::Duration = std::time::Duration::from_millis(250);
 /// How often the server group list may be asked for again when a new group id shows up.
 const GROUP_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -251,11 +254,15 @@ async fn run(
 	// Channel file transfers: the name of each file, by transfer handle.
 	let mut file_downloads: HashMap<FiletransferHandle, String> = HashMap::new();
 	let mut file_uploads: HashMap<FiletransferHandle, String> = HashMap::new();
-	// (client id, avatar name) pairs already requested, so each avatar is asked for once.
-	let mut asked: HashSet<(u16, String)> = HashSet::new();
-	// Group icons: downloads in flight (by handle), and the icon ids already requested.
+	// Avatars and rank icons wait in these queues and go out one at a time.
+	let mut avatar_queue: std::collections::VecDeque<(u16, String)> = Default::default();
+	let mut avatar_tries: HashMap<(u16, String), u8> = HashMap::new();
+	let mut avatar_handles: HashMap<FiletransferHandle, (u16, String)> = HashMap::new();
+	let mut avatar_done: Arc<Mutex<HashSet<u16>>> = Arc::new(Mutex::new(HashSet::new()));
+	let mut icon_queue: std::collections::VecDeque<u32> = Default::default();
+	let mut icon_tries: HashMap<u32, u8> = HashMap::new();
 	let mut icon_downloads: HashMap<FiletransferHandle, u32> = HashMap::new();
-	let mut asked_icons: HashSet<u32> = HashSet::new();
+	let mut fetch_tick = tokio::time::interval(FETCH_TICK);
 	// The server group list is asked for once per connection, and again when the book shows
 	// a rank id we do not know yet (a group made after we connected).
 	let mut groups_asked_at: Option<std::time::Instant> = None;
@@ -289,6 +296,7 @@ async fn run(
 			error = next_audio_error(audio_errors) => Step::AudioError(error),
 			_ = &mut connect_deadline, if !connected => Step::TimedOut,
 			_ = speak_tick.tick() => Step::SpeakTick,
+			_ = fetch_tick.tick() => Step::FetchTick,
 		};
 
 		match step {
@@ -327,8 +335,8 @@ async fn run(
 					conn_id: conn_id.to_owned(),
 					snapshot: snap,
 				});
-				request_avatars(&mut con, &mut downloads, &mut asked);
-				request_group_icons(&mut con, &mut icon_downloads, &mut asked_icons);
+				queue_avatars(&mut con, &mut avatar_queue, &mut avatar_tries, &avatar_done);
+				queue_group_icons(&mut con, &mut icon_queue, &mut icon_tries);
 			}
 			Step::Message(msg) => {
 				if let InMessage::TextMessage(text) = msg {
@@ -437,7 +445,14 @@ async fn run(
 			Step::AudioError(None) => {}
 			Step::Download(handle, result) => {
 				if let Some(client_id) = downloads.remove(&handle) {
-					tokio::spawn(read_avatar(events.clone(), conn_id.to_owned(), client_id, result));
+					avatar_handles.remove(&handle);
+					tokio::spawn(read_avatar(
+						events.clone(),
+						conn_id.to_owned(),
+						client_id,
+						result,
+						avatar_done.clone(),
+					));
 				} else if let Some(icon_id) = icon_downloads.remove(&handle) {
 					tokio::spawn(read_group_icon(events.clone(), conn_id.to_owned(), icon_id, result));
 				} else if let Some(name) = file_downloads.remove(&handle) {
@@ -460,9 +475,22 @@ async fn run(
 			}
 			Step::TransferFailed(handle) => {
 				// No avatar on the server for that person, or the transfer broke. Show the letter.
-				downloads.remove(&handle);
-				icon_downloads.remove(&handle);
-				uploads.remove(&handle);
+				if let Some((client_id, avatar)) = avatar_handles.remove(&handle) {
+    					downloads.remove(&handle);
+    					let tries = avatar_tries.entry((client_id, avatar.clone())).or_insert(0);
+    					if *tries < 2 {
+    						*tries += 1;
+    						avatar_queue.push_back((client_id, avatar));
+    					}
+    				}
+    				if let Some(icon_id) = icon_downloads.remove(&handle) {
+    					let tries = icon_tries.entry(icon_id).or_insert(0);
+    					if *tries < 2 {
+    						*tries += 1;
+    						icon_queue.push_back(icon_id);
+    					}
+    				}
+    				uploads.remove(&handle);
 				if let Some(name) = file_downloads.remove(&handle).or_else(|| file_uploads.remove(&handle)) {
 					send_notice(events, conn_id, "file_failed", name);
 				}
@@ -491,7 +519,25 @@ async fn run(
 					send_notice(events, conn_id, "stream_error", format!("{err:#}"));
 				}
 			}
-			Step::Other => {}
+			Step::FetchTick => {
+    				if !connected {
+    					continue;
+    				}
+    				if let Some((client_id, avatar)) = avatar_queue.pop_front() {
+    					let done = avatar_done.lock().map(|d| d.contains(&client_id)).unwrap_or(true);
+    					if !done {
+    						if let Ok(handle) = con.download_file(ChannelId(0), &format!("/avatar_{avatar}"), None, None) {
+    							downloads.insert(handle, client_id);
+    							avatar_handles.insert(handle, (client_id, avatar));
+    						}
+    					}
+    				} else if let Some(icon_id) = icon_queue.pop_front() {
+    					if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
+    						icon_downloads.insert(handle, icon_id);
+    					}
+    				}
+    			}
+    			Step::Other => {}
 			Step::TimedOut => return Err(anyhow!("timed out waiting for the server")),
 			Step::Failed(msg) => return Err(anyhow!("connection error: {msg}")),
 			Step::Closed => return Err(anyhow!("connection closed by the server")),
@@ -556,6 +602,7 @@ enum Step {
 	Closed,
 	TimedOut,
 	SpeakTick,
+	FetchTick,
 	Action(Option<Action>),
 	Download(FiletransferHandle, FileDownloadResult),
 	Upload(FiletransferHandle, tsclientlib::FileUploadResult),
@@ -699,32 +746,35 @@ fn send_stream_request(
 	Ok(())
 }
 
-/// Asks the server for the avatar of everyone in the book who has not been asked for yet.
-/// Most people have no avatar; the server then answers with a transfer failure.
-fn request_avatars(
+/// Fills the avatar queue with everyone in the book who has no picture yet.
+fn queue_avatars(
 	con: &mut Connection,
-	downloads: &mut HashMap<FiletransferHandle, u16>,
-	asked: &mut HashSet<(u16, String)>,
+	queue: &mut std::collections::VecDeque<(u16, String)>,
+	tries: &mut HashMap<(u16, String), u8>,
+	done: &Arc<Mutex<HashSet<u16>>>,
 ) {
+	let have = done.lock().map(|d| d.clone()).unwrap_or_default();
+	let queued: HashSet<(u16, String)> = queue.iter().cloned().collect();
 	let wanted: Vec<(u16, String)> = match con.get_state() {
 		Ok(state) => {
 			let own = state.own_client;
 			state
 				.clients
 				.iter()
-				.filter(|(id, _)| **id != own)
+				.filter(|(id, _)| **id != own && !have.contains(&id.0))
 				.filter_map(|(id, c)| c.uid.as_ref().map(|uid| (id.0, uid.as_avatar())))
 				.collect()
 		}
 		Err(_) => return,
 	};
-	for (client_id, avatar) in wanted {
-		if !asked.insert((client_id, avatar.clone())) {
+	for key in wanted {
+		if queued.contains(&key) {
 			continue;
 		}
-		if let Ok(handle) = con.download_file(ChannelId(0), &format!("/avatar_{avatar}"), None, None) {
-			downloads.insert(handle, client_id);
+		if tries.get(&key).copied().unwrap_or(0) > 2 {
+			continue;
 		}
+		queue.push_back(key);
 	}
 }
 
@@ -735,12 +785,13 @@ fn request_group_list(con: &mut Connection) {
 	let _ = packet.send_with_result(con);
 }
 
-/// Asks the server for the picture of every visible group that has one and was not asked yet.
-fn request_group_icons(
+/// Fills the queue with the picture of every visible group that has one.
+fn queue_group_icons(
 	con: &mut Connection,
-	downloads: &mut HashMap<FiletransferHandle, u32>,
-	asked: &mut HashSet<u32>,
+	queue: &mut std::collections::VecDeque<u32>,
+	tries: &mut HashMap<u32, u8>,
 ) {
+	let queued: HashSet<u32> = queue.iter().copied().collect();
 	let wanted: Vec<u32> = match con.get_state() {
 		Ok(state) => state
 			.server_groups
@@ -751,12 +802,10 @@ fn request_group_icons(
 		Err(_) => return,
 	};
 	for icon_id in wanted {
-		if !asked.insert(icon_id) {
+		if queued.contains(&icon_id) || tries.get(&icon_id).copied().unwrap_or(0) > 2 {
 			continue;
 		}
-		if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
-			downloads.insert(handle, icon_id);
-		}
+		queue.push_back(icon_id);
 	}
 }
 
@@ -790,6 +839,7 @@ async fn read_avatar(
 	conn_id: String,
 	client_id: u16,
 	result: FileDownloadResult,
+	done: Arc<Mutex<HashSet<u16>>>,
 ) {
 	let size = result.size as usize;
 	if size == 0 || size > MAX_AVATAR_BYTES {
@@ -801,6 +851,9 @@ async fn read_avatar(
 	match tokio::time::timeout(std::time::Duration::from_secs(20), stream.read_exact(&mut bytes)).await {
 		Ok(Ok(_)) => {}
 		_ => return,
+	}
+	if let Ok(mut d) = done.lock() {
+		d.insert(client_id);
 	}
 	let _ = events.send(Event::Avatar {
 		conn_id,
