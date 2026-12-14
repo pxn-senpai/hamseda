@@ -198,6 +198,37 @@ pub enum Action {
 		target: ChatTarget,
 		text: String,
 	},
+	/// Sends a poke (a popup message) to one client.
+	Poke {
+		client_id: u16,
+		message: String,
+	},
+	/// Kicks a client out of the channel (`from_server` false) or off the server (true).
+	Kick {
+		client_id: u16,
+		#[serde(default)]
+		from_server: bool,
+		#[serde(default)]
+		reason: Option<String>,
+	},
+	/// Bans a client. `seconds: None` means forever.
+	Ban {
+		client_id: u16,
+		#[serde(default)]
+		seconds: Option<u64>,
+		#[serde(default)]
+		reason: Option<String>,
+	},
+	/// Moves a client to another channel.
+	MoveClient {
+		client_id: u16,
+		channel_id: u64,
+	},
+	/// Sets our own away state. `None` clears it.
+	SetAway {
+		#[serde(default)]
+		message: Option<String>,
+	},
 	/// `None` means "leave as it is".
 	SetMuted {
 		#[serde(default)]

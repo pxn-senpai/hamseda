@@ -20,6 +20,7 @@ import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
 
 import { ClientVolume } from './ClientVolume';
+import { ModerateDialog, type ModKind } from './ModerateDialog';
 
 interface Props {
   server: ServerState;
@@ -27,6 +28,8 @@ interface Props {
   onClientVolume?: (clientId: number, volume: number, muted: boolean) => void;
   /** Opens a private chat with this person. */
   onPrivate?: (clientId: number) => void;
+  /** Sends a moderation or away action to the core (poke, kick, ban, move, away). */
+  onModerate?: (action: Record<string, unknown>) => void;
   selectedChannelId: number | null;
   onSelectChannel: (id: number) => void;
   onJoinChannel: (id: number) => void;
@@ -47,7 +50,9 @@ export function ChannelPane({
   onRemove,
   onClientVolume,
   onPrivate,
+  onModerate,
 }: Props) {
+  const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
   const { t } = useSettings();
   const copyText = (value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
@@ -72,6 +77,7 @@ export function ChannelPane({
   };
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const snap = server.snapshot;
+  const ownChannelId = snap?.clients.find((c) => c.isSelf)?.channelId;
 
   const rows = useMemo(() => {
     if (!snap) return [];
@@ -253,6 +259,24 @@ export function ChannelPane({
                               if (onPrivate) items.push({ label: t('privateChat'), icon: <MessageCircle size={15} />, onSelect: () => onPrivate(u.id) });
                               items.push({ label: t('adjustVolume'), icon: <Volume2 size={15} />, onSelect: () => setVolOpen({ clientId: u.id, anchor: rect }) });
                               items.push('sep');
+                              if (onModerate) {
+                                const ask = (kind: ModKind) => () => setMod({ kind, clientId: u.id, name: u.nickname });
+                                items.push({ label: t('modPoke'), onSelect: ask('poke') });
+                                if (ownChannelId !== undefined && u.channelId !== ownChannelId) {
+                                  items.push({
+                                    label: t('modMove'),
+                                    onSelect: () => onModerate({ type: 'moveClient', clientId: u.id, channelId: ownChannelId }),
+                                  });
+                                }
+                                items.push({ label: t('modKick'), danger: true, onSelect: ask('kick') });
+                                items.push({ label: t('modKickServer'), danger: true, onSelect: ask('kickServer') });
+                                items.push({ label: t('modBan'), danger: true, onSelect: ask('ban') });
+                                items.push('sep');
+                              }
+                            } else if (onModerate) {
+                              items.push({ label: t('modAway'), onSelect: () => setMod({ kind: 'away' }) });
+                              if (u.away) items.push({ label: t('modAwayBack'), onSelect: () => onModerate({ type: 'setAway', message: null }) });
+                              items.push('sep');
                             }
                             items.push({ label: t('copyName'), icon: <Copy size={15} />, onSelect: () => copyText(u.nickname) });
                             items.push({ label: t('copyNumId'), icon: <Hash size={15} />, onSelect: () => copyText(userNumber(u)) });
@@ -309,6 +333,20 @@ export function ChannelPane({
           />
         );
       })()}
+      {mod && (
+        <ModerateDialog
+          kind={mod.kind}
+          name={mod.name}
+          onClose={() => setMod(null)}
+          onConfirm={({ text, seconds }) => {
+            if (!onModerate) return;
+            if (mod.kind === 'away') onModerate({ type: 'setAway', message: text || null });
+            else if (mod.kind === 'poke') onModerate({ type: 'poke', clientId: mod.clientId, message: text });
+            else if (mod.kind === 'ban') onModerate({ type: 'ban', clientId: mod.clientId, seconds, reason: text });
+            else onModerate({ type: 'kick', clientId: mod.clientId, fromServer: mod.kind === 'kickServer', reason: text });
+          }}
+        />
+      )}
     </section>
   );
 }

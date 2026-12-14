@@ -581,6 +581,16 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'setAvatar', data: msg.data };
     case 'playSound':
       return { type: 'playSound', data: msg.data };
+    case 'poke':
+      return { type: 'poke', clientId: msg.clientId, message: msg.message };
+    case 'kick':
+      return { type: 'kick', clientId: msg.clientId, fromServer: !!msg.fromServer, reason: msg.reason };
+    case 'ban':
+      return { type: 'ban', clientId: msg.clientId, seconds: msg.seconds, reason: msg.reason };
+    case 'moveClient':
+      return { type: 'moveClient', clientId: msg.clientId, channelId: msg.channelId };
+    case 'setAway':
+      return { type: 'setAway', message: msg.message };
     case 'sendFile':
       return { type: 'sendFile', name: msg.name, data: msg.data };
     case 'fetchFile':

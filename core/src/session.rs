@@ -10,7 +10,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, Mutex as AsyncMutex};
 use base64::Engine as _;
 use tsclientlib::prelude::{M2BClientMoveExt, M2BClientUpdateExt};
-use tsclientlib::{ChannelId, ClientId, Connection, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
+use tsclientlib::messages::c2s::{OutBanClientPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart};
+use tsclientlib::{ChannelId, ClientId, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -705,6 +706,41 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			if let Ok(mut p) = audio.playback.lock() {
 				p.limiter_on = on;
 			}
+		}
+		Action::Poke { client_id, message } => {
+			OutClientPokeRequestPart { client_id: ClientId(client_id), message: message.into() }.send(con)?;
+		}
+		Action::Kick { client_id, from_server, reason } => {
+			let kind = if from_server { Reason::KickServer } else { Reason::KickChannel };
+			OutClientKickPart {
+				client_id: ClientId(client_id),
+				reason: kind,
+				reason_message: reason.filter(|r| !r.is_empty()).map(Into::into),
+			}
+			.send(con)?;
+		}
+		Action::Ban { client_id, seconds, reason } => {
+			OutBanClientPart {
+				client_id: ClientId(client_id),
+				time: seconds.map(|s| time::Duration::seconds(s.min(i64::MAX as u64) as i64)),
+				ban_reason: reason.filter(|r| !r.is_empty()).map(Into::into),
+			}
+			.send(con)?;
+		}
+		Action::MoveClient { client_id, channel_id } => {
+			OutClientMovePart {
+				client_id: ClientId(client_id),
+				channel_id: ChannelId(channel_id),
+				channel_password: None,
+			}
+			.send(con)?;
+		}
+		Action::SetAway { message } => {
+			let state = con.get_state()?;
+			let mut update = state.client_update();
+			let text = message.as_deref().map(str::trim).filter(|m| !m.is_empty());
+			update = update.set_away(text);
+			update.send(con)?;
 		}
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.

@@ -22,6 +22,7 @@ ts-bookkeeping = { path = "vendor/ts-bookkeeping" }
 tsclientlib = { version = "0.2", path = "vendor/tsclientlib" }
 futures = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+time = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.21"

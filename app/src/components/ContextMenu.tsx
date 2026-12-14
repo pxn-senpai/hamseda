@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export type MenuItem = {
   label: string;
@@ -51,7 +52,8 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
     };
   }, [onClose]);
 
-  return (
+  // Drawn on the page body: a pane with backdrop blur would otherwise position it wrongly.
+  return createPortal(
     <div
       ref={ref}
       className="ctx-menu"
@@ -80,6 +82,7 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
           </button>
         ),
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1191,6 +1191,7 @@ dependencies = [
  "serde_json",
  "slog",
  "sonora",
+ "time 0.2.27",
  "tokio",
  "tsclientlib",
  "tsproto-packets",
