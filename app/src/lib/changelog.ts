@@ -1,6 +1,14 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.92': {
+    fa: [
+      'رفع مشکل نمایش رنک‌ها: رنک‌های سرور حالا کنار اسم اعضا و در کارت مشخصات دیده می‌شوند',
+    ],
+    en: [
+      'Fixed ranks not showing: server ranks now appear next to member names and on the profile card',
+    ],
+  },
   '0.2.91': {
     fa: [
       'آیکون رنک‌های سرور تیم‌اسپیک کنار اسم اعضا و در کارت مشخصات نمایش داده می‌شود',
