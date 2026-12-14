@@ -756,3 +756,36 @@ input[type='range'] {
 .composer textarea {
   padding-inline: 4px 12px;
 }
+
+/* ---- Rank badges next to member names (like TeamSpeak server group icons) ---- */
+.rank-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: 2px;
+}
+.rank-badges i {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+}
+.rank-badges i.more {
+  width: auto;
+  padding: 0 4px;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--text-muted);
+}
+.profile-roles-title {
+  display: block;
+  width: 100%;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}

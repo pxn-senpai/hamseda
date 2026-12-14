@@ -131,6 +131,7 @@ export function ProfileCard({
 
         {roles.length > 0 && (
           <div className="profile-roles">
+            <small className="profile-roles-title">{t('ranks')}</small>
             {roles.map((g) => (
               <span key={g.id} className="role-chip">
                 <i style={{ background: roleColor(g, sortedGroups) }} />

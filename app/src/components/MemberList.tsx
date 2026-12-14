@@ -46,6 +46,7 @@ export function MemberList({ className, clients, groups, channels, privateMessag
   const [open, setOpen] = useState<{ client: Client; anchor: DOMRect } | null>(null);
   const [roleRev, setRoleRev] = useState(0);
   const [colorFor, setColorFor] = useState<string | null>(null);
+  const sortedGroups = useMemo(() => [...groups].sort((a, b) => a.sortId - b.sortId), [groups]);
 
   const sections = useMemo<Section[]>(() => {
     const sorted = [...groups].sort((a, b) => a.sortId - b.sortId);
@@ -125,6 +126,20 @@ export function MemberList({ className, clients, groups, channels, privateMessag
                     <span className="m-name" style={color ? { color } : undefined}>
                       {c.nickname}
                     </span>
+                    {(() => {
+                      const roles = sortedGroups.filter((g) => c.groupIds.includes(g.id));
+                      if (roles.length === 0) return null;
+                      return (
+                        <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
+                          {roles.slice(0, 3).map((g) => (
+                            <i key={g.id} style={{ background: roleColor(g, sortedGroups) }}>
+                              {g.name.charAt(0).toUpperCase()}
+                            </i>
+                          ))}
+                          {roles.length > 3 && <i className="more">+{roles.length - 3}</i>}
+                        </span>
+                      );
+                    })()}
                     {c.inputMuted && <MicOff size={14} aria-label={t('mute')} />}
                     {c.outputMuted && <Headphones size={14} aria-label={t('deafen')} />}
                     {c.away && <MoonStar size={14} aria-label={t('away')} />}
