@@ -33,6 +33,8 @@ export function QueryPanel({ server, onClose }: Props) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [groups, setGroups] = useState<Row[]>([]);
+  const [pickedGroup, setPickedGroup] = useState<Record<string, string>>({});
 
   const run = async (command: string, args: Record<string, string> = {}) => {
     setBusy(true);
@@ -48,10 +50,24 @@ export function QueryPanel({ server, onClose }: Props) {
     }
   };
 
+  const loadGroups = async () => {
+    const result = await run('servergrouplist');
+    if (result) setGroups(result);
+  };
+
   const load = async (next: Tab) => {
     setTab(next);
     const result = await run(TAB_COMMAND[next]);
     if (result) setRows(result);
+    if (next === 'clients') await loadGroups();
+  };
+
+  /** Adds or removes a server group for a client (by client database id). */
+  const changeGroup = async (cldbid: string, add: boolean) => {
+    const sgid = pickedGroup[cldbid] ?? groups[0]?.sgid;
+    if (!sgid) return;
+    const result = await run(add ? 'servergroupaddclient' : 'servergroupdelclient', { sgid, cldbid });
+    if (result !== null) await load('clients');
   };
 
   const unban = async (banId: string) => {
@@ -109,7 +125,7 @@ export function QueryPanel({ server, onClose }: Props) {
                 {Object.keys(rows[0]).map((k) => (
                   <th key={k}>{k}</th>
                 ))}
-                {tab === 'bans' && <th />}
+                {(tab === 'bans' || tab === 'clients') && <th />}
               </tr>
             </thead>
             <tbody>
@@ -123,6 +139,31 @@ export function QueryPanel({ server, onClose }: Props) {
                       <button type="button" disabled={busy} onClick={() => void unban(r.banid)}>
                         {t('queryUnban')}
                       </button>
+                    </td>
+                  )}
+                  {tab === 'clients' && (
+                    <td>
+                      {groups.length > 0 && r.client_database_id && (
+                        <span className="query-group-tools">
+                          <select
+                            aria-label={t('queryGroupPick')}
+                            value={pickedGroup[r.client_database_id] ?? groups[0].sgid}
+                            onChange={(e) => setPickedGroup((p) => ({ ...p, [r.client_database_id]: e.target.value }))}
+                          >
+                            {groups.map((g) => (
+                              <option key={g.sgid} value={g.sgid}>
+                                {g.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="button" disabled={busy} onClick={() => void changeGroup(r.client_database_id, true)}>
+                            {t('queryGroupAdd')}
+                          </button>
+                          <button type="button" disabled={busy} onClick={() => void changeGroup(r.client_database_id, false)}>
+                            {t('queryGroupRemove')}
+                          </button>
+                        </span>
+                      )}
                     </td>
                   )}
                 </tr>

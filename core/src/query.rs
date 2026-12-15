@@ -96,7 +96,17 @@ fn check_error(line: &str) -> Result<()> {
 }
 
 /// Commands the admin panel may run. Anything else is refused before it reaches the server.
-pub const ALLOWED: &[&str] = &["serverinfo", "clientlist", "channellist", "servergrouplist", "banlist", "bandel", "bandelall"];
+pub const ALLOWED: &[&str] = &[
+	"serverinfo",
+	"clientlist",
+	"channellist",
+	"servergrouplist",
+	"banlist",
+	"bandel",
+	"bandelall",
+	"servergroupaddclient",
+	"servergroupdelclient",
+];
 
 /// Runs one command with its arguments (`(name, value)` pairs) on the given virtual server.
 pub async fn run(

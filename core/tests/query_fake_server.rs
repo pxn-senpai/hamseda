@@ -21,6 +21,19 @@ async fn lists_clients_and_reports_errors() {
 	assert_eq!(rows[0]["client_nickname"], "Hello World");
 	assert_eq!(rows[1]["clid"], "2");
 
+	let rows = query::run(
+		"127.0.0.1",
+		port,
+		"admin",
+		"secret",
+		1,
+		"servergroupaddclient",
+		&[("sgid".into(), "6".into()), ("cldbid".into(), "3".into())],
+	)
+	.await
+	.unwrap();
+	assert!(rows.is_empty());
+
 	let err = query::run("127.0.0.1", port, "admin", "secret", 1, "bandel", &[("banid".into(), "9".into())])
 		.await
 		.unwrap_err();
@@ -41,6 +54,8 @@ async fn serve(stream: tokio::net::TcpStream) {
 				"clid=1 client_nickname=Hello\\sWorld|clid=2 client_nickname=Other\nerror id=0 msg=ok\n".to_owned()
 			} else if line == "bandel banid=9" {
 				"error id=1281 msg=database\\sempty\\sresult\\sset\n".to_owned()
+			} else if line == "servergroupaddclient sgid=6 cldbid=3" {
+				"error id=0 msg=ok\n".to_owned()
 			} else if line == "quit" {
 				break;
 			} else {
