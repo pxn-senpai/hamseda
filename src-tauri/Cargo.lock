@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "hamseda-app"
-version = "0.2.96"
+version = "0.2.97"
 dependencies = [
  "base64 0.21.7",
  "hamseda-core",
