@@ -202,6 +202,11 @@ function reducer(state: Servers, action: Action): Servers {
             },
           };
         }
+        case 'whisperTargets':
+          return {
+            ...state,
+            [ev.connId]: { ...s, whisperTo: ev.clientIds },
+          };
         case 'fileList':
           return {
             ...state,
@@ -604,6 +609,10 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'usePrivilegeKey', token: msg.token };
     case 'listFiles':
       return { type: 'listFiles' };
+    case 'whisperToggle':
+      return { type: 'whisperToggle', clientId: msg.clientId };
+    case 'whisperClear':
+      return { type: 'whisperClear' };
     case 'createChannel':
       return { type: 'createChannel', parentId: msg.parentId, name: msg.name, topic: msg.topic, password: msg.password };
     case 'editChannel':

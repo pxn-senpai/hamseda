@@ -527,6 +527,22 @@ async fn run(
 				}
 				Err(err) => send_notice(events, conn_id, "file_failed", format!("{err:#}")),
 			},
+			Step::Action(Some(Action::WhisperToggle { client_id })) => {
+				let mut ids = audio_state.sender.whisper_targets().to_vec();
+				if let Some(pos) = ids.iter().position(|&id| id == client_id) {
+					ids.remove(pos);
+				} else if ids.len() >= 10 {
+					send_notice(events, conn_id, "whisper_full", "at most 10 whisper targets".to_owned());
+				} else {
+					ids.push(client_id);
+				}
+				audio_state.sender.set_whisper_targets(ids.clone());
+				let _ = events.send(Event::WhisperTargets { conn_id: conn_id.to_owned(), client_ids: ids });
+			}
+			Step::Action(Some(Action::WhisperClear)) => {
+				audio_state.sender.set_whisper_targets(Vec::new());
+				let _ = events.send(Event::WhisperTargets { conn_id: conn_id.to_owned(), client_ids: Vec::new() });
+			}
 			Step::Action(Some(Action::FetchFile { name, path })) => match fetch_file(&mut con, &name, path.as_deref()) {
 				Ok(handle) => {
 					file_downloads.insert(handle, name);
@@ -860,7 +876,7 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 		Action::Disconnect => {}
 		// Handled in the connection loop, where the file transfer can be tracked.
 		Action::SetAvatar { .. } => {}
-		Action::SendFile { .. } | Action::FetchFile { .. } => {}
+		Action::SendFile { .. } | Action::FetchFile { .. } | Action::WhisperToggle { .. } | Action::WhisperClear => {}
 		Action::StreamRequest { .. } => {}
 	}
 	Ok(())

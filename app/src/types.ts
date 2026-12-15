@@ -112,6 +112,8 @@ export interface ServerState {
   files?: FileEntry[];
   /** The folder that the file list above is for. */
   filesPath?: string;
+  /** Client ids we are whispering to (voice only they hear). */
+  whisperTo?: number[];
   /** Client ids of people sending voice right now (speaking indicator). */
   talkingIds?: number[];
   /** Recent TS6 screen-share signalling commands, consumed by the stream UI. */
@@ -128,5 +130,6 @@ export type BridgeEvent =
   | { type: 'avatar'; connId: string; clientId: number; dataUrl: string }
   | { type: 'groupIcon'; connId: string; iconId: number; dataUrl: string }
   | { type: 'fileList'; connId: string; path: string; entries: FileEntry[] }
+  | { type: 'whisperTargets'; connId: string; clientIds: number[] }
   | { type: 'talking'; connId: string; clientIds: number[] }
   | { type: 'streamCommand'; connId: string; command: string; arguments: [string, string][] };

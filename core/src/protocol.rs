@@ -90,6 +90,11 @@ pub struct FileEntry {
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Event {
+	/// Our current whisper targets.
+	WhisperTargets {
+		conn_id: String,
+		client_ids: Vec<u16>,
+	},
 	/// The files in one folder of our channel's file area (after a `ListFiles` action).
 	FileList {
 		conn_id: String,
@@ -341,6 +346,12 @@ pub enum Action {
 	PlaySound {
 		data: String,
 	},
+	/// Adds or removes a client from our whisper targets (voice that only they hear).
+	WhisperToggle {
+		client_id: u16,
+	},
+	/// Stops whispering.
+	WhisperClear,
 	/// Ask for the list of files in one folder of the channel we are in (default `/`).
 	ListFiles {
 		#[serde(default)]

@@ -228,6 +228,8 @@ pub struct Sender {
 	buf: Vec<u8>,
 	/// Sound-pad audio waiting to be sent (48 kHz mono). While it has samples, the microphone is ignored.
 	pad: std::collections::VecDeque<f32>,
+	/// Clients that hear our voice only (whisper). Empty means normal voice to the channel.
+	whisper_to: Vec<u16>,
 	/// True while voice packets are going out. When it ends, one empty packet tells the server
 	/// (and the other users) that we stopped talking.
 	sending: bool,
@@ -241,6 +243,7 @@ impl Sender {
 			highpass: HighPass::new(SAMPLE_RATE as f32, 80.0),
 			gain: 1.0,
 			pad: std::collections::VecDeque::new(),
+			whisper_to: Vec::new(),
 			denoiser: None,
 			highpass_on: true,
 			echo: None,
@@ -289,6 +292,31 @@ impl Sender {
 	/// Queues a sound-pad clip (48 kHz mono) to be sent after whatever is already queued.
 	pub fn queue_pad(&mut self, samples: &[f32]) {
 		self.pad.extend(samples.iter().map(|s| s.clamp(-1.0, 1.0)));
+	}
+
+	/// Sets who hears our voice only (up to 10 clients). Empty turns whisper off.
+	pub fn set_whisper_targets(&mut self, ids: Vec<u16>) {
+		self.whisper_to = ids;
+	}
+
+	/// The clients we are whispering to right now.
+	pub fn whisper_targets(&self) -> &[u16] {
+		&self.whisper_to
+	}
+
+	/// A voice packet for the channel, or for the whisper targets when whisper is on.
+	fn voice_packet(&self, id: u16, data: &[u8]) -> OutPacket {
+		if self.whisper_to.is_empty() {
+			OutAudio::new(&AudioData::C2S { id, codec: CodecType::OpusVoice, data })
+		} else {
+			OutAudio::new(&AudioData::C2SWhisper {
+				id,
+				codec: CodecType::OpusVoice,
+				channels: Vec::new(),
+				clients: self.whisper_to.clone(),
+				data,
+			})
+		}
 	}
 
 	/// Samples of sound-pad audio still waiting to go out.
@@ -348,18 +376,13 @@ impl Sender {
 			self.sending = false;
 			let id = self.packet_id;
 			self.packet_id = self.packet_id.wrapping_add(1);
-			return Ok(Some(OutAudio::new(&AudioData::C2S { id, codec: CodecType::OpusVoice, data: &[] })));
+			return Ok(Some(self.voice_packet(id, &[])));
 		}
 		let n = self.encoder.encode(&filtered, &mut self.buf)?;
 		self.sending = true;
 		let id = self.packet_id;
 		self.packet_id = self.packet_id.wrapping_add(1);
-		let packet = OutAudio::new(&AudioData::C2S {
-			id,
-			codec: CodecType::OpusVoice,
-			data: &self.buf[..n],
-		});
-		Ok(Some(packet))
+		Ok(Some(self.voice_packet(id, &self.buf[..n])))
 	}
 }
 
@@ -1043,6 +1066,26 @@ mod end_packet_tests {
 		assert!(sender.process(&tone, false).unwrap().is_some());
 		assert!(sender.process(&tone, true).unwrap().is_some(), "end packet on mute");
 		assert!(sender.process(&tone, true).unwrap().is_none());
+	}
+
+	#[test]
+	fn whisper_targets_switch_the_packet_type() {
+		use tsproto_packets::packets::PacketType;
+		let mut sender = Sender::new(TransmitMode::VoiceActivation { threshold_db: -90.0 }).unwrap();
+		assert!(sender.whisper_targets().is_empty());
+		sender.set_whisper_targets(vec![7, 9]);
+		assert_eq!(sender.whisper_targets(), &[7, 9]);
+		// A loud frame opens the gate, so a voice packet goes out.
+		let loud: Vec<f32> = (0..FRAME_SAMPLES).map(|i| 0.5 * (i as f32 * 0.3).sin()).collect();
+		let mut whispered = false;
+		for _ in 0..4 {
+			if let Ok(Some(packet)) = sender.process(&loud, false) {
+				whispered |= packet.header().packet_type() == PacketType::VoiceWhisper;
+			}
+		}
+		assert!(whispered, "whisper mode must send VoiceWhisper packets");
+		sender.set_whisper_targets(Vec::new());
+		assert!(sender.whisper_targets().is_empty());
 	}
 
 	#[test]

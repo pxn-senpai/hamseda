@@ -279,6 +279,11 @@ export function ChannelPane({
                               if (onModerate) {
                                 const ask = (kind: ModKind) => () => setMod({ kind, clientId: u.id, name: u.nickname });
                                 items.push({ label: t('modPoke'), onSelect: ask('poke') });
+                                const whispering = (server.whisperTo ?? []).includes(u.id);
+                                items.push({
+                                  label: `${whispering ? '✓ ' : ''}${t('whisperToggle')}`,
+                                  onSelect: () => onModerate({ type: 'whisperToggle', clientId: u.id }),
+                                });
                                 if (ownChannelId !== undefined && u.channelId !== ownChannelId) {
                                   items.push({
                                     label: t('modMove'),
@@ -300,6 +305,9 @@ export function ChannelPane({
                               }
                             } else if (onModerate) {
                               items.push({ label: t('modAway'), onSelect: () => setMod({ kind: 'away' }) });
+                              if ((server.whisperTo ?? []).length > 0) {
+                                items.push({ label: t('whisperClear'), onSelect: () => onModerate({ type: 'whisperClear' }) });
+                              }
                               items.push({ label: t('modTalkRequest'), onSelect: () => setMod({ kind: 'talk' }) });
                               items.push({
                                 label: t('modTalkCancel'),
