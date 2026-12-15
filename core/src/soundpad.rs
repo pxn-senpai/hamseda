@@ -44,6 +44,9 @@ pub fn decode_wav(bytes: &[u8]) -> Result<Vec<f32>> {
 	}
 	let (tag, channels, rate, bits) = format.ok_or_else(|| anyhow!("the WAV file has no format"))?;
 	let data = data.ok_or_else(|| anyhow!("the WAV file has no sound data"))?;
+	if rate == 0 {
+		bail!("the WAV file has a zero sample rate");
+	}
 	let channels = channels.max(1) as usize;
 	// 1 = PCM integer, 3 = IEEE float (WAVE_FORMAT_EXTENSIBLE is not needed for common files).
 	let sample = |i: usize| -> Option<f32> {
@@ -73,9 +76,6 @@ pub fn decode_wav(bytes: &[u8]) -> Result<Vec<f32>> {
 	}
 	if mono.len() > MAX_CLIP_SAMPLES * rate as usize / SAMPLE_RATE as usize {
 		bail!("the sound is longer than 60 seconds");
-	}
-	if rate == 0 {
-		bail!("the WAV file has a zero sample rate");
 	}
 	let mut out = Vec::with_capacity(mono.len() * SAMPLE_RATE as usize / rate as usize + 3);
 	let mut resampler = Resampler::new(rate, SAMPLE_RATE);
@@ -139,5 +139,11 @@ mod tests {
 	fn rejects_non_wav_and_empty_data() {
 		assert!(decode_wav(b"hello world, not a wav").is_err());
 		assert!(decode_wav(&wav(48_000, 1, 16, 1, &[])).unwrap().is_empty());
+	}
+
+	#[test]
+	fn zero_sample_rate_is_refused_not_a_panic() {
+		let err = decode_wav(&wav(0, 1, 16, 1, &[0, 0, 0, 0])).unwrap_err();
+		assert!(err.to_string().contains("zero sample rate"), "{err}");
 	}
 }

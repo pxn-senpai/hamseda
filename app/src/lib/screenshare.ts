@@ -53,7 +53,15 @@ abstract class Session {
 				resolve();
 			};
 			ws.onerror = () => reject(new Error('could not reach the signalling server'));
-			ws.onmessage = (event) => this.handleSignal(JSON.parse(String(event.data)) as SignalMsg);
+			ws.onmessage = (event) => {
+				let msg: SignalMsg;
+				try {
+					msg = JSON.parse(String(event.data)) as SignalMsg;
+				} catch {
+					return;
+				}
+				this.handleSignal(msg);
+			};
 			ws.onclose = () => this.onSocketClosed();
 		});
 	}
@@ -89,11 +97,11 @@ abstract class Session {
 
 	protected addRemoteIce(remoteId: string, candidate: RTCIceCandidateInit) {
 		const pc = this.peers.get(remoteId);
-		if (!pc) return;
-		if (pc.remoteDescription) {
+		if (pc?.remoteDescription) {
 			void pc.addIceCandidate(candidate).catch(() => {});
 			return;
 		}
+		// The peer (or its remote description) may not exist yet; queue until setRemote drains it.
 		const queue = this.pendingIce.get(remoteId) ?? [];
 		queue.push(candidate);
 		this.pendingIce.set(remoteId, queue);

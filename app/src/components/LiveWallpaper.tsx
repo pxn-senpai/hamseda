@@ -17,6 +17,8 @@ export function LiveWallpaper() {
     const load = () => {
       void loadLive(slot).then((blob) => {
         if (!alive) return;
+        // Free the previous video's URL on every reload, not just on unmount.
+        if (url) URL.revokeObjectURL(url);
         url = blob ? URL.createObjectURL(blob) : null;
         setSrc(url);
       });

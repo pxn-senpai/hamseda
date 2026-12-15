@@ -91,8 +91,10 @@ export function createQuerySession(opts, send) {
     }, 250);
   }
 
+  let refreshing = false;
   async function refresh() {
-    if (closed || !ts) return;
+    if (closed || !ts || refreshing) return;
+    refreshing = true;
     try {
       const [channelList, clientList] = await Promise.all([ts.channelList(), ts.clientList()]);
       const groupList = await ts.serverGroupList().catch(() => []);
@@ -125,6 +127,8 @@ export function createQuerySession(opts, send) {
       if (currentStatus !== 'connected') status('connected');
     } catch (err) {
       if (!closed) status('error', friendly(err), err?.code);
+    } finally {
+      refreshing = false;
     }
   }
 

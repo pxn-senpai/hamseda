@@ -76,6 +76,7 @@ export function readBanner(file: File): Promise<string> {
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
+        URL.revokeObjectURL(url);
         reject(new Error('no canvas'));
         return;
       }

@@ -521,7 +521,7 @@ async fn run(
 				}
 			}
 			Step::Action(Some(Action::SendFile { name, data })) => match send_file(&mut con, &name, &data) {
-				Ok((handle, bytes)) => {
+				Ok((handle, bytes, name)) => {
 					uploads.insert(handle, bytes);
 					file_uploads.insert(handle, name);
 				}
@@ -1070,7 +1070,7 @@ fn safe_file_name(name: &str) -> Result<String> {
 
 /// Starts uploading a file to the channel we are in. Returns the bytes to send once the
 /// server accepts the transfer. An existing file with the same name is not overwritten.
-fn send_file(con: &mut Connection, name: &str, data: &str) -> Result<(FiletransferHandle, Vec<u8>)> {
+fn send_file(con: &mut Connection, name: &str, data: &str) -> Result<(FiletransferHandle, Vec<u8>, String)> {
 	let name = safe_file_name(name)?;
 	let bytes = base64::engine::general_purpose::STANDARD
 		.decode(data.trim())
@@ -1082,7 +1082,7 @@ fn send_file(con: &mut Connection, name: &str, data: &str) -> Result<(Filetransf
 	let handle = con
 		.upload_file(channel, &format!("/{name}"), None, bytes.len() as u64, false, false)
 		.context("could not start the file upload")?;
-	Ok((handle, bytes))
+	Ok((handle, bytes, name))
 }
 
 /// Starts downloading a file from the channel we are in.

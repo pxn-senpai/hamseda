@@ -496,7 +496,14 @@ fn font_add(app: AppHandle, name: String, data: String) -> Result<String, String
 	if path.exists() {
 		return Err("exists".into());
 	}
-	let tmp = dir.join(format!("{name}.tmp"));
+	let tmp = dir.join(format!(
+		".{name}.{}.{}.tmp",
+		std::process::id(),
+		std::time::SystemTime::now()
+			.duration_since(std::time::UNIX_EPOCH)
+			.map(|d| d.as_nanos())
+			.unwrap_or(0)
+	));
 	std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
 	std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
 	Ok(name)
