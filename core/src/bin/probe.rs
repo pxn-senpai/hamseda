@@ -60,6 +60,7 @@ async fn main() -> anyhow::Result<()> {
 			Event::Notice { message, .. } => eprintln!("[notice] {message}"),
 			Event::StreamCommand { command, .. } => eprintln!("[stream] {command}"),
 			Event::GroupIcon { .. } => {}
+			Event::WhisperTargets { .. } => {}
 			Event::FileList { path, entries, .. } => {
 				eprintln!("[files] {path}: {} entries", entries.len());
 			}
