@@ -34,6 +34,28 @@ async fn lists_clients_and_reports_errors() {
 	.unwrap();
 	assert!(rows.is_empty());
 
+	let perms = query::run("127.0.0.1", port, "admin", "secret", 1, "servergrouppermlist", &[("sgid".into(), "6".into())])
+		.await
+		.unwrap();
+	assert_eq!(perms[0]["permsid"], "b_client_kick_from_server");
+	query::run(
+		"127.0.0.1",
+		port,
+		"admin",
+		"secret",
+		1,
+		"servergroupaddperm",
+		&[
+			("sgid".into(), "6".into()),
+			("permsid".into(), "b_client_poke".into()),
+			("permvalue".into(), "1".into()),
+			("permnegated".into(), "0".into()),
+			("permskip".into(), "0".into()),
+		],
+	)
+	.await
+	.unwrap();
+
 	let err = query::run("127.0.0.1", port, "admin", "secret", 1, "bandel", &[("banid".into(), "9".into())])
 		.await
 		.unwrap_err();
@@ -55,6 +77,10 @@ async fn serve(stream: tokio::net::TcpStream) {
 			} else if line == "bandel banid=9" {
 				"error id=1281 msg=database\\sempty\\sresult\\sset\n".to_owned()
 			} else if line == "servergroupaddclient sgid=6 cldbid=3" {
+				"error id=0 msg=ok\n".to_owned()
+			} else if line == "servergrouppermlist sgid=6" {
+				"permid=1 permsid=b_client_kick_from_server permvalue=1 permnegated=0 permskip=0\nerror id=0 msg=ok\n".to_owned()
+			} else if line == "servergroupaddperm sgid=6 permsid=b_client_poke permvalue=1 permnegated=0 permskip=0" {
 				"error id=0 msg=ok\n".to_owned()
 			} else if line == "quit" {
 				break;

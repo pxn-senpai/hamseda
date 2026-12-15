@@ -5,12 +5,13 @@ import { useSettings } from '../settings';
 import type { ServerConfig } from '../types';
 
 type Row = Record<string, string>;
-type Tab = 'clients' | 'groups' | 'bans';
+type Tab = 'clients' | 'groups' | 'bans' | 'perms';
 
 const TAB_COMMAND: Record<Tab, string> = {
   clients: 'clientlist',
   groups: 'servergrouplist',
   bans: 'banlist',
+  perms: 'servergrouppermlist',
 };
 
 interface Props {
@@ -35,6 +36,9 @@ export function QueryPanel({ server, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [groups, setGroups] = useState<Row[]>([]);
   const [pickedGroup, setPickedGroup] = useState<Record<string, string>>({});
+  const [permGroup, setPermGroup] = useState<string>('');
+  const [newPerm, setNewPerm] = useState('');
+  const [newValue, setNewValue] = useState('1');
 
   const run = async (command: string, args: Record<string, string> = {}) => {
     setBusy(true);
@@ -57,6 +61,11 @@ export function QueryPanel({ server, onClose }: Props) {
 
   const load = async (next: Tab) => {
     setTab(next);
+    if (next === 'perms') {
+      await loadGroups();
+      setRows(null);
+      return;
+    }
     const result = await run(TAB_COMMAND[next]);
     if (result) setRows(result);
     if (next === 'clients') await loadGroups();
@@ -68,6 +77,36 @@ export function QueryPanel({ server, onClose }: Props) {
     if (!sgid) return;
     const result = await run(add ? 'servergroupaddclient' : 'servergroupdelclient', { sgid, cldbid });
     if (result !== null) await load('clients');
+  };
+
+  /** Loads the permissions of a server group (the group picked above). */
+  const loadPerms = async (sgid: string) => {
+    setPermGroup(sgid);
+    if (!sgid) return;
+    const result = await run('servergrouppermlist', { sgid });
+    if (result) setRows(result);
+  };
+
+  const addPerm = async () => {
+    const sgid = permGroup;
+    const permsid = newPerm.trim();
+    if (!sgid || !permsid) return;
+    const result = await run('servergroupaddperm', {
+      sgid,
+      permsid,
+      permvalue: newValue || '1',
+      permnegated: '0',
+      permskip: '0',
+    });
+    if (result !== null) {
+      setNewPerm('');
+      await loadPerms(sgid);
+    }
+  };
+
+  const removePerm = async (permsid: string) => {
+    const result = await run('servergroupdelperm', { sgid: permGroup, permsid });
+    if (result !== null) await loadPerms(permGroup);
   };
 
   const unban = async (banId: string) => {
@@ -111,10 +150,47 @@ export function QueryPanel({ server, onClose }: Props) {
             disabled={busy || !login}
             onClick={() => void load(k)}
           >
-            {t(k === 'clients' ? 'queryClients' : k === 'groups' ? 'queryGroups' : 'queryBans')}
+            {t(k === 'clients' ? 'queryClients' : k === 'groups' ? 'queryGroups' : k === 'bans' ? 'queryBans' : 'queryPerms')}
           </button>
         ))}
       </div>
+      {tab === 'perms' && (
+        <div className="query-perms">
+          <label className="field">
+            <span>{t('queryGroupPick')}</span>
+            <select value={permGroup} onChange={(e) => void loadPerms(e.target.value)} disabled={busy || !groups.length}>
+              <option value="">—</option>
+              {groups.map((g) => (
+                <option key={g.sgid} value={g.sgid}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {permGroup && (
+            <div className="query-group-tools">
+              <input
+                value={newPerm}
+                onChange={(e) => setNewPerm(e.target.value)}
+                placeholder="b_client_poke"
+                dir="ltr"
+                aria-label={t('queryPermName')}
+              />
+              <input
+                type="number"
+                value={newValue}
+                onChange={(e) => setNewValue(e.target.value)}
+                dir="ltr"
+                aria-label={t('queryPermValue')}
+                style={{ width: 90 }}
+              />
+              <button type="button" disabled={busy || !newPerm.trim()} onClick={() => void addPerm()}>
+                {t('queryPermAdd')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {error && <p className="query-error" role="alert">{error}</p>}
       {rows && rows.length === 0 && <p className="query-empty">{t('queryNone')}</p>}
       {rows && rows.length > 0 && (
@@ -125,7 +201,7 @@ export function QueryPanel({ server, onClose }: Props) {
                 {Object.keys(rows[0]).map((k) => (
                   <th key={k}>{k}</th>
                 ))}
-                {(tab === 'bans' || tab === 'clients') && <th />}
+                {(tab === 'bans' || tab === 'clients' || tab === 'perms') && <th />}
               </tr>
             </thead>
             <tbody>
@@ -138,6 +214,13 @@ export function QueryPanel({ server, onClose }: Props) {
                     <td>
                       <button type="button" disabled={busy} onClick={() => void unban(r.banid)}>
                         {t('queryUnban')}
+                      </button>
+                    </td>
+                  )}
+                  {tab === 'perms' && (
+                    <td>
+                      <button type="button" disabled={busy} onClick={() => void removePerm(r.permsid)}>
+                        {t('queryPermRemove')}
                       </button>
                     </td>
                   )}

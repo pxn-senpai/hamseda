@@ -106,6 +106,9 @@ pub const ALLOWED: &[&str] = &[
 	"bandelall",
 	"servergroupaddclient",
 	"servergroupdelclient",
+	"servergrouppermlist",
+	"servergroupaddperm",
+	"servergroupdelperm",
 ];
 
 /// Runs one command with its arguments (`(name, value)` pairs) on the given virtual server.
