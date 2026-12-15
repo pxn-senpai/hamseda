@@ -1,6 +1,26 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.96': {
+    fa: [
+      'منوی کلیک راست کاربران: پوک، اخراج از کانال یا سرور، بن (با مدت)، انتقال به کانال من و وضعیت دور از سیستم',
+      'درخواست حق صحبت در کانال‌های مدیریت‌شده، دادن یا گرفتن حق صحبت، و استفاده از توکن',
+      'مرورگر فایل‌های کانال: فهرست فایل‌ها، ورود به پوشه‌ها و دانلود از داخل پوشه',
+      'ساخت، ویرایش و حذف کانال از منوی کانال',
+      'پنل ادمین (ServerQuery) از منوی سرور: کاربران، گروه‌ها، بن‌ها و دسترسی‌های گروه',
+      'نجوا (آزمایشی): صدای شما فقط به چند کاربر انتخاب‌شده می‌رسد',
+      'منوی کلیک راست حالا بالای همه‌چیز باز می‌شود و از لبه‌ی صفحه بیرون نمی‌زند',
+    ],
+    en: [
+      'Right-click menu for people: poke, kick from channel or server, ban (with a duration), move to my channel, and away status',
+      'Talk power requests in moderated channels, giving or taking talk power, and privilege tokens',
+      'Channel file browser: list files, open folders and download from inside them',
+      'Create, edit and delete channels from the channel menu',
+      'Admin panel (ServerQuery) from the server menu: clients, server groups, bans and group permissions',
+      'Whisper (experimental): your voice reaches only the chosen people',
+      'The right-click menu now opens on top of everything and stays on screen',
+    ],
+  },
   '0.2.95': {
     fa: [
       'عکس پروفایل کاربران و آیکن رنک‌ها حالا همیشه دانلود می‌شوند (قبلن سرور درخواست‌های زیاد را رد می‌کرد)',
