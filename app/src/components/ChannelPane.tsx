@@ -14,7 +14,8 @@ import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
-import type { Client, ServerState } from '../types';
+import type { Client, Group, ServerState } from '../types';
+import { roleColor, sortGroupsByRank } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
@@ -26,6 +27,10 @@ import { QueryPanel } from './QueryPanel';
 
 interface Props {
   server: ServerState;
+  /** Server groups, ranked highest first for the badges. */
+  groups?: Group[];
+  /** Server group icons by icon id (data URLs). */
+  groupIcons?: Record<number, string>;
   /** Sends this person's volume or mute to the core (desktop audio). */
   onClientVolume?: (clientId: number, volume: number, muted: boolean) => void;
   /** Opens a private chat with this person. */
@@ -45,6 +50,8 @@ interface Props {
 
 export function ChannelPane({
   server,
+  groups = [],
+  groupIcons = {},
   selectedChannelId,
   onSelectChannel,
   onJoinChannel,
@@ -101,6 +108,7 @@ export function ChannelPane({
     for (const list of map.values()) list.sort((a, b) => a.nickname.localeCompare(b.nickname));
     return map;
   }, [snap]);
+  const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
 
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -325,6 +333,24 @@ export function ChannelPane({
                           <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
                             <span className="u-name">{u.nickname}</span>
+                            {(() => {
+                              const roles = sortedGroups.filter((g) => u.groupIds.includes(g.id));
+                              if (roles.length === 0) return null;
+                              return (
+                                <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
+                                  {roles.slice(0, 3).map((g) => (
+                                    <i key={g.id} style={{ background: roleColor(g, sortedGroups) }}>
+                                      {g.iconId && groupIcons[g.iconId] ? (
+                                        <img src={groupIcons[g.iconId]} alt={g.name} />
+                                      ) : (
+                                        g.name.charAt(0).toUpperCase()
+                                      )}
+                                    </i>
+                                  ))}
+                                  {roles.length > 3 && <i className="more">+{roles.length - 3}</i>}
+                                </span>
+                              );
+                            })()}
                             {u.talking && (
                               <span className="wave" aria-hidden="true">
                                 <i />

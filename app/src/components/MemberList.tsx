@@ -49,19 +49,21 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
   const [roleRev, setRoleRev] = useState(0);
   const [colorFor, setColorFor] = useState<string | null>(null);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
+  const rankOf = useMemo(() => new Map(sortedGroups.map((g, i) => [g.id, i])), [sortedGroups]);
 
   const sections = useMemo<Section[]>(() => {
-    const sorted = sortGroupsByRank(groups);
-    const rank = new Map(sorted.map((g, i) => [g.id, i]));
+    const sorted = sortedGroups;
+    const rank = rankOf;
 
     // Each person is listed once, under their most important role.
     const buckets = new Map<number | 'none', Section>();
     const people = clients.filter((c) => !isBot(c, botNames));
     const bots = clients.filter((c) => isBot(c, botNames));
     for (const client of people) {
+      // The list is highest rank first, so index 0 is the most important group.
       const best = client.groupIds
         .filter((id) => rank.has(id))
-        .sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0))[0];
+        .sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity))[0];
       const group = sorted.find((g) => g.id === best);
       const key = group ? group.id : 'none';
       if (!buckets.has(key)) {
@@ -75,7 +77,7 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
       .sort(([a], [b]) => {
         if (a === 'none') return 1;
         if (b === 'none') return -1;
-        return (rank.get(a) ?? 0) - (rank.get(b) ?? 0);
+        return (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity);
       })
       .map(([, s]) => s);
     for (const s of list) s.members.sort((a, b) => a.client.nickname.localeCompare(b.client.nickname));
@@ -90,7 +92,7 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
       });
     }
     return list;
-  }, [clients, groups, botNames, t, roleRev]);
+  }, [clients, groups, botNames, t, roleRev, sortedGroups, rankOf]);
 
   const channelName = (id: number) => channels.find((c) => c.id === id)?.name ?? '';
   const myChannel = clients.find((c) => c.isSelf)?.channelId;

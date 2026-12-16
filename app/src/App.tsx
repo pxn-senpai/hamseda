@@ -758,6 +758,8 @@ export function App() {
             <div className={`left-col${channelsOpen ? ' open' : ''}`}>
               <ChannelPane
               server={active}
+              groups={snap?.groups}
+              groupIcons={active.groupIcons ?? {}}
               selectedChannelId={channelId}
               onSelectChannel={(id) => {
                 setPmWith(null);
