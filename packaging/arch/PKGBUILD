@@ -7,7 +7,7 @@
 # Update: bump pkgver and sha256sums (run: updpkgsums), then makepkg again.
 
 pkgname=ava
-pkgver=0.2.98
+pkgver=0.2.99
 pkgrel=1
 pkgdesc="ava - voice chat client for TeamSpeak servers"
 arch=('x86_64')
@@ -23,7 +23,7 @@ source=(
   "ava.desktop"
 )
 sha256sums=(
-  '96b25dbf47304d2d34fccd2d7765e9ebd11b8d475e5945ca2f715cff4d2e2386'
+  '82c154b8b1d483589f7098b3752805cbd8978c66609cdd74cf3b1104cf9e98fb'
   'SKIP'
   'SKIP'
 )
