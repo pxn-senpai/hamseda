@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.100': {
+    fa: [
+      'لینوکس روی Wayland: دیگر به‌صورت اجباری رندر روی CPU نیست، پس انیمیشن‌ها روان‌تر اجرا می‌شوند',
+      'اگر پنجره سیاه شد، با متغیر WEBKIT_DISABLE_DMABUF_RENDERER=1 اجرا کن',
+    ],
+    en: [
+      'Linux on Wayland: rendering no longer forced onto the CPU, so animations run more smoothly',
+      'If the window is black, start with WEBKIT_DISABLE_DMABUF_RENDERER=1',
+    ],
+  },
   '0.2.99': {
     fa: [
       'لینوکس: نسخه‌ی AppImage حالا همراه هر ریلیز ساخته و به‌روزرسانی می‌شود',
