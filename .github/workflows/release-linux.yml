@@ -1,27 +1,58 @@
-# Linux build: adds an AppImage (which can update itself) to an existing release.
-# Run it from the Actions tab with the tag of a release that already exists (for example v0.2.20).
-# It uploads the AppImage and merges the Linux entry into latest.json, so the Windows entry stays.
-# Needs the same secret as release.yml: TAURI_SIGNING_PRIVATE_KEY (and the optional password).
+# Linux build: adds an AppImage (which can update itself) to the release that the Windows
+# "Release" workflow just published. It runs automatically after a successful Release run,
+# and it can also be started by hand from the Actions tab (optionally with a tag).
+# The AppImage is built from the same commit as the release, uploaded to that release,
+# and its Linux entry is merged into latest.json, so the Windows entry stays.
+# Needs the same secrets as release.yml: TAURI_SIGNING_PRIVATE_KEY (and the optional password).
 
 name: Release (Linux)
 
 on:
+  # Runs after the Windows release workflow finishes successfully.
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  # Manual run: leave "tag" empty to use the version in src-tauri/tauri.conf.json.
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to add the Linux build to, for example v0.2.20"
-        required: true
-        default: "v0.2.20"
+        description: "Release tag to add the Linux build to, for example v0.2.98 (empty = current version)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   linux:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
     steps:
-      - name: Get the code
+      - name: Get the code (the exact commit of the release)
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || (github.event.inputs.tag != '' && format('refs/tags/{0}', github.event.inputs.tag)) || github.sha }}
+
+      - name: Work out the release tag
+        id: tag
+        shell: bash
+        env:
+          MANUAL_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -n "$MANUAL_TAG" ]; then
+            TAG="$MANUAL_TAG"
+          else
+            VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+            TAG="v$VERSION"
+          fi
+          echo "Release tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Make sure the release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "${{ steps.tag.outputs.tag }}" --repo "$GITHUB_REPOSITORY" > /dev/null
 
       - name: Install Linux system libraries
         run: |
@@ -55,8 +86,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.event.inputs.tag }}
-          releaseName: "ava ${{ github.event.inputs.tag }}"
+          tagName: ${{ steps.tag.outputs.tag }}
+          releaseName: "ava ${{ steps.tag.outputs.tag }}"
           releaseBody: "Windows installer. Installed copies of ava can update themselves from Settings."
           releaseDraft: false
           prerelease: false
