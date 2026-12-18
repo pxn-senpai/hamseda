@@ -1,6 +1,28 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.99': {
+    fa: [
+      'لینوکس: نسخه‌ی AppImage حالا همراه هر ریلیز ساخته و به‌روزرسانی می‌شود',
+      'لینوکس: بسته‌ی نصب برای Arch و اومارچی (PKGBUILD) اضافه شد',
+      'لینوکس روی Wayland: رفع پنجره‌ی سیاه یا خالی در بعضی کارت‌گرافیک‌ها',
+      'لینوکس: کلید صحبت (PTT) از کلیدهای Hyprland با دستور ava --ptt-down و ava --ptt-up کار می‌کند',
+    ],
+    en: [
+      'Linux: the AppImage is now built and updated with every release',
+      'Linux: an Arch / Omarchi package (PKGBUILD) was added',
+      'Linux on Wayland: fixed black or empty windows on some graphics cards',
+      'Linux: push-to-talk works from Hyprland key binds with ava --ptt-down and ava --ptt-up',
+    ],
+  },
+  '0.2.98': {
+    fa: ['نشان رنک کنار کاربران در درخت کانال‌ها'],
+    en: ['Rank badges next to people in the channel tree'],
+  },
+  '0.2.97': {
+    fa: ['همگام‌سازی شماره نسخه در همه‌ی فایل‌ها'],
+    en: ['Version numbers synced across all project files'],
+  },
   '0.2.96': {
     fa: [
       'منوی کلیک راست کاربران: پوک، اخراج از کانال یا سرور، بن (با مدت)، انتقال به کانال من و وضعیت دور از سیستم',
