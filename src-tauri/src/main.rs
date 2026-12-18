@@ -896,6 +896,17 @@ fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>)
 }
 
 fn main() {
+	// Linux on Wayland (Hyprland, Sway, GNOME Wayland...): WebKitGTK's DMA-BUF renderer
+	// can show a black or empty window on some GPU drivers. Turn it off unless the user
+	// already chose a value. Only runs on Linux and only when a Wayland display exists.
+	#[cfg(target_os = "linux")]
+	{
+		if std::env::var_os("WAYLAND_DISPLAY").is_some()
+			&& std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
+		{
+			std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+		}
+	}
 	tauri::Builder::default()
 		.plugin(tauri_plugin_updater::Builder::new().build())
 		.plugin(tauri_plugin_process::init())
