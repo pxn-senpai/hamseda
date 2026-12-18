@@ -895,7 +895,80 @@ fn ptt_set_key(app: AppHandle, state: State<'_, AppState>, code: Option<String>)
 	}
 }
 
+/// Where the running copy listens for push-to-talk messages from key binds.
+#[cfg(unix)]
+fn ptt_socket_path() -> std::path::PathBuf {
+	let dir = std::env::var_os("XDG_RUNTIME_DIR")
+		.map(std::path::PathBuf::from)
+		.unwrap_or_else(std::env::temp_dir);
+	dir.join("ava-ptt.sock")
+}
+
+/// Sends one push-to-talk press or release to the running copy. Returns the exit code.
+#[cfg(unix)]
+fn ptt_send(down: bool) -> i32 {
+	use std::io::Write;
+	let msg: &[u8] = if down { b"down\n" } else { b"up\n" };
+	match std::os::unix::net::UnixStream::connect(ptt_socket_path()) {
+		Ok(mut stream) => match stream.write_all(msg) {
+			Ok(()) => 0,
+			Err(e) => {
+				eprintln!("ava is not answering: {e}");
+				1
+			}
+		},
+		Err(_) => {
+			eprintln!("ava is not running");
+			1
+		}
+	}
+}
+
+/// Listens for key-bind messages from `ptt_send` and passes them to the frontend
+/// the same way the global key does.
+#[cfg(unix)]
+fn start_ptt_listener(app: AppHandle) {
+	use std::io::{BufRead, BufReader};
+	let path = ptt_socket_path();
+	// Remove a socket left by a previous run. Errors are fine: the bind below reports them.
+	let _ = std::fs::remove_file(&path);
+	let listener = match std::os::unix::net::UnixListener::bind(&path) {
+		Ok(l) => l,
+		Err(e) => {
+			eprintln!("push-to-talk key binds unavailable: {e}");
+			return;
+		}
+	};
+	std::thread::spawn(move || {
+		for stream in listener.incoming().flatten() {
+			for line in BufReader::new(stream).lines().map_while(Result::ok) {
+				match line.trim() {
+					"down" => {
+						let _ = app.emit("ptt-global", true);
+					}
+					"up" => {
+						let _ = app.emit("ptt-global", false);
+					}
+					_ => {}
+				}
+			}
+		}
+	});
+}
+
 fn main() {
+	// `ava --ptt-down` / `ava --ptt-up`: sent by a Wayland compositor key bind (for example
+	// Hyprland `bind` and `bindr`). Pass the press to the running copy and exit at once.
+	#[cfg(unix)]
+	{
+		if let Some(code) = std::env::args().skip(1).find_map(|a| match a.as_str() {
+			"--ptt-down" => Some(ptt_send(true)),
+			"--ptt-up" => Some(ptt_send(false)),
+			_ => None,
+		}) {
+			std::process::exit(code);
+		}
+	}
 	// Linux on Wayland (Hyprland, Sway, GNOME Wayland...): WebKitGTK's DMA-BUF renderer
 	// can show a black or empty window on some GPU drivers. Turn it off unless the user
 	// already chose a value. Only runs on Linux and only when a Wayland display exists.
@@ -931,6 +1004,8 @@ fn main() {
 			if let Err(e) = build_tray(app) {
 				eprintln!("tray icon unavailable: {e}");
 			}
+			#[cfg(unix)]
+			start_ptt_listener(app.handle().clone());
 			#[cfg(not(windows))]
 			{
 				let focused = app
