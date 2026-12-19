@@ -47,6 +47,7 @@ import { useVoiceSounds } from './useVoiceSounds';
 import { playMention, playMute, playUnmute, playPttOn, playPttOff, playPrivate, playConnected, playLost, playMicError } from './sounds';
 import { QuickSwitch } from './components/QuickSwitch';
 import { ServerWelcome } from './components/ServerWelcome';
+import { startAutoUpdate } from './lib/autoUpdate';
 import { Splash } from './components/Splash';
 import { mentions } from './components/ChatArea';
 import { AvatarPicturesProvider } from './components/ClientAvatar';
@@ -81,7 +82,7 @@ function markWelcomed(id: string) {
 }
 
 export function App() {
-  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, echoCancel, micHighPass, noiseAmount, speakerVolume, speakerLimiter, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoLockMin, shareRelay } = useSettings();
+  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, noiseSuppression, echoCancel, micHighPass, noiseAmount, speakerVolume, speakerLimiter, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoUpdate, autoLockMin, shareRelay } = useSettings();
   const vault = useVault(autoLockMin);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -132,6 +133,14 @@ export function App() {
     [showToast],
   );
   const { servers, bridgeUp, connect, disconnect, upsert, remove, send, notePrivate, noteChannel, removePrivate, clearAllPrivate } = useBridge(onNotice, onBridgeEvent);
+  // Automatic updates: only installed while no server is connected, so a call is never cut off.
+  const anyConnected = Object.values(servers).some((srv) => srv.status === 'connected');
+  const anyConnectedRef = useRef(anyConnected);
+  anyConnectedRef.current = anyConnected;
+  useEffect(() => {
+    if (!IS_DESKTOP || !autoUpdate) return;
+    return startAutoUpdate(() => anyConnectedRef.current);
+  }, [autoUpdate]);
   // Game overlay: the window follows the settings, and gets the channel list whenever it changes.
   const [overlayCfg, setOverlayCfg] = useState(loadOverlaySettings);
   useEffect(() => onOverlaySettingsChange(() => setOverlayCfg(loadOverlaySettings())), []);

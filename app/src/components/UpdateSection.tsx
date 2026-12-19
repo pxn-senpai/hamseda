@@ -11,7 +11,7 @@ type Phase = 'idle' | 'checking' | 'upToDate' | 'available' | 'installing' | 'fa
 
 /** Shows the app version and a button that asks GitHub for the newest release and installs it. */
 export function UpdateSection() {
-  const { t } = useSettings();
+  const { t, autoUpdate, setAutoUpdate } = useSettings();
   const [version, setVersion] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [update, setUpdate] = useState<Update | null>(null);
@@ -120,6 +120,15 @@ export function UpdateSection() {
         </p>
       )}
       <p className="hint">{t('updateNote')}</p>
+      {IS_DESKTOP && (
+        <>
+          <label className="select-row">
+            {t('autoUpdate')}
+            <input type="checkbox" checked={autoUpdate} onChange={(e) => setAutoUpdate(e.target.checked)} />
+          </label>
+          <p className="hint">{t('autoUpdateNote')}</p>
+        </>
+      )}
     </div>
   );
 }

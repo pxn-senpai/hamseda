@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.101': {
+    fa: [
+      'نصب خودکار به‌روزرسانی‌ها (خاموش به‌صورت پیش‌فرض): ava به‌روزرسانی را بررسی و وقتی هیچ سروری وصل نیست، نصب و دوباره باز می‌کند',
+      'کارت تنظیم صدای هر کاربر دیگر زیر پنجره‌ی شیشه‌ای قرار نمی‌گیرد؛ اسلایدر صدا و دکمه‌ی بی‌صدا کار می‌کنند',
+      'دکمه‌ی پوک کنار هر کاربر (با نشانگر موس یا فوکوس کیبورد)',
+    ],
+    en: [
+      'Automatic updates (off by default): ava checks for updates and, when no server is connected, installs them and restarts',
+      'The per-person volume card is no longer hidden behind the glass pane, so the volume slider and mute work',
+      'A poke button next to each person (shown on hover or keyboard focus)',
+    ],
+  },
   '0.2.100': {
     fa: [
       'لینوکس روی Wayland: دیگر به‌صورت اجباری رندر روی CPU نیست، پس انیمیشن‌ها روان‌تر اجرا می‌شوند',
