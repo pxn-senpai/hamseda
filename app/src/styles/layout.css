@@ -465,6 +465,29 @@ h1, h2, h3, h4, p {
 .channel-users li.away {
   opacity: 0.72;
 }
+/* Quick poke button on each member row: shown on hover or keyboard focus. */
+.channel-users .member-poke {
+  display: none;
+  margin-inline-start: auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.channel-users li:hover .member-poke,
+.channel-users .member-poke:focus-visible {
+  display: inline-flex;
+}
+.channel-users .member-poke:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
 .u-main {
   flex: 1;
   min-width: 0;

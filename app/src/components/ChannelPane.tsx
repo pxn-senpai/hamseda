@@ -9,7 +9,7 @@ import {
   MoonStar,
   MoreVertical,
   Volume2,
-  VolumeX, MessageCircle, Copy, Hash } from 'lucide-react';
+  VolumeX, MessageCircle, Copy, Hash, Hand } from 'lucide-react';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
@@ -368,6 +368,20 @@ export function ChannelPane({
                               <small className="vol-flag">{Math.round(gains[u.id].volume * 100)}%</small>
                             )}
                           </span>
+                          {onModerate && !u.isSelf && (
+                            <button
+                              type="button"
+                              className="member-poke"
+                              title={t('modPoke')}
+                              aria-label={t('modPoke')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setMod({ kind: 'poke', clientId: u.id, name: u.nickname });
+                              }}
+                            >
+                              <Hand size={14} />
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>
