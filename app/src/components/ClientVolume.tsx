@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { VolumeX } from 'lucide-react';
 import { useSettings } from '../settings';
 import { ClientAvatar } from './ClientAvatar';
@@ -52,7 +53,8 @@ export function ClientVolume({ clientId, nickname, volume, muted, anchor, onChan
 
   const percent = Math.round(volume * 100);
 
-  return (
+  // Drawn on the page body: a pane with backdrop blur would otherwise position it off screen.
+  return createPortal(
     <div
       className="vol-card"
       role="dialog"
@@ -107,5 +109,5 @@ export function ClientVolume({ clientId, nickname, volume, muted, anchor, onChan
       </button>
       <p className="vol-note">{t('volNote')}</p>
     </div>
-  );
+  , document.body);
 }
