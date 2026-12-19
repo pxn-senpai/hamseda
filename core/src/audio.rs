@@ -494,19 +494,62 @@ pub fn list_devices() -> AudioDevices {
 	use cpal::traits::{DeviceTrait, HostTrait};
 
 	let host = cpal::default_host();
-	let names = |devices: Result<Vec<cpal::Device>, cpal::Error>| -> Vec<String> {
+	// (name, driver) pairs. The driver is the ALSA device id on Linux, for example "pipewire".
+	let pairs = |devices: Result<Vec<cpal::Device>, cpal::Error>| -> Vec<(String, Option<String>)> {
 		devices
 			.map(|list| {
 				list.iter()
-					.filter_map(|d| d.description().ok().map(|x| x.name().to_owned()))
+					.filter_map(|d| {
+						d.description().ok().map(|x| {
+							(x.name().to_owned(), x.driver().map(str::to_owned))
+						})
+					})
 					.collect()
 			})
 			.unwrap_or_default()
 	};
+	let finish = |items: Vec<(String, Option<String>)>| -> Vec<String> {
+		#[cfg(target_os = "linux")]
+		{
+			tidy_linux(items)
+		}
+		#[cfg(not(target_os = "linux"))]
+		{
+			items.into_iter().map(|(name, _)| name).collect()
+		}
+	};
 	AudioDevices {
-		inputs: names(host.input_devices().map(|it| it.collect())),
-		outputs: names(host.output_devices().map(|it| it.collect())),
+		inputs: finish(pairs(host.input_devices().map(|it| it.collect()))),
+		outputs: finish(pairs(host.output_devices().map(|it| it.collect()))),
 	}
+}
+
+/// Linux (ALSA) lists many raw devices such as "hw:0,0", "plughw:..." or "dmix", which all
+/// reach the same hardware. When "default", PipeWire or PulseAudio exist, the raw ones are
+/// hidden and the friendly ones come first. A raw device saved earlier still works, because
+/// `start` searches the full device list.
+#[cfg(target_os = "linux")]
+fn tidy_linux(mut items: Vec<(String, Option<String>)>) -> Vec<String> {
+	const RAW_PREFIXES: [&str; 9] =
+		["hw:", "plughw:", "front:", "surround", "iec958", "dmix", "dsnoop", "usbstream", "null"];
+	let is_raw = |driver: &str| RAW_PREFIXES.iter().any(|p| driver.starts_with(p));
+	let rank = |driver: Option<&str>| match driver {
+		Some("default") => 0,
+		Some("pipewire") => 1,
+		Some("pulse") => 2,
+		_ => 3,
+	};
+	let has_friendly = items.iter().any(|(_, d)| rank(d.as_deref()) < 3);
+	if has_friendly {
+		items.retain(|(_, d)| !d.as_deref().is_some_and(is_raw));
+	}
+	items.sort_by_key(|(_, d)| rank(d.as_deref()));
+	let mut seen = std::collections::HashSet::new();
+	items
+		.into_iter()
+		.map(|(name, _)| name)
+		.filter(|name| seen.insert(name.clone()))
+		.collect()
 }
 
 /// Starts the microphone and speaker. `None` means the system default device.
@@ -1187,5 +1230,38 @@ mod quality_probe {
 		let opus_db = 20.0 * (rms(&out[48_000..]) / rms(&filtered[48_000..])).log10();
 		assert!(hp_db > -1.5, "high-pass lost {hp_db:.2} dB");
 		assert!(opus_db > -1.5, "opus lost {opus_db:.2} dB");
+	}
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tidy_linux_tests {
+	use super::tidy_linux;
+
+	fn item(name: &str, driver: &str) -> (String, Option<String>) {
+		(name.to_owned(), Some(driver.to_owned()))
+	}
+
+	#[test]
+	fn raw_devices_are_hidden_and_friendly_ones_come_first() {
+		let list = tidy_linux(vec![
+			item("HDA Intel PCH", "hw:CARD=PCH,DEV=0"),
+			item("HDA Intel PCH (plug)", "plughw:CARD=PCH,DEV=0"),
+			item("PulseAudio", "pulse"),
+			item("PipeWire", "pipewire"),
+			item("Default", "default"),
+		]);
+		assert_eq!(list, vec!["Default", "PipeWire", "PulseAudio"]);
+	}
+
+	#[test]
+	fn raw_devices_stay_when_there_is_no_friendly_one() {
+		let list = tidy_linux(vec![item("HDA Intel PCH", "hw:CARD=PCH,DEV=0")]);
+		assert_eq!(list, vec!["HDA Intel PCH"]);
+	}
+
+	#[test]
+	fn duplicate_names_are_removed() {
+		let list = tidy_linux(vec![item("Default", "default"), item("Default", "default")]);
+		assert_eq!(list, vec!["Default"]);
 	}
 }
