@@ -5,9 +5,10 @@
 #
 # Build and install:  cd packaging/arch && makepkg -si
 # Update: bump pkgver and sha256sums (run: updpkgsums), then makepkg again.
+# The launcher (ava-launcher.sh) copies the AppImage to ~/.local/share/ava so the in-app updater can replace it.
 
 pkgname=ava
-pkgver=0.2.99
+pkgver=0.2.100
 pkgrel=1
 pkgdesc="ava - voice chat client for TeamSpeak servers"
 arch=('x86_64')
@@ -21,23 +22,23 @@ source=(
   "ava-${pkgver}.AppImage::${url}/releases/download/v${pkgver}/ava_${pkgver}_amd64.AppImage"
   "ava.png::${url}/raw/v${pkgver}/src-tauri/icons/128x128.png"
   "ava.desktop"
+  "ava-launcher.sh"
 )
 sha256sums=(
-  '82c154b8b1d483589f7098b3752805cbd8978c66609cdd74cf3b1104cf9e98fb'
+  '436525a85fd33cca8e8e0cfef8415e43accdd6d3c417afcb62412df5bf62f081'
+  'SKIP'
   'SKIP'
   'SKIP'
 )
 
 package() {
-  install -Dm755 "${srcdir}/ava-${pkgver}.AppImage" "${pkgdir}/usr/lib/${pkgname}/ava.AppImage"
+  # The packaged AppImage is only a seed copy. The in-app updater must be able to rewrite
+  # the file it runs from, and /usr is read-only for users, so the launcher copies it to
+  # the user's data folder and runs that copy.
+  install -Dm644 "${srcdir}/ava-${pkgver}.AppImage" "${pkgdir}/usr/share/${pkgname}/ava.AppImage"
 
-  # Launcher. WAYLAND_DISPLAY is handled inside the app (see the WebKit workaround in main.rs).
   install -dm755 "${pkgdir}/usr/bin"
-  cat > "${pkgdir}/usr/bin/${pkgname}" <<'EOF'
-#!/bin/sh
-exec /usr/lib/ava/ava.AppImage "$@"
-EOF
-  chmod 755 "${pkgdir}/usr/bin/${pkgname}"
+  install -m755 "${srcdir}/ava-launcher.sh" "${pkgdir}/usr/bin/${pkgname}"
 
   install -Dm644 "${srcdir}/ava.desktop" "${pkgdir}/usr/share/applications/ava.desktop"
   install -Dm644 "${srcdir}/ava.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/ava.png"
