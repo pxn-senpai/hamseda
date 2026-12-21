@@ -524,15 +524,12 @@ pub fn list_devices() -> AudioDevices {
 	}
 }
 
-/// Linux (ALSA) lists many raw devices such as "hw:0,0", "plughw:..." or "dmix", which all
-/// reach the same hardware. When "default", PipeWire or PulseAudio exist, the raw ones are
-/// hidden and the friendly ones come first. A raw device saved earlier still works, because
+/// Linux (ALSA) lists many raw devices such as "hw:0,0", "sysdefault:...", "hdmi:..." or
+/// "dmix", which all reach the same hardware. When "default", PipeWire or PulseAudio exist,
+/// only those are shown, and they come first. A raw device saved earlier still works, because
 /// `start` searches the full device list.
 #[cfg(target_os = "linux")]
 fn tidy_linux(mut items: Vec<(String, Option<String>)>) -> Vec<String> {
-	const RAW_PREFIXES: [&str; 9] =
-		["hw:", "plughw:", "front:", "surround", "iec958", "dmix", "dsnoop", "usbstream", "null"];
-	let is_raw = |driver: &str| RAW_PREFIXES.iter().any(|p| driver.starts_with(p));
 	let rank = |driver: Option<&str>| match driver {
 		Some("default") => 0,
 		Some("pipewire") => 1,
@@ -541,7 +538,9 @@ fn tidy_linux(mut items: Vec<(String, Option<String>)>) -> Vec<String> {
 	};
 	let has_friendly = items.iter().any(|(_, d)| rank(d.as_deref()) < 3);
 	if has_friendly {
-		items.retain(|(_, d)| !d.as_deref().is_some_and(is_raw));
+		// PipeWire, PulseAudio and "default" already route to the real hardware and follow
+		// the system settings, so the list shows only those three.
+		items.retain(|(_, d)| rank(d.as_deref()) < 3);
 	}
 	items.sort_by_key(|(_, d)| rank(d.as_deref()));
 	let mut seen = std::collections::HashSet::new();
@@ -1251,6 +1250,16 @@ mod tidy_linux_tests {
 			item("Default", "default"),
 		]);
 		assert_eq!(list, vec!["Default", "PipeWire", "PulseAudio"]);
+	}
+
+	#[test]
+	fn sysdefault_and_hdmi_entries_are_hidden_too() {
+		let list = tidy_linux(vec![
+			item("HDA Intel PCH", "sysdefault:CARD=PCH"),
+			item("HDMI 0", "hdmi:CARD=NVidia,DEV=0"),
+			item("Default", "default"),
+		]);
+		assert_eq!(list, vec!["Default"]);
 	}
 
 	#[test]
