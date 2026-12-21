@@ -3882,3 +3882,27 @@ kbd {
 .channels {
   padding-bottom: 84px;
 }
+
+/* Local message edit (only on this screen). */
+.msg-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.msg-edit input {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.18));
+  background: var(--bg-input, rgba(0, 0, 0, 0.25));
+  color: inherit;
+  font: inherit;
+}
+.msg-edit small,
+.msg-edited {
+  opacity: 0.6;
+  font-size: 11px;
+}
+.msg-edited {
+  margin-inline-start: 6px;
+}

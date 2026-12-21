@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown, Volume2, Plus, Folder } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown, Volume2, Plus, Folder, Pencil, EyeOff } from 'lucide-react';
 import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
@@ -150,6 +150,17 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
   const [armedMsg, setArmedMsg] = useState<string | null>(null);
   // Message the user is replying to (shown above the input).
   const [replyTo, setReplyTo] = useState<(typeof messages)[number] | null>(null);
+  // Local-only changes: edits and hidden messages are shown on this screen only. Others still see the original text.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [editedText, setEditedText] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const visible = useMemo(
+    () =>
+      messages
+        .filter((m) => !hiddenIds.has(m.id))
+        .map((m) => (editedText[m.id] !== undefined ? { ...m, text: editedText[m.id] } : m)),
+    [messages, hiddenIds, editedText],
+  );
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
 
   // A new room or person starts with a clean search.
@@ -196,7 +207,8 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
     const text = draft.trim();
     if (!text || !canSend) return;
     // TeamSpeak has no reply threads, so a reply is sent as a mention of the person.
-    onSend(replyTo ? `@${replyTo.from.nickname} ${text}` : text);
+    // A reply is sent as plain text with a short quote, so every TeamSpeak client can read it.
+    onSend(replyTo ? `↪ ${replyTo.from.nickname}: «${replyTo.text.slice(0, 60)}» ${text}` : text);
     setReplyTo(null);
     setDraft('');
   };
@@ -218,7 +230,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
   }
 
   const q = query.trim().toLowerCase();
-  const shown = q ? messages.filter((m) => m.text.toLowerCase().includes(q)) : messages;
+  const shown = q ? visible.filter((m) => m.text.toLowerCase().includes(q)) : visible;
 
   return (
     <section className="chat">
@@ -296,7 +308,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
             <small>{t('noMessagesHint')}</small>
           </div>
         )}
-        {messages.length > 0 && shown.length === 0 && <p className="chat-none">{t('noSearchResults')}</p>}
+        {visible.length > 0 && shown.length === 0 && <p className="chat-none">{t('noSearchResults')}</p>}
 
         {shown.map((m, i) => {
           const prev = shown[i - 1];
@@ -317,6 +329,10 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                     { label: t('copyText'), icon: <Copy size={15} />, onSelect: () => navigator.clipboard?.writeText(m.text).catch(() => {}) },
                     { label: t('copyMsgId'), icon: <Hash size={15} />, onSelect: () => navigator.clipboard?.writeText(m.id).catch(() => {}) },
                     { label: t('react'), icon: <SmilePlus size={15} />, onSelect: () => setReactFor(m.id) },
+                    ...(m.fromSelf || m.from.id === selfId
+                      ? [{ label: t('editMsg'), icon: <Pencil size={15} />, onSelect: () => setEditing({ id: m.id, text: m.text }) }]
+                      : []),
+                    { label: t('hideMsg'), icon: <EyeOff size={15} />, onSelect: () => setHiddenIds((prev) => new Set(prev).add(m.id)) },
                     'sep',
                     { label: t('pinMsg'), icon: <Pin size={15} />, disabled: true, hint: t('needsServer') },
                   ];
@@ -339,10 +355,32 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                     </header>
                   )}
                   {/* React escapes the text, so a message can never inject HTML. dir="auto" picks RTL or LTR per message. */}
-                  {gifUrl(m.text) ? (
+                  {editing?.id === m.id ? (
+                    <form
+                      className="msg-edit"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setEditedText((prev) => ({ ...prev, [m.id]: editing.text }));
+                        setEditing(null);
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        value={editing.text}
+                        onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditing(null);
+                        }}
+                      />
+                      <small>{t('editHint')}</small>
+                    </form>
+                  ) : gifUrl(m.text) ? (
                     <img className="msg-gif" src={gifUrl(m.text)!} alt="GIF" loading="lazy" />
                   ) : (
                     <Text text={m.text} name={selfName} />
+                  )}
+                  {editedText[m.id] !== undefined && editing?.id !== m.id && (
+                    <small className="msg-edited">{t('editedTag')}</small>
                   )}
                   {Object.keys(msgReactions).length > 0 && (
                     <div className="reactions">
