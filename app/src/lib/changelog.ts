@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.102': {
+    fa: [
+      'چت: ویرایش پیام خودت و پنهان کردن هر پیام، فقط روی صفحه‌ی خودت',
+      'چت: پاسخ به پیام به صورت متن با نقل‌قول کوتاه، قابل خواندن برای همه‌ی کلاینت‌های TeamSpeak',
+      'موبایل: متن ورودی پیام وسط کلمه نمی‌شکند و نوار سرورها باریک‌تر شده',
+      'آخرین کانال لیست زیر نوار کاربر پنهان نمی‌ماند',
+    ],
+    en: [
+      'Chat: edit your own message and hide any message, on your screen only',
+      'Chat: a reply is sent as text with a short quote, readable in every TeamSpeak client',
+      'Phone: the message box hint no longer wraps, and the server rail is slimmer',
+      'The last channel in the list is no longer hidden under the user bar',
+    ],
+  },
   '0.2.101': {
     fa: [
       'نصب خودکار به‌روزرسانی‌ها (خاموش به‌صورت پیش‌فرض): ava به‌روزرسانی را بررسی و وقتی هیچ سروری وصل نیست، نصب و دوباره باز می‌کند',
