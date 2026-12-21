@@ -115,6 +115,11 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** True on phone widths (matches the 680px breakpoint in the stylesheet). */
+function narrowScreen(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 680px)').matches;
+}
+
 export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles }: Props) {
   const { t, lang } = useSettings();
   const [draft, setDraft] = useState('');
@@ -662,7 +667,10 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
             canSend
               ? privateWith
                 ? `${t('privateTo')} ${privateWith}`
-                : `${t('chatPlaceholder')} #${channel?.name}`
+                : // On a phone the box is narrow: a short hint avoids a placeholder that wraps mid-word.
+                  narrowScreen()
+                  ? t('chatPlaceholder')
+                  : `${t('chatPlaceholder')} #${channel?.name}`
               : t('chatReadOnly')
           }
           disabled={!canSend}

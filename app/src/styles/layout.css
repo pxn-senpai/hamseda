@@ -3869,3 +3869,16 @@ kbd {
 .query-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .query-table th, .query-table td { padding: 6px 8px; text-align: start; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); white-space: nowrap; }
 .query-table th { position: sticky; top: 0; background: var(--bg-chat, transparent); opacity: 0.8; }
+
+/* Phone: a slimmer server rail leaves more room for the chat. */
+@media (max-width: 680px) {
+  .rail {
+    width: 56px;
+    gap: 6px;
+  }
+}
+
+/* The bottom user bar sits over the end of the channel list: leave room so the last channel can be reached. */
+.channels {
+  padding-bottom: 84px;
+}
