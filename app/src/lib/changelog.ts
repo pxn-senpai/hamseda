@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.104': {
+    fa: [
+      'ظاهر جدید کامل‌تر شد: صفحه اصلی کاملاً تازه (سرور بزرگ برای ادامه + لیست شماره‌دار)، تنظیمات تمام‌صفحه با کلیدهای روشن/خاموش، و چیدمان اتاق‌ها به‌صورت کارت',
+      'ظاهر کلاسیک تغییری نکرده؛ از تنظیمات ← ظاهر می‌توانی بین دو ظاهر جابه‌جا شوی',
+    ],
+    en: [
+      'The new look is more complete: a brand-new home page (a big server to continue + a numbered list), full-page settings with switches, and rooms as cards',
+      'Classic is unchanged; switch between the two in Settings > Appearance',
+    ],
+  },
   '0.2.103': {
     fa: [
       'ظاهر جدید (اختیاری): در تنظیمات ← ظاهر ← «ظاهر برنامه» می‌توانی بین «جدید» و «کلاسیک» انتخاب کنی. در ظاهر جدید سرورها تب بالا و اتاق‌ها کارت هستند',
