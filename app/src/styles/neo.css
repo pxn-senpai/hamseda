@@ -383,3 +383,14 @@
   .nh-row-tools { opacity: 1; }
 }
 @media (max-width: 800px) { .nh-list { overflow: visible; flex: none; } .nh-side { min-height: auto; } }
+
+/* Crowded rooms: other cards keep their own height, and the busy card gets wider with members in columns. */
+@media (min-width: 681px) {
+  :root[data-ui='neo'] ul.channels { align-items: start; }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel-users > li:nth-child(7)) { grid-column: span 2; }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel-users > li:nth-child(15)) { grid-column: span 3; }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel-users > li:nth-child(7)) > .channel-users {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 10px;
+    max-height: 320px; overflow-y: auto; overscroll-behavior: contain;
+  }
+}
