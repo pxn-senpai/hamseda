@@ -67,7 +67,7 @@ export function ChannelPane({
   const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string } | null>(null);
   const [queryOpen, setQueryOpen] = useState(false);
   const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
-  const { t } = useSettings();
+  const { t, uiStyle } = useSettings();
   const copyText = (value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
   };
@@ -227,6 +227,9 @@ export function ChannelPane({
               const ch = row.channel;
               const users = clientsByChannel.get(ch.id) ?? [];
               const hasSelf = users.some((u) => u.isSelf);
+              const crowded = uiStyle === 'neo' && !hasSelf && users.length > 5;
+              const shown = crowded ? users.slice(0, 4) : users;
+              const rest = crowded ? users.slice(4) : [];
               return (
                 <li key={row.key}>
                   <button
@@ -268,7 +271,7 @@ export function ChannelPane({
                   </button>
                   {users.length > 0 && (
                     <ul className="channel-users" style={{ paddingInlineStart: 28 + row.depth * 16 }}>
-                      {users.map((u) => (
+                      {shown.map((u) => (
                         <li
                           key={u.id}
                           className={`${u.away ? 'away' : ''}${!u.isSelf ? ' can-adjust' : ''}`}
@@ -384,6 +387,30 @@ export function ChannelPane({
                           )}
                         </li>
                       ))}
+                      {rest.length > 0 && (
+                        <li className="more-users">
+                          <button type="button" className="more-btn" aria-haspopup="true">
+                            <span className="more-stack">
+                              {rest.slice(0, 3).map((u) => (
+                                <ClientAvatar key={u.id} clientId={u.id} name={u.nickname} size={20} />
+                              ))}
+                            </span>
+                            <span dir="ltr">+{rest.length}</span> {t('moreUsers')}
+                          </button>
+                          <div className="more-pop" role="menu">
+                            {rest.map((u) => (
+                              <div
+                                key={u.id}
+                                className={`more-row${u.talking ? ' talking' : ''}`}
+                                onClick={(e) => setVolOpen({ clientId: u.id, anchor: e.currentTarget.getBoundingClientRect() })}
+                              >
+                                <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
+                                <span>{u.nickname}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </li>
+                      )}
                     </ul>
                   )}
                 </li>

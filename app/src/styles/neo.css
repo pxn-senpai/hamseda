@@ -384,13 +384,30 @@
 }
 @media (max-width: 800px) { .nh-list { overflow: visible; flex: none; } .nh-side { min-height: auto; } }
 
-/* Crowded rooms: other cards keep their own height, and the busy card gets wider with members in columns. */
-@media (min-width: 681px) {
-  :root[data-ui='neo'] ul.channels { align-items: start; }
-  :root[data-ui='neo'] ul.channels > li:has(> .channel-users > li:nth-child(7)) { grid-column: span 2; }
-  :root[data-ui='neo'] ul.channels > li:has(> .channel-users > li:nth-child(15)) { grid-column: span 3; }
-  :root[data-ui='neo'] ul.channels > li:has(> .channel-users > li:nth-child(7)) > .channel-users {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 10px;
-    max-height: 320px; overflow-y: auto; overscroll-behavior: contain;
-  }
+/* Joined room is pinned to the top, full width; crowded rooms we are not in show 4 members + "+N more". */
+:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) {
+  order: -1; grid-column: 1 / -1; background: #1a1d12;
 }
+:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 14px;
+  max-height: 340px; overflow-y: auto; overscroll-behavior: contain;
+}
+:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users > li.more-users { display: none; }
+:root[data-ui='neo'] ul.channels { align-items: start; }
+:root[data-ui='neo'] .more-users { position: relative; list-style: none; padding: 4px 0 2px; }
+:root[data-ui='neo'] .more-btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  color: #c8f542; background: #1e1e24; border: 1px dashed #3a3a44; border-radius: 99px; padding: 4px 12px 4px 6px;
+}
+:root[data-ui='neo'] .more-btn:hover, :root[data-ui='neo'] .more-btn:focus-visible { border-color: #c8f542; outline: none; }
+:root[data-ui='neo'] .more-stack { display: inline-flex; }
+:root[data-ui='neo'] .more-stack > * { margin-inline-start: -7px; box-shadow: 0 0 0 2px #1e1e24; border-radius: 50%; }
+:root[data-ui='neo'] .more-pop {
+  display: none; position: absolute; z-index: 30; top: calc(100% + 4px); inset-inline-start: 0; width: 250px; max-height: 240px;
+  overflow-y: auto; background: #1e1e24; border: 1px solid #3a3a44; border-radius: 14px; padding: 8px; box-shadow: 0 14px 40px #000a;
+}
+:root[data-ui='neo'] .more-users:hover > .more-pop, :root[data-ui='neo'] .more-users:focus-within > .more-pop { display: block; }
+:root[data-ui='neo'] .more-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; font-size: 13px; color: #f4f3ee; cursor: pointer; }
+:root[data-ui='neo'] .more-row:hover { background: #2a2a32; }
+:root[data-ui='neo'] ul.channels > li:has(.more-users:hover, .more-users:focus-within) { position: relative; z-index: 40; }
+:root[data-ui='neo'] ul.channel-users > li.more-users, :root[data-ui='neo'] ul.channel-users > li.more-users:hover { background: transparent !important; }
