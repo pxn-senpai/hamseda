@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.103': {
+    fa: [
+      'ظاهر جدید (اختیاری): در تنظیمات ← ظاهر ← «ظاهر برنامه» می‌توانی بین «جدید» و «کلاسیک» انتخاب کنی. در ظاهر جدید سرورها تب بالا و اتاق‌ها کارت هستند',
+      'لینوکس: لیست میکروفون و بلندگو فقط دستگاه‌های اصلی (default، PipeWire، PulseAudio) را نشان می‌دهد',
+    ],
+    en: [
+      'New look (optional): Settings > Appearance > Look of the app lets you pick New or Classic. In New, servers are tabs on top and rooms are cards',
+      'Linux: the microphone and speaker lists show only the main devices (default, PipeWire, PulseAudio)',
+    ],
+  },
   '0.2.102': {
     fa: [
       'چت: ویرایش پیام خودت و پنهان کردن هر پیام، فقط روی صفحه‌ی خودت',
