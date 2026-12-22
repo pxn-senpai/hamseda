@@ -248,3 +248,28 @@
 :root[data-ui='neo'][data-theme] .srv-card::before,
 :root[data-ui='neo'][data-theme] .srv-card::after { background: none !important; }
 :root[data-ui='neo'][data-theme] .srv-card { background-image: none !important; }
+
+/* ---- New look: settings becomes a full page, home gets a big hero ---- */
+:root[data-ui='neo'][data-theme] .modal-backdrop:has(> .modal.modal-glass) { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; background: #0d0d0f !important; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass {
+  width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+}
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head { padding: 28px 48px 0 !important; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head h2,
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head strong { font-size: 40px !important; letter-spacing: -1.2px; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body { padding: 18px 48px 40px !important; }
+:root[data-ui='neo'][data-theme] .st-wrap { display: grid !important; grid-template-columns: 240px minmax(0, 1fr) !important; gap: 36px !important; height: 100%; }
+:root[data-ui='neo'][data-theme] .st-nav { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 4px; }
+:root[data-ui='neo'][data-theme] .st-nav button { padding: 12px 16px !important; font-size: 15px; }
+:root[data-ui='neo'][data-theme] .st-body { max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+:root[data-ui='neo'][data-theme] .st-body .field > span:first-child { font-size: 15px; font-weight: 800; }
+:root[data-ui='neo'][data-theme] .st-body .hint { color: #8b8b96; }
+
+:root[data-ui='neo'][data-theme] .srv-title { align-items: flex-end; gap: 18px; }
+:root[data-ui='neo'][data-theme] .srv-eyebrow { font-size: 14px; color: #8b8b96; }
+:root[data-ui='neo'][data-theme] .srv-title .srv-count,
+:root[data-ui='neo'][data-theme] .srv-title [class*='srv-big'] { font-size: 56px !important; line-height: 1.05; color: #f4f3ee !important; }
+:root[data-ui='neo'][data-theme] .srv-grid { margin-top: 28px; }
+:root[data-ui='neo'][data-theme] .srv-card { gap: 10px; }
+:root[data-ui='neo'][data-theme] .srv-card .srv-btn { margin-top: auto; align-self: stretch; padding-block: 11px !important; }
