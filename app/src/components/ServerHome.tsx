@@ -214,6 +214,8 @@ export function ServerHome({
             <Avatar name={nickname} size={42} picture={picture} />
           </button>
           <div>
+            <div className="neo-hello">{t('neoHello')} {nickname} 👋</div>
+            <div className="neo-heading">{t('srvMy')}</div>
             <div className="srv-eyebrow">{t('srvMy')}</div>
             <h1>
               {servers.length} {t('srvServers')}
@@ -356,6 +358,7 @@ export function ServerHome({
               <div className="srv-name" title={label}>
                 {label}
               </div>
+              <small className="srv-addr" dir="ltr">{s.config.address}:{s.config.port}</small>
               <span className="srv-status">
                 <i />
                 {s.status === 'connected'
