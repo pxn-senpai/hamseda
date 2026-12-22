@@ -7,6 +7,7 @@ import { Avatar } from './Avatar';
 import { CHANGELOG } from '../lib/changelog';
 import { useWhatsNew } from '../lib/whatsNew';
 import { WhatsNewDialog } from './WhatsNewDialog';
+import { NeoHome } from './NeoHome';
 const ProfilePage = lazy(() => import('./ProfilePage').then(m => ({ default: m.ProfilePage })));
 import { loadProfile } from '../lib/profile';
 import { initial } from '../lib/util';
@@ -125,7 +126,7 @@ export function ServerHome({
   pmUnread,
   onPictureChange,
 }: Props) {
-  const { t } = useSettings();
+  const { t, uiStyle } = useSettings();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState<'home' | 'profile'>('home');
@@ -192,6 +193,27 @@ export function ServerHome({
         onSettings={onSettings}
       />
       </Suspense>
+    );
+  }
+
+  if (uiStyle === 'neo') {
+    return (
+      <div className="nh-wrap">
+        <UpdateBanner />
+        <NeoHome
+          servers={servers}
+          nickname={nickname}
+          pmUnread={pmUnread}
+          onOpen={onOpen}
+          onConnect={onConnect}
+          onAdd={onAdd}
+          onEdit={onEdit}
+          onRemove={onRemove}
+          onSettings={onSettings}
+          onOpenPrivate={onOpenPrivate}
+          onProfile={() => setPage('profile')}
+        />
+      </div>
     );
   }
 

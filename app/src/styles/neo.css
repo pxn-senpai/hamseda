@@ -311,3 +311,75 @@
 :root[data-ui='neo'][data-theme] .st-body input[type='checkbox']:checked::before { inset-inline-start: 23px; background: #10130a; }
 :root[data-ui='neo'][data-theme] .st-body .select-row { display: flex !important; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 14px 18px !important; font-weight: 600; }
 :root[data-ui='neo'][data-theme] .st-nav { padding-inline-end: 12px; border-inline-end: 1px solid #2a2a32 !important; }
+
+/* ---- New look: the home page, built from scratch (NeoHome) ---- */
+.nh-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.nh {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+  gap: 20px; padding: 20px; background: #0d0d0f; color: #f4f3ee;
+}
+.nh-hero {
+  --nh-hue: 80;
+  position: relative; border-radius: 40px; padding: 44px 48px; display: flex; flex-direction: column; overflow: hidden;
+  background: #c8f542; color: #10130a;
+}
+.nh-hero::after {
+  content: ''; position: absolute; inset-inline-start: -120px; bottom: -160px; width: 420px; height: 420px; border-radius: 50%;
+  background: rgb(16 19 10 / 0.07);
+}
+.nh-tag { align-self: flex-start; padding: 6px 16px; border-radius: 99px; background: #10130a; color: #c8f542; font-weight: 700; font-size: 13px; }
+.nh-big { margin: auto 0 6px; font-size: clamp(54px, 8vw, 120px); line-height: 1; font-weight: 800; letter-spacing: -4px; overflow-wrap: anywhere; }
+.nh-addr { margin: 0; font-size: 18px; opacity: 0.65; font-weight: 600; text-align: start; }
+.nh-hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 40px; position: relative; z-index: 1; }
+.nh-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 99px; background: rgb(16 19 10 / 0.12); font-weight: 700; }
+.nh-chip i { width: 10px; height: 10px; border-radius: 50%; background: #10130a; opacity: 0.35; }
+.nh-chip.connected i { opacity: 1; box-shadow: 0 0 0 4px rgb(16 19 10 / 0.2); }
+.nh-go {
+  display: inline-flex; align-items: center; gap: 14px; padding: 18px 30px; border-radius: 99px;
+  background: #10130a; color: #c8f542; font-size: 20px; font-weight: 800; border: 0; cursor: pointer; transition: transform 0.2s;
+}
+.nh-go:hover { transform: scale(1.04); }
+.nh-go:disabled { opacity: 0.6; cursor: progress; }
+
+.nh-side { display: flex; flex-direction: column; min-height: 0; padding: 12px 8px 0; gap: 14px; }
+.nh-bar { display: flex; align-items: center; justify-content: space-between; }
+.nh-me { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; color: #f4f3ee; font-weight: 700; cursor: pointer; }
+.nh-me span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #f4f3ee; color: #0d0d0f; font-weight: 800; }
+.nh-tools { display: flex; gap: 8px; }
+.nh-tools button { position: relative; width: 42px; height: 42px; border-radius: 50%; background: #16161a; border: 1px solid #2a2a32; color: #f4f3ee; display: grid; place-items: center; cursor: pointer; }
+.nh-tools b { position: absolute; top: -4px; inset-inline-end: -4px; background: #ff6b8a; color: #1a0610; border-radius: 99px; font-size: 11px; padding: 0 6px; }
+.nh-count { margin: 6px 0 0; color: #8b8b96; font-size: 15px; }
+.nh-count b { color: #f4f3ee; font-size: 44px; font-weight: 800; letter-spacing: -2px; margin-inline-end: 4px; }
+.nh-count em { font-style: normal; color: #c8f542; font-weight: 800; }
+.nh-search { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #16161a; border: 1px solid #2a2a32; color: #8b8b96; }
+.nh-search input { flex: 1; background: none; border: 0; outline: 0; color: #f4f3ee; font: inherit; min-width: 0; }
+.nh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; overflow-y: auto; flex: 1; min-height: 0; }
+.nh-row { position: relative; border-top: 1px solid #2a2a32; display: flex; align-items: center; }
+.nh-row:last-child { border-bottom: 1px solid #2a2a32; }
+.nh-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 18px; padding: 20px 4px; background: none; border: 0; color: #f4f3ee; text-align: start; cursor: pointer; transition: padding 0.2s, color 0.2s; }
+.nh-row:hover .nh-main { padding-inline-start: 14px; color: #c8f542; }
+.nh-num { font-weight: 800; color: #44444f; font-size: 15px; font-variant-numeric: tabular-nums; width: 28px; }
+.nh-names { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.nh-names strong { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nh-names small { color: #8b8b96; }
+.nh-dot { width: 10px; height: 10px; border-radius: 50%; background: #44444f; flex: none; }
+.nh-dot.connected { background: #c8f542; box-shadow: 0 0 0 4px rgb(200 245 66 / 0.18); }
+.nh-dot.connecting { background: #59c3ff; }
+.nh-dot.error { background: #ff6b8a; }
+.nh-arrow { color: #8b8b96; flex: none; }
+.nh-row-tools { display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s; }
+.nh-row:hover .nh-row-tools, .nh-row-tools:focus-within { opacity: 1; }
+.nh-row-tools button { width: 32px; height: 32px; border-radius: 50%; background: #1e1e24; border: 0; color: #8b8b96; display: grid; place-items: center; cursor: pointer; }
+.nh-row-tools button.danger { background: #3a1820; color: #ff6b8a; }
+.nh-none { padding: 20px 4px; color: #8b8b96; }
+.nh-add { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; border-radius: 99px; border: 1px dashed #44444f; background: none; color: #c8f542; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
+.nh-add:hover { background: rgb(200 245 66 / 0.08); }
+
+@media (max-width: 800px) {
+  .nh { grid-template-columns: 1fr; grid-auto-rows: auto; overflow-y: auto; padding: 12px; }
+  .nh-hero { padding: 28px 24px; min-height: 340px; border-radius: 32px; }
+  .nh-big { letter-spacing: -2px; }
+  .nh-side { padding: 8px 4px 24px; }
+  .nh-row-tools { opacity: 1; }
+}
+@media (max-width: 800px) { .nh-list { overflow: visible; flex: none; } .nh-side { min-height: auto; } }
