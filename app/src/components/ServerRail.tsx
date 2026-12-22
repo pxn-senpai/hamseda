@@ -68,6 +68,7 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
           aria-label={config.name}
         >
           <span className="rail-letter">{initial(config.name)}</span>
+          <span className="rail-name">{config.name}</span>
           <i className={`rail-status ${status}`} />
         </button>
       ))}

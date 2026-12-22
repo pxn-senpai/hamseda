@@ -136,7 +136,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setSoundVolume,
     speakerLimiter,
     setSpeakerLimiter,
-    iconStyle, setIconStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
+    iconStyle, setIconStyle, uiStyle, setUiStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
     glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
     shareRelay, setShareRelay,
   } = useSettings();
@@ -251,6 +251,25 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
 
           {section === 'appearance' && (
             <>
+              <div className="field">
+                <span>{t('uiStyle')}</span>
+                <div className="segmented wrap" role="radiogroup" aria-label={t('uiStyle')}>
+                  {(['classic', 'neo'] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={uiStyle === v}
+                      className={uiStyle === v ? 'on' : ''}
+                      onClick={() => setUiStyle(v)}
+                    >
+                      {t(v === 'classic' ? 'uiClassic' : 'uiNeo')}
+                    </button>
+                  ))}
+                </div>
+                <small>{t('uiStyleNote')}</small>
+              </div>
+
               <div className="field">
                 <span>{t('theme')}</span>
                 <ThemeGrid />

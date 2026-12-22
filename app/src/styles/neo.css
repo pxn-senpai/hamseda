@@ -1,0 +1,182 @@
+/* "New" look. Everything is scoped to data-ui='neo', so Classic is untouched. */
+.rail-name { display: none; }
+
+:root[data-ui='neo'][data-theme] {
+  --bg-rail: #0d0d0f;
+  --bg-pane: #0d0d0f;
+  --bg-chat: #16161a;
+  --bg-members: #0d0d0f;
+  --bg-panel: #1e1e24;
+  --bg-input: #1e1e24;
+  --bg-modal: #1a1a1f;
+  --bg-hover: rgb(255 255 255 / 0.06);
+  --bg-active: rgb(255 255 255 / 0.1);
+  --border: #2a2a32;
+  --text: #f4f3ee;
+  --text-muted: #8b8b96;
+  --text-faint: #6d6d78;
+  --accent: #c8f542;
+  --accent-2: #c8f542;
+  --accent-text: #10130a;
+  --accent-soft: rgb(200 245 66 / 0.14);
+  --bad: #ff6b8a;
+  --warn: #ffb547;
+  --radius: 16px;
+  --shadow: 0 20px 50px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+:root[data-ui='neo'] body,
+:root[data-ui='neo'] .app { background: #0d0d0f; }
+:root[data-ui='neo'] .rail,
+:root[data-ui='neo'] .members,
+:root[data-ui='neo'] .left-col { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+
+/* Desktop layout: tabs on top, room cards in the middle, chat on the side. */
+@media (min-width: 681px) {
+  :root[data-ui='neo'] .shell:has(> .rail) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    grid-template-rows: 64px minmax(0, 1fr);
+  }
+  :root[data-ui='neo'] .shell > .rail {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-direction: row;
+    width: auto;
+    height: 64px;
+    margin: 0;
+    padding: 0 24px;
+    gap: 6px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: #0d0d0f;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  :root[data-ui='neo'] .rail-group {
+    flex-direction: row;
+    width: auto;
+    padding: 0;
+    gap: 6px;
+    border: 0;
+    background: none;
+    border-radius: 0;
+  }
+  :root[data-ui='neo'] .rail-group-servers { flex: 1; }
+  :root[data-ui='neo'] .rail-sep { width: 2px; height: 22px; }
+  :root[data-ui='neo'] .rail-item {
+    width: auto;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 99px;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+    gap: 8px;
+    grid-auto-flow: column;
+  }
+  :root[data-ui='neo'] .rail-item.home,
+  :root[data-ui='neo'] .rail-item.pm,
+  :root[data-ui='neo'] .rail-item.add { padding: 0; width: 38px; }
+  :root[data-ui='neo'] .rail-item.home { color: var(--accent); }
+  :root[data-ui='neo'] .rail-item:hover { background: var(--bg-hover); color: var(--text); }
+  :root[data-ui='neo'] .rail-item.active:not(.home) { background: var(--text); color: #0d0d0f; }
+  :root[data-ui='neo'] .rail-item .rail-letter { display: none; }
+  :root[data-ui='neo'] .rail-item .rail-name { display: inline; white-space: nowrap; }
+  :root[data-ui='neo'] .rail-item .rail-status { position: static; width: 8px; height: 8px; border: 0; }
+  :root[data-ui='neo'] .rail-item.dm .rail-letter { display: inline; }
+
+  /* Rooms area. */
+  :root[data-ui='neo'] .left-col {
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow-y: auto;
+    position: relative;
+  }
+  :root[data-ui='neo'] .left-col > .pane { flex: none; overflow: visible; }
+  :root[data-ui='neo'] .pane-head { height: auto; padding: 26px 32px 6px; border: 0; }
+  :root[data-ui='neo'] .pane-title strong { font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1.2; }
+  :root[data-ui='neo'] .left-col > .pane > .pane-scroll { overflow: visible; padding: 0 32px 130px; }
+  :root[data-ui='neo'] ul.channels {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px;
+    padding: 0;
+    list-style: none;
+  }
+  :root[data-ui='neo'] ul.channels > li:has(> .cat) { grid-column: 1 / -1; }
+  :root[data-ui='neo'] ul.channels > li.cat-line { display: none; }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel) {
+    background: #16161a;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 14px 14px 12px;
+    min-height: 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel):hover { border-color: #44444f; transform: translateY(-2px); }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel.joined) {
+    border: 2px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, #16161a);
+  }
+  :root[data-ui='neo'] ul.channels > li:has(> .channel.selected) { border-color: var(--text); }
+  :root[data-ui='neo'] ul.channels > li > .channel {
+    padding-inline: 4px !important;
+    background: none;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  :root[data-ui='neo'] ul.channels > li > .channel:hover,
+  :root[data-ui='neo'] ul.channels > li > .channel.selected { background: none; }
+  :root[data-ui='neo'] ul.channels .channel-users { padding-inline-start: 4px !important; margin: 0; }
+  :root[data-ui='neo'] .cat { font-size: 12px; letter-spacing: 0.08em; margin-top: 14px; }
+
+  /* Voice controls float as a pill at the bottom of the rooms area. */
+  :root[data-ui='neo'] .left-col > .user-panel {
+    position: fixed;
+    bottom: 22px;
+    inset-inline: auto;
+    left: calc(50% + 195px);
+    transform: translateX(-50%);
+    z-index: 30;
+    margin: 0;
+    min-height: 0;
+    width: auto;
+    padding: 8px 12px;
+    gap: 18px;
+    border: 1px solid #3a3a44;
+    border-radius: 99px;
+    background: #1e1e24;
+    box-shadow: var(--shadow);
+  }
+
+  /* Chat becomes the side column. */
+  :root[data-ui='neo'] .shell > .chat-with-share {
+    grid-column: 2;
+    grid-row: 2;
+    border-inline-start: 1px solid var(--border);
+    background: #16161a;
+  }
+  :root[data-ui='neo'] .shell > .members { display: none; }
+  :root[data-ui='neo'] .shell > .phone-channels-btn,
+  :root[data-ui='neo'] .shell > .phone-members-btn { display: none; }
+}
+
+/* Chat bubbles in the new look. */
+:root[data-ui='neo'] article.msg.mine { background: var(--accent); color: #10130a; }
+:root[data-ui='neo'] .btn.primary,
+:root[data-ui='neo'] .srv-btn.primary { background: var(--accent); color: #10130a; }
+:root[data-ui='neo'] .srv-card { border-radius: 24px; }
+:root[data-ui='neo'] ul.channels > li > .channel,
+:root[data-ui='neo'] ul.channels > li > .channel.selected,
+:root[data-ui='neo'] ul.channels > li > .channel.joined { border: 0; box-shadow: none; outline: 0; }

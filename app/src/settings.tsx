@@ -13,6 +13,8 @@ import { DEFAULT_SIGNAL_URL } from './lib/screenshare-store';
 export type ThemeSetting = 'dark' | 'light' | 'system' | 'amoled' | 'ocean' | 'persian' | 'aurora' | 'sakura' | 'forest' | 'sunset' | 'cyber' | 'paper' | 'lavender' | 'mint' | 'peach' | 'mono' | 'ruby' | 'volt' | 'terminal' | 'ember' | 'royal' | 'glass' | 'liquid';
 /** Lines of icons inside the app: thin, normal (default) or bold. */
 export type IconStyle = 'thin' | 'normal' | 'bold';
+/** Whole-app look: the original layout or the newer room-card layout. */
+export type UiStyle = 'classic' | 'neo';
 /** Font of the interface; 'default' keeps the font of the chosen theme. */
 export type UiFont = 'vazir' | 'noto-sans' | 'noto-naskh' | `custom:${string}`;
 /** Text size of the whole interface. */
@@ -148,6 +150,8 @@ interface Settings {
   /** Appearance: icon line weight, interface font, text size and tray icon color. */
   iconStyle: IconStyle;
   setIconStyle: (v: IconStyle) => void;
+  uiStyle: UiStyle;
+  setUiStyle: (v: UiStyle) => void;
   uiFont: UiFont;
   setUiFont: (v: UiFont) => void;
   uiSize: UiSize;
@@ -298,6 +302,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [bgServerDim, setBgServerDimState] = useState(() => loadNumber('hamseda.bgServerDim', 0, 90, 30));
   const [bgServerBlur, setBgServerBlurState] = useState(() => loadNumber('hamseda.bgServerBlur', 0, 20, 6));
   const [bgScope, setBgScopeState] = useState<'home' | 'server'>('home');
+  const [uiStyle, setUiStyleState] = useState<UiStyle>(() => load('hamseda.uiStyle', ['classic', 'neo'], 'classic'));
   const [iconStyle, setIconStyleState] = useState<IconStyle>(() =>
     load('hamseda.iconStyle', ['thin', 'normal', 'bold'], 'normal'));
   const [uiFont, setUiFontState] = useState<UiFont>(() => readFont());
@@ -388,6 +393,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     el.dir = lang === 'fa' ? 'rtl' : 'ltr';
     document.title = lang === 'fa' ? 'اوا | ava' : 'ava';
   }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.dataset.ui = uiStyle;
+  }, [uiStyle]);
 
   useEffect(() => {
     const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
@@ -531,6 +540,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     save('hamseda.bgSame', on ? 'on' : 'off');
   }, []);
   const setBgScope = useCallback((scope: 'home' | 'server') => setBgScopeState(scope), []);
+  const setUiStyle = useCallback((v: UiStyle) => {
+    setUiStyleState(v);
+    save('hamseda.uiStyle', v);
+  }, []);
   const setIconStyle = useCallback((v: IconStyle) => {
     setIconStyleState(v);
     save('hamseda.iconStyle', v);
@@ -592,7 +605,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       'hamseda.debugLog', 'hamseda.logMaxMb', 'hamseda.autostart', 'hamseda.closeToTray', 'hamseda.autoUpdate',
       'hamseda.autoLockMin', 'hamseda.bgDim', 'hamseda.bgBlur',
       'hamseda.bgSame', 'hamseda.bgServerDim', 'hamseda.bgServerBlur',
-      'hamseda.iconStyle', 'hamseda.uiFont', 'hamseda.uiSize', 'hamseda.trayStyle',
+      'hamseda.iconStyle', 'hamseda.uiStyle', 'hamseda.uiFont', 'hamseda.uiSize', 'hamseda.trayStyle',
       'hamseda.glassBlur', 'hamseda.glassOpacity', 'hamseda.shareRelay',
     ];
     try {
@@ -663,6 +676,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       bgDim,
       iconStyle,
       setIconStyle,
+      uiStyle,
+      setUiStyle,
       uiFont,
       setUiFont,
       uiSize,
@@ -697,7 +712,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setStatus,
       t: (key) => dictionaries[lang][key],
     }),
-    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, echoCancel, setEchoCancel, micHighPass, setMicHighPass, noiseAmount, setNoiseAmount, speakerVolume, setSpeakerVolume, soundVolume, setSoundVolume, speakerLimiter, setSpeakerLimiter, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoUpdate, setAutoUpdate, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
+    [lang, theme, status, transmit, setTransmit, audioInput, audioOutput, setAudioInput, setAudioOutput, sounds, setSounds, botNames, setBotNames, setLang, setTheme, setStatus, desktopNotify, setDesktopNotify, resetSettings, voiceThreshold, setVoiceThreshold, micGain, setMicGain, noiseSuppression, setNoiseSuppression, echoCancel, setEchoCancel, micHighPass, setMicHighPass, noiseAmount, setNoiseAmount, speakerVolume, setSpeakerVolume, soundVolume, setSoundVolume, speakerLimiter, setSpeakerLimiter, bindings, setBindings, channelNotify, setChannelNotify, notifyJoin, setNotifyJoin, notifyLeave, setNotifyLeave, chatLog, setChatLog, debugLog, setDebugLog, logMaxMb, setLogMaxMb, autostart, setAutostart, closeToTray, setCloseToTray, autoUpdate, setAutoUpdate, autoLockMin, setAutoLockMin, bgUrl, bgDim, bgBlur, setBgUrl, setBgDim, setBgBlur, bgSame, setBgSame, bgServerUrl, setBgServerUrl, bgServerDim, setBgServerDim, bgServerBlur, setBgServerBlur, bgScope, setBgScope, iconStyle, setIconStyle, uiStyle, setUiStyle, uiFont, setUiFont, uiSize, setUiSize, trayStyle, setTrayStyle, glassBlur, setGlassBlur, glassOpacity, setGlassOpacity, shareRelay, setShareRelay],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
