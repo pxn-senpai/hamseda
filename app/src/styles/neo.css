@@ -180,3 +180,71 @@
 :root[data-ui='neo'] ul.channels > li > .channel,
 :root[data-ui='neo'] ul.channels > li > .channel.selected,
 :root[data-ui='neo'] ul.channels > li > .channel.joined { border: 0; box-shadow: none; outline: 0; }
+
+/* ---- New look: server home (the page before you open a server) ---- */
+:root[data-ui='neo'][data-theme] .srv-home { background: #0d0d0f !important; padding: 36px 48px !important; }
+:root[data-ui='neo'][data-theme] .srv-top,
+:root[data-ui='neo'][data-theme] .srv-tools {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:root[data-ui='neo'][data-theme] .srv-top { padding: 0 !important; }
+:root[data-ui='neo'][data-theme] .srv-title strong,
+:root[data-ui='neo'][data-theme] .srv-title h1,
+:root[data-ui='neo'][data-theme] .srv-count { font-size: 40px !important; font-weight: 800 !important; letter-spacing: -1.2px; }
+:root[data-ui='neo'][data-theme] .srv-search,
+:root[data-ui='neo'][data-theme] .srv-seg {
+  background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 99px !important; box-shadow: none !important;
+}
+:root[data-ui='neo'][data-theme] .srv-seg button.on { background: #f4f3ee !important; color: #0d0d0f !important; border-radius: 99px !important; }
+:root[data-ui='neo'][data-theme] .srv-icon-btn { background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 50% !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .srv-add-btn { background: #c8f542 !important; color: #10130a !important; border-radius: 99px !important; box-shadow: none !important; font-weight: 800; }
+:root[data-ui='neo'][data-theme] .srv-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; gap: 16px !important; }
+:root[data-ui='neo'][data-theme] .srv-card {
+  background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 24px !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  align-items: flex-start !important; text-align: start !important; min-height: 200px; padding: 22px !important;
+}
+:root[data-ui='neo'][data-theme] .srv-card:hover { border-color: #44444f !important; transform: translateY(-2px); }
+:root[data-ui='neo'][data-theme] .srv-avatar { border-radius: 18px !important; width: 54px !important; height: 54px !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .srv-avatar-wrap { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .srv-name { font-size: 20px !important; font-weight: 800 !important; }
+:root[data-ui='neo'][data-theme] .srv-btn { background: #1e1e24 !important; color: #f4f3ee !important; border-radius: 99px !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .srv-btn.primary,
+:root[data-ui='neo'][data-theme] .srv-btn.enter { background: #c8f542 !important; color: #10130a !important; }
+:root[data-ui='neo'][data-theme] .srv-add-card { border-style: dashed !important; background: transparent !important; align-items: center !important; justify-content: center; }
+:root[data-ui='neo'][data-theme] .srv-plus { background: transparent !important; color: #c8f542 !important; box-shadow: none !important; }
+
+/* ---- New look: settings dialog ---- */
+:root[data-ui='neo'][data-theme] .modal.modal-glass {
+  background: #0d0d0f !important; border: 1px solid #2a2a32 !important; border-radius: 28px !important;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.7) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:root[data-ui='neo'][data-theme] .modal-backdrop { background: rgb(5 5 7 / 0.78) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root[data-ui='neo'][data-theme] .modal-head { border: 0 !important; background: none !important; }
+:root[data-ui='neo'][data-theme] .modal-head h2,
+:root[data-ui='neo'][data-theme] .modal-head strong { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+:root[data-ui='neo'][data-theme] .st-nav { background: none !important; border: 0 !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .st-nav button { border-radius: 14px !important; color: #8b8b96; font-weight: 600; }
+:root[data-ui='neo'][data-theme] .st-nav button:hover { background: rgb(255 255 255 / 0.05) !important; }
+:root[data-ui='neo'][data-theme] .st-nav button.on { background: #16161a !important; color: #f4f3ee !important; box-shadow: inset -3px 0 0 #c8f542 !important; }
+:root[data-ui='neo'][data-theme] .st-body .field {
+  background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 22px !important;
+  box-shadow: none !important; padding: 18px 20px !important;
+}
+:root[data-ui='neo'][data-theme] .st-body .segmented { background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 99px !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .st-body .segmented button { border-radius: 99px !important; }
+:root[data-ui='neo'][data-theme] .st-body .segmented button.on { background: #c8f542 !important; color: #10130a !important; }
+:root[data-ui='neo'][data-theme] .st-body select,
+:root[data-ui='neo'][data-theme] .st-body input:not([type='checkbox']):not([type='range']) { background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 12px !important; }
+:root[data-ui='neo'][data-theme] { accent-color: #c8f542; }
+:root[data-ui='neo'][data-theme] .st-body { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .st-body .select-row,
+:root[data-ui='neo'][data-theme] .st-body label,
+:root[data-ui='neo'][data-theme] .st-body .field .field {
+  background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 18px !important; box-shadow: none !important;
+}
+:root[data-ui='neo'][data-theme] .st-body input[type='range'] { accent-color: #c8f542; }
+:root[data-ui='neo'][data-theme] .srv-card::before,
+:root[data-ui='neo'][data-theme] .srv-card::after { background: none !important; }
+:root[data-ui='neo'][data-theme] .srv-card { background-image: none !important; }
