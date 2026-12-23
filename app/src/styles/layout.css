@@ -3906,3 +3906,17 @@ kbd {
 .msg-edited {
   margin-inline-start: 6px;
 }
+
+/* Decorative spacer text: symbol-capable fonts, no letter-spacing, no clipping of the pattern. */
+.cat-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.art {
+  font-family: 'DejaVu Sans Mono', 'Noto Sans Mono', 'Cascadia Mono', 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Noto Sans Symbols',
+    'Apple Symbols', 'Noto Color Emoji', 'Segoe UI Emoji', monospace !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-weight: 400 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.channel-name.art { flex: 1; min-width: 0; }

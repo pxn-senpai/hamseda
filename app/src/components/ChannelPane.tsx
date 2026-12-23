@@ -15,7 +15,7 @@ import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, Group, ServerState } from '../types';
-import { roleColor, sortGroupsByRank } from '../lib/util';
+import { roleColor, sortGroupsByRank, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
@@ -216,7 +216,9 @@ export function ChannelPane({
                       title={t('toggleCategory')}
                     >
                       <ChevronDown size={12} />
-                      {row.label}
+                      <span className={`cat-label${isArtLabel(row.label) ? ' art' : ''}`}>
+                        {row.repeat && row.label ? row.label.repeat(Math.ceil(60 / [...row.label].length)) : row.label}
+                      </span>
                     </button>
                   </li>
                 );
@@ -255,7 +257,13 @@ export function ChannelPane({
                     <span className="ch-ic">
                       {ch.password ? <Lock size={14} /> : <Volume2 size={15} />}
                     </span>
-                    <span className="channel-name">{ch.name}</span>
+                    <span className={`channel-name${ch.isSpacer && isArtLabel(spacerLabel(ch.name)) ? ' art' : ''}`}>
+                      {ch.isSpacer
+                        ? spacerRepeats(ch.name) && spacerLabel(ch.name)
+                          ? spacerLabel(ch.name).repeat(Math.ceil(40 / [...spacerLabel(ch.name)].length))
+                          : spacerLabel(ch.name) || ch.name
+                        : ch.name}
+                    </span>
                     {getChannelTags(ch.name).length > 0 && (
                       <span className="tag-row" data-rev={tagRev}>
                         {getChannelTags(ch.name).map((tag) => (

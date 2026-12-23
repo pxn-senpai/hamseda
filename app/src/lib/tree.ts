@@ -1,8 +1,8 @@
 import type { Channel } from '../types';
-import { spacerLabel } from './util';
+import { spacerLabel, spacerRepeats } from './util';
 
 export type Row =
-  | { kind: 'category'; key: string; label: string }
+  | { kind: 'category'; key: string; label: string; repeat?: boolean }
   | { kind: 'channel'; key: string; channel: Channel; depth: number; category: string | null };
 
 /**
@@ -27,7 +27,7 @@ export function buildRows(channels: Channel[], occupied?: Set<number>): Row[] {
       if (ch.isSpacer && depth === 0) {
         if (!occupied?.has(ch.id)) {
           category = `cat-${ch.id}`;
-          rows.push({ kind: 'category', key: category, label: spacerLabel(ch.name) });
+          rows.push({ kind: 'category', key: category, label: spacerLabel(ch.name), repeat: spacerRepeats(ch.name) });
           continue;
         }
         // A spacer with people in it is shown as a room, so those people can be seen and joined.

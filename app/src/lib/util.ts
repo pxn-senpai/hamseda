@@ -35,9 +35,20 @@ export function roleColor(group: Group | undefined, sortedGroups: Group[]): stri
 }
 
 /** TeamSpeak spacer names look like "[cspacer]Title". Returns the visible title ('' for pure lines). */
+const SPACER_PREFIX = /^\[(?:c|l|r|\*)?spacer\d*\]/i;
 export function spacerLabel(name: string): string {
-  const label = name.replace(/^\[(?:c|r|\*)?spacer\d*\]/i, '').trim();
-  return /^[\s\-_=.~*#]*$/.test(label) ? '' : label;
+  const label = name.replace(SPACER_PREFIX, '').trim();
+  return /^[\s\-_=.~*#\u2014\u2013]*$/.test(label) ? '' : label;
+}
+
+/** "[*spacer]abc" means: repeat "abc" across the whole line. */
+export function spacerRepeats(name: string): boolean {
+  return /^\[\*spacer\d*\]/i.test(name);
+}
+
+/** Decorative text (box lines, symbols, emoji) has no letters or digits: it needs symbol fonts and no letter-spacing. */
+export function isArtLabel(label: string): boolean {
+  return label.length > 0 && !/[\p{L}\p{N}]/u.test(label);
 }
 
 export function formatTime(ts: number, lang: string): string {
