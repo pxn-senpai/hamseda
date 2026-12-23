@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.105': {
+    fa: [
+      'ظاهر جدید: اتاقی که در آن هستی می‌رود بالا و تمام‌عرض می‌شود؛ اتاق‌های شلوغ فقط ۴ نفر نشان می‌دهند و بقیه با «+N نفر دیگر» (با ماوس یا لمس) دیده می‌شوند، و اتاق شلوغ دیگر کارت‌های کناری را نمی‌کشد',
+      'ظاهر جدید: ردیف کاربرها بزرگ‌تر و خواناتر شد و کسی که حرف می‌زند به‌وضوح مشخص است',
+      'تیترهای تزئینی کانال‌ها (خط‌های جعبه‌ای، ایموجی، نمادها) درست نمایش داده می‌شوند؛ [*spacer] الگو را در کل عرض تکرار می‌کند و [cspacer] / [lspacer] / [rspacer] وسط، چپ و راست چین می‌شوند',
+    ],
+    en: [
+      'New look: your own room moves to the top at full width; crowded rooms show 4 people and the rest under "+N more" (hover or tap), and a crowded room no longer stretches its neighbours',
+      'New look: member rows are bigger and clearer, and whoever is talking stands out',
+      'Decorative channel headers (box lines, emoji, symbols) now draw correctly; [*spacer] repeats its pattern across the width and [cspacer] / [lspacer] / [rspacer] align centre, left and right',
+    ],
+  },
   '0.2.104': {
     fa: [
       'ظاهر جدید کامل‌تر شد: صفحه اصلی کاملاً تازه (سرور بزرگ برای ادامه + لیست شماره‌دار)، تنظیمات تمام‌صفحه با کلیدهای روشن/خاموش، و چیدمان اتاق‌ها به‌صورت کارت',
