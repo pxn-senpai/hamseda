@@ -3920,3 +3920,5 @@ kbd {
   text-overflow: clip;
 }
 .channel-name.art { flex: 1; min-width: 0; }
+.cat-label { flex: 1; unicode-bidi: plaintext; }
+.cat { gap: 6px; }

@@ -15,7 +15,7 @@ import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, Group, ServerState } from '../types';
-import { roleColor, sortGroupsByRank, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
+import { roleColor, sortGroupsByRank, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
@@ -216,8 +216,8 @@ export function ChannelPane({
                       title={t('toggleCategory')}
                     >
                       <ChevronDown size={12} />
-                      <span className={`cat-label${isArtLabel(row.label) ? ' art' : ''}`}>
-                        {row.repeat && row.label ? row.label.repeat(Math.ceil(60 / [...row.label].length)) : row.label}
+                      <span className={`cat-label${isArtLabel(row.label) ? ' art' : ''}`} style={{ textAlign: row.repeat ? 'start' : row.align }}>
+                        {row.repeat && row.label ? row.label.repeat(Math.ceil(160 / [...row.label].length)) : row.label}
                       </span>
                     </button>
                   </li>
@@ -257,10 +257,10 @@ export function ChannelPane({
                     <span className="ch-ic">
                       {ch.password ? <Lock size={14} /> : <Volume2 size={15} />}
                     </span>
-                    <span className={`channel-name${ch.isSpacer && isArtLabel(spacerLabel(ch.name)) ? ' art' : ''}`}>
+                    <span className={`channel-name${ch.isSpacer && isArtLabel(spacerLabel(ch.name)) ? ' art' : ''}`} style={ch.isSpacer ? { textAlign: spacerAlign(ch.name) } : undefined}>
                       {ch.isSpacer
                         ? spacerRepeats(ch.name) && spacerLabel(ch.name)
-                          ? spacerLabel(ch.name).repeat(Math.ceil(40 / [...spacerLabel(ch.name)].length))
+                          ? spacerLabel(ch.name).repeat(Math.ceil(120 / [...spacerLabel(ch.name)].length))
                           : spacerLabel(ch.name) || ch.name
                         : ch.name}
                     </span>

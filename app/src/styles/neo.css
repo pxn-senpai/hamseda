@@ -429,3 +429,5 @@
 :root[data-ui='neo'] ul.channels .channel-users .rank-badges { margin-inline-start: 4px; }
 :root[data-ui='neo'] ul.channels .channel-users .rank-badges i { width: 18px; height: 18px; border-radius: 6px; }
 :root[data-ui='neo'] ul.channels .channel-users .u-main > svg { color: #8b8b96; background: #1e1e24; padding: 3px; width: 20px; height: 20px; border-radius: 50%; }
+:root[data-ui='neo'] .cat { padding-block: 4px 2px; margin-top: 6px !important; }
+:root[data-ui='neo'] ul.channels > li:has(> .cat) { grid-column: 1 / -1; }

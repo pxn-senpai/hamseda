@@ -41,6 +41,13 @@ export function spacerLabel(name: string): string {
   return /^[\s\-_=.~*#\u2014\u2013]*$/.test(label) ? '' : label;
 }
 
+/** Where a spacer's text sits: [cspacer] centre, [rspacer] right, [lspacer] and plain [spacer] left. */
+export function spacerAlign(name: string): 'center' | 'left' | 'right' {
+  const m = /^\[(c|l|r|\*)?spacer\d*\]/i.exec(name);
+  const k = m?.[1]?.toLowerCase();
+  return k === 'c' ? 'center' : k === 'r' ? 'right' : 'left';
+}
+
 /** "[*spacer]abc" means: repeat "abc" across the whole line. */
 export function spacerRepeats(name: string): boolean {
   return /^\[\*spacer\d*\]/i.test(name);
