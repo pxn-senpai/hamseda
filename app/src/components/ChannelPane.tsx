@@ -333,7 +333,7 @@ export function ChannelPane({
                             setCtx({ x: e.clientX, y: e.clientY, items });
                           }}
                         >
-                          <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
+                          <ClientAvatar clientId={u.id} name={u.nickname} size={uiStyle === 'neo' ? 30 : 22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
                             <span className="u-name">{u.nickname}</span>
                             {(() => {

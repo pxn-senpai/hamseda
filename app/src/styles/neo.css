@@ -411,3 +411,21 @@
 :root[data-ui='neo'] .more-row:hover { background: #2a2a32; }
 :root[data-ui='neo'] ul.channels > li:has(.more-users:hover, .more-users:focus-within) { position: relative; z-index: 40; }
 :root[data-ui='neo'] ul.channel-users > li.more-users, :root[data-ui='neo'] ul.channel-users > li.more-users:hover { background: transparent !important; }
+
+/* Member rows: roomy, avatar-first, soft hover, a clear "talking" state. */
+:root[data-ui='neo'] ul.channels .channel-users { border: 0 !important; margin: 4px 0 2px !important; }
+:root[data-ui='neo'] ul.channels .channel-users > li:not(.more-users) {
+  gap: 10px; padding: 6px 10px !important; margin: 2px 0 !important; border-radius: 14px !important;
+  color: #f4f3ee; border: 1px solid transparent; transition: background .15s, border-color .15s;
+}
+:root[data-ui='neo'] ul.channels .channel-users > li:not(.more-users):hover { background: #22222a !important; border-color: #2a2a32; }
+:root[data-ui='neo'] ul.channels .channel-users .u-name { font-size: 14px !important; font-weight: 600; color: #f4f3ee !important; }
+:root[data-ui='neo'] ul.channels .channel-users > li.away { opacity: .6; }
+:root[data-ui='neo'] ul.channels .channel-users > li:has(.avatar.talking) {
+  background: rgba(200,245,66,.10) !important; border-color: rgba(200,245,66,.35);
+}
+:root[data-ui='neo'] ul.channels .channel-users > li:has(.avatar.talking) .u-name { color: #c8f542 !important; }
+:root[data-ui='neo'] ul.channels .channel-users .u-main { gap: 6px; }
+:root[data-ui='neo'] ul.channels .channel-users .rank-badges { margin-inline-start: 4px; }
+:root[data-ui='neo'] ul.channels .channel-users .rank-badges i { width: 18px; height: 18px; border-radius: 6px; }
+:root[data-ui='neo'] ul.channels .channel-users .u-main > svg { color: #8b8b96; background: #1e1e24; padding: 3px; width: 20px; height: 20px; border-radius: 50%; }
