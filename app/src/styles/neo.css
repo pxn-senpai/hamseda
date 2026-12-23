@@ -33,9 +33,10 @@
 
 /* Desktop layout: tabs on top, room cards in the middle, chat on the side. */
 @media (min-width: 681px) {
+  :root[data-ui='neo'] { --neo-chat: clamp(370px, 28vw, 460px); }
   :root[data-ui='neo'] .shell:has(> .rail) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 390px;
+    grid-template-columns: minmax(0, 1fr) var(--neo-chat);
     grid-template-rows: 64px minmax(0, 1fr);
   }
   :root[data-ui='neo'] .shell > .rail {
@@ -146,7 +147,7 @@
     position: fixed;
     bottom: 22px;
     inset-inline: auto;
-    left: calc(50% + 195px);
+    left: calc(50% + var(--neo-chat) / 2);
     transform: translateX(-50%);
     z-index: 30;
     margin: 0;
