@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.106': {
+    fa: [
+      'اندازه‌ی پنجره: ستون‌های کناری و ستون چت ظاهر جدید با عرض پنجره بزرگ و کوچک می‌شوند، و نوار نوشتن پیام در ستون باریک دکمه‌ها را به خط دوم می‌برد',
+      'گوشی: دکمه‌های کوچک (پاسخ، واکنش، GIF، فیلترها، جستجو، بازگشت، ذخیره، کپی) به اندازه‌ی لمس انگشت بزرگ‌تر شدند',
+    ],
+    en: [
+      'Window size: the side columns and the chat column of the new look now scale with the window, and in a narrow chat column the composer buttons wrap to a second line',
+      'Phones: small controls (reply, react, GIF, filters, search, back, save, copy) are now finger-sized',
+    ],
+  },
   '0.2.105': {
     fa: [
       'ظاهر جدید: اتاقی که در آن هستی می‌رود بالا و تمام‌عرض می‌شود؛ اتاق‌های شلوغ فقط ۴ نفر نشان می‌دهند و بقیه با «+N نفر دیگر» (با ماوس یا لمس) دیده می‌شوند، و اتاق شلوغ دیگر کارت‌های کناری را نمی‌کشد',
