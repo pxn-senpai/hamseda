@@ -432,3 +432,53 @@
 :root[data-ui='neo'] ul.channels .channel-users .u-main > svg { color: #8b8b96; background: #1e1e24; padding: 3px; width: 20px; height: 20px; border-radius: 50%; }
 :root[data-ui='neo'] .cat { padding-block: 4px 2px; margin-top: 6px !important; }
 :root[data-ui='neo'] ul.channels > li:has(> .cat) { grid-column: 1 / -1; }
+
+/* ---- New look: every full-page dialog (connect, channel, moderation) and the profile page ---- */
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .field,
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .fieldset {
+  background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 18px !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 16px 18px !important;
+}
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .field > span:first-child { font-size: 15px; font-weight: 800; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .field .field { background: none !important; border: 0 !important; padding: 0 !important; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body select,
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body input:not([type='checkbox']):not([type='range']),
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body textarea {
+  background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 12px !important; color: #f4f3ee;
+}
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body input:focus,
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body select:focus,
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body textarea:focus { border-color: #c8f542 !important; outline: none; box-shadow: 0 0 0 3px rgb(200 245 66 / 0.18); }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .form { max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .hint { color: #8b8b96; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body input[type='checkbox'] { accent-color: #c8f542; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-foot,
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-footer { background: none !important; border: 0 !important; padding: 8px 48px 32px !important; justify-content: flex-start; }
+:root[data-ui='neo'][data-theme] .modal .btn.primary { background: #c8f542 !important; color: #10130a !important; border: 0 !important; border-radius: 99px !important; font-weight: 800; padding-inline: 26px; }
+:root[data-ui='neo'][data-theme] .modal .btn.ghost { border-radius: 99px !important; border: 1px solid #2a2a32 !important; background: none !important; }
+
+/* profile page */
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-card { background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 24px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow: hidden; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-section { background: #1a1a1f !important; border: 1px solid #2a2a32 !important; border-radius: 18px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-field input,
+:root[data-ui='neo'][data-theme] .srv-page .srv-field textarea,
+:root[data-ui='neo'][data-theme] .srv-page .srv-idbox { background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 12px !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-tabs { background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 99px !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-tabs .on { background: #c8f542 !important; color: #10130a !important; border-radius: 99px !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-status-picker button { background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 14px !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-status-picker button.on, :root[data-ui='neo'][data-theme] .srv-page .srv-status-picker button[aria-checked='true'] { border-color: #c8f542 !important; background: rgb(200 245 66 / 0.08) !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-page-head h1, :root[data-ui='neo'][data-theme] .srv-page .srv-page-head h2 { font-size: 40px; font-weight: 800; letter-spacing: -1.2px; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-back { color: #c8f542; }
+
+/* plain (non-full-page) dialogs: admin panel, channel and moderation dialogs, context cards */
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) { background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 24px !important; box-shadow: 0 30px 80px #000c !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-head { border: 0 !important; background: none !important; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-head h2, :root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-head strong { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .field { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) select,
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) input:not([type='checkbox']):not([type='range']),
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) textarea { background: #1e1e24 !important; border: 1px solid #2a2a32 !important; border-radius: 12px !important; color: #f4f3ee; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) input:focus, :root[data-ui='neo'][data-theme] .modal:not(.modal-glass) select:focus { border-color: #c8f542 !important; outline: none; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) button:not(.btn):not(.modal-x) { border-radius: 99px; }
+:root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-foot, :root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-footer { background: none !important; border: 0 !important; }
+@media (max-width: 680px) { :root[data-ui='neo'] .left-col .pane-scroll, :root[data-ui='neo'] .left-col ul.channels { padding-bottom: 96px; } }

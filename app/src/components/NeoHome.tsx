@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpLeft, MessageCircle, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
+import { ArrowUpLeft, Bell, MessageCircle, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
 import { useSettings } from '../settings';
 import { hash, initial } from '../lib/util';
 import type { ServerConfig, ServerState } from '../types';
@@ -16,10 +16,12 @@ interface Props {
   onSettings: () => void;
   onOpenPrivate: () => void;
   onProfile: () => void;
+  whatsNewUnread: number;
+  onWhatsNew: () => void;
 }
 
 /** The home page of the "New" look: one big server to continue, and a numbered list of the rest. */
-export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd, onEdit, onRemove, onSettings, onOpenPrivate, onProfile }: Props) {
+export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd, onEdit, onRemove, onSettings, onOpenPrivate, onProfile, whatsNewUnread, onWhatsNew }: Props) {
   const { t } = useSettings();
   const [query, setQuery] = useState('');
   const [confirmFor, setConfirmFor] = useState<string | null>(null);
@@ -86,6 +88,10 @@ export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd,
             {nickname}
           </button>
           <div className="nh-tools">
+            <button type="button" onClick={onWhatsNew} aria-label={t('whatsNew')} title={t('whatsNew')}>
+              <Bell size={18} />
+              {whatsNewUnread > 0 && <b>{whatsNewUnread}</b>}
+            </button>
             <button type="button" onClick={onOpenPrivate} aria-label={t('privateChats')} title={t('privateChats')}>
               <MessageCircle size={18} />
               {pmUnread > 0 && <b>{pmUnread}</b>}

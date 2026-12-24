@@ -212,7 +212,14 @@ export function ServerHome({
           onSettings={onSettings}
           onOpenPrivate={onOpenPrivate}
           onProfile={() => setPage('profile')}
+          whatsNewUnread={whatsNew.unread}
+          onWhatsNew={() => {
+            setSeenAtOpen(whatsNew.seen);
+            whatsNew.markSeen();
+            setWhatsNewOpen(true);
+          }}
         />
+        {whatsNewOpen && <WhatsNewDialog seen={seenAtOpen} onClose={() => setWhatsNewOpen(false)} />}
       </div>
     );
   }
