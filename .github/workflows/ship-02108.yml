@@ -84,6 +84,11 @@ jobs:
             background-position: right 12px center;
           }
 
+          /* Primary button on the right in the glass dialogs: the first button of the footer sits there. */
+          .modal.modal-glass .modal-foot {
+            flex-direction: row-reverse;
+          }
+
           /* The add-server card says what it does in the same text size as the other cards. */
           .srv-add-card {
             font-size: 13px;
@@ -99,23 +104,6 @@ jobs:
               "src/components/ChatArea.tsx",
               ": `${t('chatPlaceholder')} #${channel?.name}`",
               r": `${t('chatPlaceholder')} \u2066#${channel?.name}\u2069`",
-          )
-
-          # Primary button first: in a right-to-left window it then sits on the right, next to the title.
-          edit(
-              "src/components/ConnectDialog.tsx",
-              """          <button type="button" className="btn ghost" onClick={onClose}>
-                        {t('cancel')}
-                      </button>
-                      <button type="submit" form="connect-form" className="btn primary">
-                        {initial ? t('save') : t('connect')}
-                      </button>""",
-              """          <button type="submit" form="connect-form" className="btn primary">
-                        {initial ? t('save') : t('connect')}
-                      </button>
-                      <button type="button" className="btn ghost" onClick={onClose}>
-                        {t('cancel')}
-                      </button>""",
           )
 
           # 2. Version 0.2.108 and its notes.
