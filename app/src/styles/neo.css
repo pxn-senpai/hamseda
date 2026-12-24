@@ -576,3 +576,39 @@
 :root[data-ui='neo'][data-theme] .srv-page .srv-status-picker button { border-radius: 99px !important; padding: 8px 18px !important; flex: none !important; width: auto !important; min-height: 0 !important; }
 :root[data-ui='neo'][data-theme] .srv-page .srv-sp-text small, :root[data-ui='neo'][data-theme] .srv-page .srv-sp-text > :nth-child(2), :root[data-ui='neo'][data-theme] .srv-page .srv-sp-check { display: none !important; }
 @media (max-width: 700px) { :root[data-ui='neo'][data-theme] .srv-page .srv-profile-grid { grid-template-columns: 1fr; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-avatar { width: 112px; height: 112px; border-radius: 32px !important; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-hero { padding-inline: 16px; margin-top: -56px; gap: 14px; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-tabs { margin-inline: 16px !important; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-content { padding-inline: 16px !important; } }
+
+/* ---- Collapsible chat (new look, desktop) ---- */
+.chat-fab { display: none; }
+@media (min-width: 681px) {
+  :root[data-ui='neo'] .chat-fold {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid #2a2a32;
+    background: #1e1e24; color: #8b8b96; display: grid; place-items: center; cursor: pointer;
+  }
+  :root[data-ui='neo'] .chat-fold:hover { color: #c8f542; border-color: #c8f542; }
+  :root[data-ui='neo'][data-chat='closed'] { --neo-chat: 68px; }
+  :root[data-ui='neo'][data-chat='closed'] .chat > :not(.chat-fab) { display: none !important; }
+  :root[data-ui='neo'][data-chat='closed'] .chat {
+    display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 14px;
+  }
+  :root[data-ui='neo'][data-chat='closed'] .chat-fab {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    background: none; border: 0; cursor: pointer; color: #8b8b96; position: relative;
+  }
+  .chat-fab > svg {
+    box-sizing: content-box; padding: 13px; border-radius: 50%;
+    background: #c8f542; color: #10130a; transition: transform .15s;
+  }
+  .chat-fab:hover > svg { transform: scale(1.08); }
+  .chat-fab-badge {
+    position: absolute; top: -4px; inset-inline-end: 2px; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 10px; background: #ff6b8a; color: #fff; font-size: 11px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .chat-fab-label {
+    writing-mode: vertical-rl; font-size: 13px; letter-spacing: .02em; max-height: 50vh;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  :root[data-ui='neo'][data-chat='closed'] ul.channels {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+}

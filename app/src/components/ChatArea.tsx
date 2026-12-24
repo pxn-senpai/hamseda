@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, Paperclip, FolderDown, Volume2, Plus, Folder, Pencil, EyeOff } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, ChevronLeft, Paperclip, FolderDown, Volume2, Plus, Folder, Pencil, EyeOff } from 'lucide-react';
 import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
@@ -121,7 +121,7 @@ function narrowScreen(): boolean {
 }
 
 export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles }: Props) {
-  const { t, lang } = useSettings();
+  const { t, lang, uiStyle } = useSettings();
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -176,6 +176,42 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, channel?.id]);
+
+  // New look: the chat column can be folded away. The choice is remembered.
+  const [chatOpen, setChatOpen] = useState(() => {
+    try {
+      return localStorage.getItem('hamseda.chatOpen') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const [missed, setMissed] = useState(0);
+  const lastCount = useRef(messages.length);
+  useEffect(() => {
+    document.documentElement.dataset.chat = chatOpen ? 'open' : 'closed';
+    try {
+      localStorage.setItem('hamseda.chatOpen', chatOpen ? '1' : '0');
+    } catch {
+      /* storage blocked: the choice is not remembered */
+    }
+    if (chatOpen) setMissed(0);
+  }, [chatOpen]);
+  useEffect(() => {
+    const added = messages.length - lastCount.current;
+    lastCount.current = messages.length;
+    if (!chatOpen && added > 0) setMissed((n) => n + added);
+  }, [messages.length, chatOpen]);
+  useEffect(() => {
+    if (uiStyle !== 'neo') return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setChatOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [uiStyle]);
 
   // Put text where the cursor is, then move the cursor after it.
   const insertText = (text: string) => {
@@ -234,6 +270,13 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
 
   return (
     <section className="chat">
+      {uiStyle === 'neo' && (
+        <button type="button" className="chat-fab" onClick={() => setChatOpen(true)} aria-label={t('chatOpen')} title={t('chatOpen') + ' (Ctrl+B)'}>
+          <MessageCircle size={22} />
+          {missed > 0 && <span className="chat-fab-badge">{missed > 99 ? '99+' : missed}</span>}
+          <span className="chat-fab-label">{privateWith ?? channel?.name}</span>
+        </button>
+      )}
       <header className="chat-head">
         {privateWith ? (
           <>
@@ -248,6 +291,11 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
           </>
         )}
         <div className="chat-head-tools">
+          {uiStyle === 'neo' && (
+            <button type="button" className="chat-fold" onClick={() => setChatOpen(false)} aria-label={t('chatClose')} title={t('chatClose') + ' (Ctrl+B)'}>
+              <ChevronLeft size={18} />
+            </button>
+          )}
           {searchOpen ? (
             <label className="chat-search">
               <Search size={14} />
