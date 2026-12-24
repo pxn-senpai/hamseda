@@ -5,18 +5,18 @@ import { Modal } from './Modal';
 
 /** "What's new": every release's changes, newest first, with the version number. */
 export function WhatsNewDialog({ seen, onClose }: { seen: string | null; onClose: () => void }) {
-  const { t, lang } = useSettings();
+  const { t, lang, uiStyle } = useSettings();
   const key = lang === 'fa' ? 'fa' : 'en';
   const versions = releaseVersions();
 
   return (
-    <Modal title={t('whatsNew')} onClose={onClose}>
+    <Modal title={t('whatsNew')} onClose={onClose} glass={uiStyle === 'neo'}>
       <div className="wn-list">
         {versions.map((v, i) => {
           const isNew = seen !== null && compareVersions(v, seen) > 0;
           const notes = CHANGELOG[v]?.[key] ?? [];
           return (
-            <section key={v} className={`wn-card${isNew ? ' new' : ''}`}>
+            <section key={v} className={`wn-card${isNew ? ' new' : ''}${i === 0 ? ' cur' : ''}`}>
               <header className="wn-head">
                 <span className="wn-ver" dir="ltr">
                   v{v}

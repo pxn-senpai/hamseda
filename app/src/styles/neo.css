@@ -482,3 +482,97 @@
 :root[data-ui='neo'][data-theme] .modal:not(.modal-glass) button:not(.btn):not(.modal-x) { border-radius: 99px; }
 :root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-foot, :root[data-ui='neo'][data-theme] .modal:not(.modal-glass) .modal-footer { background: none !important; border: 0 !important; }
 @media (max-width: 680px) { :root[data-ui='neo'] .left-col .pane-scroll, :root[data-ui='neo'] .left-col ul.channels { padding-bottom: 96px; } }
+
+/* =====================================================================
+   New look: redesigned pages (connect, profile, admin panel, what's new)
+   ===================================================================== */
+/* ---- connect ---- */
+:root[data-ui='neo'][data-theme] .cn-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 480px); gap: 40px; align-items: stretch; min-height: calc(100vh - 220px); }
+:root[data-ui='neo'][data-theme] .cn-form { display: flex; flex-direction: column; gap: 26px; max-width: 640px; }
+:root[data-ui='neo'][data-theme] .cn-sub { color: #8b8b96; font-size: 15px; margin: 0; }
+:root[data-ui='neo'][data-theme] .cn-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+:root[data-ui='neo'][data-theme] .cn-num { font-size: 30px; font-weight: 800; color: #c8f542; line-height: 1; }
+:root[data-ui='neo'][data-theme] .cn-box { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+:root[data-ui='neo'][data-theme] .cn-lab { font-size: 12px; color: #8b8b96; font-weight: 600; letter-spacing: .3px; display: block; margin-bottom: 8px; }
+:root[data-ui='neo'][data-theme] .cn-tiles { display: flex; gap: 10px; flex-wrap: wrap; }
+:root[data-ui='neo'][data-theme] .cn-tile { flex: 1 1 140px; text-align: start; border: 1.5px solid #2a2a32 !important; background: none !important; color: #f4f3ee; border-radius: 16px !important; padding: 16px !important; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+:root[data-ui='neo'][data-theme] .cn-tile.sel { border-color: #c8f542 !important; background: rgb(200 245 66 / .07) !important; }
+:root[data-ui='neo'][data-theme] .cn-row { display: flex; gap: 22px; align-items: flex-end; }
+:root[data-ui='neo'][data-theme] .cn-f { display: block; min-width: 0; }
+:root[data-ui='neo'][data-theme] .cn-f.grow { flex: 1; }
+:root[data-ui='neo'][data-theme] .cn-f.port { width: 110px; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .cn-f.cn-f.cn-f input { width: 100%; background: none !important; border: 0 !important; border-bottom: 2px solid #2a2a32 !important; border-radius: 0 !important; color: #f4f3ee; font: inherit; font-size: 22px; font-weight: 600; padding: 4px 0 10px !important; box-shadow: none !important; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .cn-f.cn-f.cn-f input:focus { border-bottom-color: #c8f542 !important; outline: none; }
+:root[data-ui='neo'][data-theme] .cn-switch { display: flex; align-items: center; gap: 14px; color: #8b8b96; font-size: 14px; cursor: pointer; }
+:root[data-ui='neo'][data-theme] .cn-switch small { display: block; font-size: 12px; margin-top: 2px; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .cn-switch input { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 26px; border-radius: 99px; background: #1e1e24; border: 1px solid #2a2a32; position: relative; cursor: pointer; }
+:root[data-ui='neo'][data-theme] .cn-switch input::before { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #8b8b96; transition: inset-inline-start .15s; }
+:root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body .cn-switch input:checked { background: #c8f542; border-color: #c8f542; }
+:root[data-ui='neo'][data-theme] .cn-switch input:checked::before { inset-inline-start: 22px; background: #10130a; }
+:root[data-ui='neo'][data-theme] .cn-form .fieldset { margin-inline-start: 58px; }
+:root[data-ui='neo'][data-theme] .cn-pre { background: #c8f542; color: #10130a; border-radius: 36px; padding: 36px; display: flex; flex-direction: column; position: sticky; top: 0; align-self: start; min-height: 520px; overflow: hidden; }
+:root[data-ui='neo'][data-theme] .cn-pre::after { content: ''; position: absolute; width: 380px; height: 380px; border-radius: 50%; background: rgb(0 0 0 / .08); left: -120px; bottom: -150px; pointer-events: none; }
+:root[data-ui='neo'][data-theme] .cn-pre-tag { align-self: flex-start; background: #10130a; color: #c8f542; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 99px; }
+:root[data-ui='neo'][data-theme] .cn-pre-name { margin-top: auto; font-size: clamp(40px, 5.2vw, 78px); font-weight: 800; letter-spacing: -2.5px; line-height: .98; overflow-wrap: anywhere; position: relative; z-index: 1; }
+:root[data-ui='neo'][data-theme] .cn-pre-addr { font-family: ui-monospace, monospace; font-size: 15px; margin-top: 14px; opacity: .7; position: relative; z-index: 1; text-align: end; }
+:root[data-ui='neo'][data-theme] .cn-pre-chips { display: flex; gap: 8px; margin-top: 20px; position: relative; z-index: 1; flex-wrap: wrap; }
+:root[data-ui='neo'][data-theme] .cn-pre-chips span { background: rgb(0 0 0 / .12); padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+@media (max-width: 900px) { :root[data-ui='neo'][data-theme] .cn-wrap { grid-template-columns: 1fr; min-height: 0; } :root[data-ui='neo'][data-theme] .cn-pre { order: -1; min-height: 190px; padding: 22px; } :root[data-ui='neo'][data-theme] .cn-pre-name { font-size: 40px; } :root[data-ui='neo'][data-theme] .cn-step { grid-template-columns: 30px minmax(0, 1fr); } :root[data-ui='neo'][data-theme] .cn-form .fieldset { margin-inline-start: 0; } }
+
+/* ---- what's new: a timeline ---- */
+:root[data-ui='neo'][data-theme] .wn-list { max-width: 760px; margin-inline: auto; position: relative; display: flex; flex-direction: column; gap: 30px; padding-inline-start: 44px; }
+:root[data-ui='neo'][data-theme] .wn-list::before { content: ''; position: absolute; top: 10px; bottom: 0; inset-inline-start: 11px; width: 2px; background: linear-gradient(#c8f542, #2a2a32 40%); }
+:root[data-ui='neo'][data-theme] .wn-card { position: relative; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root[data-ui='neo'][data-theme] .wn-card::before { content: ''; position: absolute; inset-inline-start: -42px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: #0d0d0f; border: 3px solid #2a2a32; }
+:root[data-ui='neo'][data-theme] .wn-card.cur::before { background: #c8f542; border-color: #c8f542; box-shadow: 0 0 0 6px rgb(200 245 66 / .15); }
+:root[data-ui='neo'][data-theme] .wn-head { background: none !important; border: 0 !important; padding: 0 !important; display: flex; gap: 12px; align-items: center; }
+:root[data-ui='neo'][data-theme] .wn-ver { font-size: 34px !important; font-weight: 800; letter-spacing: -1px; }
+:root[data-ui='neo'][data-theme] .wn-card.cur .wn-ver { color: #c8f542; }
+:root[data-ui='neo'][data-theme] .wn-tag { background: #c8f542 !important; color: #10130a !important; border-radius: 99px; font-size: 12px; font-weight: 800; padding: 3px 11px; }
+:root[data-ui='neo'][data-theme] .wn-card ul { margin-top: 10px; display: flex; flex-direction: column; gap: 9px; }
+:root[data-ui='neo'][data-theme] .wn-card li { font-size: 15px; line-height: 1.8; color: #d9d8d2; }
+:root[data-ui='neo'][data-theme] .wn-dot { background: #c8f542 !important; }
+
+/* ---- admin panel ---- */
+:root[data-ui='neo'][data-theme] .qp { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 40px; row-gap: 18px; align-items: start; max-width: 1180px; }
+:root[data-ui='neo'][data-theme] .qp > * { grid-column: 1; }
+:root[data-ui='neo'][data-theme] .qp > .query-tabs { grid-column: 2; grid-row: 1 / span 6; flex-direction: column; display: flex; gap: 6px; border-inline-start: 1px solid #2a2a32; padding-inline-start: 22px; background: none !important; }
+:root[data-ui='neo'][data-theme] .qp .query-tabs button { text-align: start; padding: 13px 16px; border-radius: 14px; border: 0 !important; background: none !important; color: #8b8b96; font-weight: 600; font-size: 15px; }
+:root[data-ui='neo'][data-theme] .qp .query-tabs button.on { background: #16161a !important; color: #f4f3ee; box-shadow: inset -3px 0 0 #c8f542; }
+:root[data-ui='neo'][data-theme] .qp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+:root[data-ui='neo'][data-theme] .qp-k { background: #16161a; border: 1px solid #2a2a32; border-radius: 22px; padding: 18px 22px; }
+:root[data-ui='neo'][data-theme] .qp-k small { display: block; color: #8b8b96; font-size: 12px; margin-bottom: 6px; }
+:root[data-ui='neo'][data-theme] .qp-k b { font-size: 36px; letter-spacing: -1px; }
+:root[data-ui='neo'][data-theme] .qp-k.hl { background: #c8f542; color: #10130a; border: 0; }
+:root[data-ui='neo'][data-theme] .qp-k.hl small { color: #10130a99; }
+:root[data-ui='neo'][data-theme] .qp .query-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+:root[data-ui='neo'][data-theme] .qp .query-form .field { background: #16161a !important; border: 1px solid #2a2a32 !important; border-radius: 16px !important; padding: 12px 14px !important; }
+:root[data-ui='neo'][data-theme] .qp .query-warn { background: rgb(255 181 71 / .1); border: 1px solid rgb(255 181 71 / .35); color: #ffb547; border-radius: 14px; padding: 12px 16px; font-size: 13px; }
+:root[data-ui='neo'][data-theme] .qp .query-table-wrap { border: 1px solid #2a2a32; border-radius: 20px; overflow: auto; background: #131316; }
+:root[data-ui='neo'][data-theme] .qp .query-table th { color: #8b8b96; font-size: 11px; letter-spacing: .6px; background: none !important; border-bottom: 1px solid #2a2a32; }
+:root[data-ui='neo'][data-theme] .qp .query-table td { border-bottom: 1px solid #202026; }
+:root[data-ui='neo'][data-theme] .qp .query-table td button { border-radius: 99px !important; border: 1px solid #2a2a32 !important; background: none !important; color: #f4f3ee; font-weight: 700; padding: 5px 13px; font-size: 12px; }
+@media (max-width: 900px) { :root[data-ui='neo'][data-theme] .qp { grid-template-columns: 1fr; } :root[data-ui='neo'][data-theme] .qp > .query-tabs { grid-column: 1; grid-row: auto; flex-direction: row; border: 0; padding: 0; flex-wrap: wrap; } }
+
+/* ---- profile ---- */
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-card { background: none !important; border: 0 !important; overflow: visible; max-width: 1040px; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-banner { height: 260px; border-radius: 32px !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-hero { display: flex !important; align-items: flex-end; gap: 28px; margin-top: -88px; padding-inline: 40px; position: relative; z-index: 2; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-avatar { width: 168px; height: 168px; flex: none; border-radius: 44px !important; border: 8px solid #0d0d0f !important; background: #0d0d0f; overflow: hidden; padding: 0; position: relative; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-avatar > :first-child { width: 100% !important; height: 100% !important; border-radius: 0 !important; font-size: 76px !important; object-fit: cover; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-identity strong { font-size: clamp(40px, 6vw, 68px); font-weight: 800; letter-spacing: -2.5px; line-height: 1; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-name-row { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-bottom: 12px; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-badge { background: none !important; border: 0 !important; color: #c8f542 !important; padding: 0 !important; font-weight: 600; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-tabs { max-width: 320px; margin: 22px 40px 0 !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-content { padding: 22px 40px 40px !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-grid { display: grid !important; grid-template-columns: 1.4fr 1fr; gap: 28px; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-section { border-radius: 28px !important; padding: 26px !important; background: #16161a !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-section h3 { font-size: 12px !important; color: #8b8b96 !important; letter-spacing: .6px; font-weight: 600; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-section p { font-size: 20px; line-height: 1.7; font-weight: 600; color: #f4f3ee; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-profile-grid > .srv-section:nth-child(2) { border-style: dashed !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-idbox { display: flex; flex-direction: column; gap: 12px; padding: 14px !important; text-align: center; font-family: ui-monospace, monospace; font-size: 18px; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-idbox button { align-self: center; border: 1.5px solid #2a2a32 !important; background: none !important; color: #f4f3ee; border-radius: 99px !important; padding: 8px 20px; font-weight: 700; min-width: 0; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-status-picker { display: flex !important; flex-wrap: wrap; gap: 10px; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-status-picker button { border-radius: 99px !important; padding: 8px 18px !important; flex: none !important; width: auto !important; min-height: 0 !important; }
+:root[data-ui='neo'][data-theme] .srv-page .srv-sp-text small, :root[data-ui='neo'][data-theme] .srv-page .srv-sp-text > :nth-child(2), :root[data-ui='neo'][data-theme] .srv-page .srv-sp-check { display: none !important; }
+@media (max-width: 700px) { :root[data-ui='neo'][data-theme] .srv-page .srv-profile-grid { grid-template-columns: 1fr; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-avatar { width: 112px; height: 112px; border-radius: 32px !important; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-hero { padding-inline: 16px; margin-top: -56px; gap: 14px; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-tabs { margin-inline: 16px !important; } :root[data-ui='neo'][data-theme] .srv-page .srv-profile-content { padding-inline: 16px !important; } }

@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose }: Props) {
-  const { t } = useSettings();
+  const { t, uiStyle } = useSettings();
   // The desktop app only makes real connections, so there is no mode to choose there.
   const [mode, setMode] = useState<ConnectMode>(
     initial?.mode ?? (IS_DESKTOP ? 'teamspeak' : defaultMode),
@@ -69,6 +69,149 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
       },
     });
   };
+
+  if (uiStyle === 'neo') {
+    const shownName = name.trim() || address.trim() || t('cnNoName');
+    return (
+      <Modal
+        glass
+        title={initial ? t('editServer') : t('connectTitle')}
+        onClose={onClose}
+        footer={
+          <>
+            <button type="submit" form="connect-form" className="btn primary">
+              {initial ? t('save') : t('connect')} ←
+            </button>
+            <button type="button" className="btn ghost" onClick={onClose}>
+              {t('cancel')}
+            </button>
+          </>
+        }
+      >
+        <div className="cn-wrap">
+          <form id="connect-form" className="cn-form" onSubmit={submit}>
+            <p className="cn-sub">{t('cnSub')}</p>
+            <div className="cn-step">
+              <b className="cn-num">1</b>
+              <div className="cn-box">
+                <div className="cn-lab">{t('mode')}</div>
+                {IS_DESKTOP ? (
+                  <p className="hint">{t('teamspeakHelp')}</p>
+                ) : (
+                  <div className="cn-tiles" role="radiogroup" aria-label={t('mode')}>
+                    {(['demo', 'serverquery'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="radio"
+                        aria-checked={mode === m}
+                        className={`cn-tile${mode === m ? ' sel' : ''}`}
+                        onClick={() => setMode(m)}
+                      >
+                        {m === 'demo' ? t('cnDemo') : t('cnQuery')}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="cn-step">
+              <b className="cn-num">2</b>
+              <div className="cn-box">
+                <div className="cn-row">
+                  <label className="cn-f grow">
+                    <span className="cn-lab">{t('address')}</span>
+                    <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="ts.example.com" spellCheck={false} />
+                  </label>
+                  <label className="cn-f port">
+                    <span className="cn-lab">{t('port')}</span>
+                    <input dir="ltr" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
+                  </label>
+                </div>
+                <label className="cn-f">
+                  <span className="cn-lab">{t('name')}</span>
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+                </label>
+              </div>
+            </div>
+            <div className="cn-step">
+              <b className="cn-num">3</b>
+              <div className="cn-box">
+                <label className="cn-f">
+                  <span className="cn-lab">{t('password')}</span>
+                  <input type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
+                </label>
+                <label className="cn-switch">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                  <span>
+                    {t('savePassword')}
+                    <small>{t('savePasswordWarn')}</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+            {mode === 'serverquery' && (
+          <fieldset className="fieldset">
+            <legend>{t('advanced')}</legend>
+            <div className="field-row">
+              <label className="field narrow">
+                <span>{t('queryPort')}</span>
+                <input
+                  dir="ltr"
+                  inputMode="numeric"
+                  value={queryPort}
+                  onChange={(e) => setQueryPort(e.target.value)}
+                />
+              </label>
+              <label className="field grow">
+                <span>{t('queryProtocol')}</span>
+                <select
+                  value={queryProtocol}
+                  onChange={(e) => {
+                    const p = e.target.value as 'raw' | 'ssh';
+                    setQueryProtocol(p);
+                    setQueryPort(p === 'ssh' ? '10022' : '10011');
+                  }}
+                >
+                  <option value="raw">Raw (10011)</option>
+                  <option value="ssh">SSH (10022)</option>
+                </select>
+              </label>
+            </div>
+            <label className="field">
+              <span>{t('queryUser')}</span>
+              <input dir="ltr" value={queryUser} onChange={(e) => setQueryUser(e.target.value)} autoComplete="off" />
+            </label>
+            <label className="field">
+              <span>{t('queryPass')}</span>
+              <input
+                type="password"
+                dir="ltr"
+                value={queryPass}
+                onChange={(e) => setQueryPass(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
+          </fieldset>
+        )}
+
+            {error && <p className="form-error">{error}</p>}
+          </form>
+          <aside className="cn-pre" aria-hidden="true">
+            <span className="cn-pre-tag">{t('cnPreview')}</span>
+            <div className="cn-pre-name">{shownName}</div>
+            <div className="cn-pre-addr" dir="ltr">
+              {address.trim() || '—'}:{port}
+            </div>
+            <div className="cn-pre-chips">
+              <span>{mode === 'demo' ? t('cnDemo') : mode === 'serverquery' ? t('cnQuery') : 'TeamSpeak'}</span>
+              <span>{password ? t('cnPassSet') : t('cnNoPass')}</span>
+            </div>
+          </aside>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal

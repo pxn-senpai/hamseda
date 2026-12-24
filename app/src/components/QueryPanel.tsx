@@ -24,7 +24,7 @@ interface Props {
  * ServerQuery is not encrypted; the login goes over the network as plain text.
  */
 export function QueryPanel({ server, onClose }: Props) {
-  const { t } = useSettings();
+  const { t, uiStyle } = useSettings();
   const [host, setHost] = useState(server.address);
   const [port, setPort] = useState(server.query?.port ?? 10011);
   const [login, setLogin] = useState('');
@@ -115,7 +115,8 @@ export function QueryPanel({ server, onClose }: Props) {
   };
 
   return (
-    <Modal title={t('queryTitle')} onClose={onClose} wide>
+    <Modal title={t('queryTitle')} onClose={onClose} wide glass={uiStyle === 'neo'}>
+      <div className="qp">
       <p className="query-warn">{t('queryWarn')}</p>
       <div className="query-form">
         <label className="field">
@@ -139,6 +140,18 @@ export function QueryPanel({ server, onClose }: Props) {
           <input type="number" value={serverId} onChange={(e) => setServerId(Number(e.target.value) || 1)} dir="ltr" />
         </label>
       </div>
+      {uiStyle === 'neo' && (
+        <div className="qp-stats">
+          <div className="qp-k hl">
+            <small>{t(tab === 'clients' ? 'queryClients' : tab === 'groups' ? 'queryGroups' : tab === 'bans' ? 'queryBans' : 'queryPerms')}</small>
+            <b>{rows ? rows.length : '—'}</b>
+          </div>
+          <div className="qp-k">
+            <small>{t('queryGroups')}</small>
+            <b>{groups.length || '—'}</b>
+          </div>
+        </div>
+      )}
       <div className="query-tabs" role="tablist">
         {(Object.keys(TAB_COMMAND) as Tab[]).map((k) => (
           <button
@@ -255,6 +268,7 @@ export function QueryPanel({ server, onClose }: Props) {
           </table>
         </div>
       )}
+      </div>
     </Modal>
   );
 }

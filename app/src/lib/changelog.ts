@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.107': {
+    fa: [
+      'ظاهر جدید: صفحه‌ی «اتصال به سرور» از نو ساخته شد؛ سه قدم شماره‌دار، فیلدهای ساده و کارت پیش‌نمایش زنده‌ی سرور',
+      'ظاهر جدید: پروفایل با بنر بزرگ، آواتار روی بنر، شناسه‌ی شبیه بلیت و وضعیت به‌شکل دکمه‌های گرد',
+      'ظاهر جدید: «تازه‌ها» به شکل خط زمانی؛ پنل ادمین با منوی کناری و کاشی‌های شمارش؛ دیالوگ‌های دیگر هماهنگ‌تر؛ زنگ «تازه‌ها» به صفحه‌ی اصلی برگشت',
+    ],
+    en: [
+      'New look: the "Connect to server" page is rebuilt: three numbered steps, plain fields and a live preview card of the server',
+      'New look: profile with a big banner, the avatar on the banner, a ticket-style ID and round status buttons',
+      'New look: "What\'s new" as a timeline; the admin panel with a side menu and count tiles; other dialogs match better; the news bell is back on the home page',
+    ],
+  },
   '0.2.106': {
     fa: [
       'اندازه‌ی پنجره: ستون‌های کناری و ستون چت ظاهر جدید با عرض پنجره بزرگ و کوچک می‌شوند، و نوار نوشتن پیام در ستون باریک دکمه‌ها را به خط دوم می‌برد',
