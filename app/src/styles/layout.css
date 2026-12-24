@@ -3926,3 +3926,16 @@ kbd {
 /* Narrow chat columns: the buttons drop to a second line instead of crushing the text box. */
 .composer { flex-wrap: wrap; }
 .composer textarea { min-width: 150px; flex: 1 1 150px; }
+
+/* Phones: finger-sized tap targets (at least 40px) for the small controls. */
+@media (max-width: 680px) {
+  .icon-btn { min-width: 40px; min-height: 40px; }
+  .gif-btn { min-height: 38px; min-width: 44px; }
+  .srv-more { min-width: 40px; min-height: 40px; }
+  .srv-home [role='radiogroup'] button { min-height: 40px; }
+  .srv-search input, .nh-search input { min-height: 40px; }
+  .srv-back { min-height: 40px; padding-inline: 12px; }
+  .btn.small { min-height: 40px; }
+  .profile-page button, .srv-home button:not(.srv-btn) { min-height: 36px; }
+}
+@media (max-width: 680px) { .srv-idbox button { min-width: 56px; padding-inline: 10px; } }
