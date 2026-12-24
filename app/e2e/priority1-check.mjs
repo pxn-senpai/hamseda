@@ -39,7 +39,7 @@ const keysRow = (p, i) => p.locator('.shortcuts li').nth(i);
   await openSettings(p);
   await gotoSection(p, 'میکروفون', 'Microphone');
   // Gain slider is the last range input in this section (threshold shows only in voice mode).
-  const gain = p.locator('.st-body input[type="range"]').last();
+  const gain = p.locator('.st-body input[type="range"][max="400"]').first();
   await gain.fill('150');
   await p.waitForTimeout(200);
   check('mic gain stored', (await stored(p, 'hamseda.micGain')) === '150', `stored=${await stored(p, 'hamseda.micGain')}`);
@@ -49,7 +49,7 @@ const keysRow = (p, i) => p.locator('.shortcuts li').nth(i);
   await p.waitForTimeout(200);
   check('voice threshold stored', (await stored(p, 'hamseda.voiceThreshold')) === '-30');
 
-  await p.locator('.st-body input[type="checkbox"]').last().click();
+  await p.locator('.st-body label:has-text("حذف نویز") input[type="checkbox"]').first().click();
   await p.waitForTimeout(200);
   check('noise suppression on', (await stored(p, 'hamseda.noiseSuppression')) === 'on');
 
@@ -57,7 +57,7 @@ const keysRow = (p, i) => p.locator('.shortcuts li').nth(i);
   await p.waitForTimeout(1000);
   await openSettings(p);
   await gotoSection(p, 'میکروفون', 'Microphone');
-  check('values survive reload', (await p.locator('.st-body input[type="range"]').last().inputValue()) === '150'
+  check('values survive reload', (await p.locator('.st-body input[type="range"][max="400"]').first().inputValue()) === '150'
     && (await p.locator('.st-body input[type="range"]').first().inputValue()) === '-30');
   await p.close();
 }
