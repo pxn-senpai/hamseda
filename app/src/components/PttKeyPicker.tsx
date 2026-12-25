@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSettings } from '../settings';
 import { DEFAULT_BINDINGS, bindingFromEvent, bindingLabel, matchesBinding, validateBinding } from '../lib/keys';
 import type { Binding, BindingError } from '../lib/keys';
+import { HyprlandPttHelp } from './HyprlandPttHelp';
 
 // Quick picks. Mouse buttons are not offered: keyboard events cannot see them.
 const PRESETS: Binding[] = [
@@ -153,6 +154,7 @@ export function PttKeyPicker() {
       </div>
       <p className="hint">{t('pttTestNote')}</p>
       <p className="hint">{t('pttTestConnected')}</p>
+      <HyprlandPttHelp binding={current} />
     </div>
   );
 }

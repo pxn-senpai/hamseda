@@ -3939,3 +3939,9 @@ kbd {
   .profile-page button, .srv-home button:not(.srv-btn) { min-height: 36px; }
 }
 @media (max-width: 680px) { .srv-idbox button { min-width: 56px; padding-inline: 10px; } }
+
+/* Linux (Hyprland) push-to-talk help, inside the PTT picker */
+.hypr-help { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+.hypr-help h4 { margin: 0; font-size: 14px; }
+.hypr-code { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg-members, #0d0d0f); font-size: 12.5px; overflow-x: auto; white-space: pre; }
+.hypr-ok { color: #c8f542; }
