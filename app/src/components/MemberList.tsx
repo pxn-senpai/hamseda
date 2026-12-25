@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
 import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
-import { Headphones, MicOff, MoonStar } from 'lucide-react';
+import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Search, Users, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import { roleColor, sortGroupsByRank } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
@@ -37,7 +37,40 @@ function isBot(c: Client, botNames: string[]): boolean {
 }
 
 export function MemberList({ className, clients, groups, groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
-  const { t, botNames, setBotNames } = useSettings();
+  const { t, botNames, setBotNames, uiStyle } = useSettings();
+
+  // New look on desktop: members live in a floating panel that can be opened and closed.
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 681px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 681px)');
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const neoPanel = uiStyle === 'neo' && wide && !className;
+  const [panelOpen, setPanelOpen] = useState(() => {
+    try {
+      return localStorage.getItem('hamseda.membersOpen') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<'all' | 'room' | 'talk' | 'away'>('all');
+  useEffect(() => {
+    try {
+      localStorage.setItem('hamseda.membersOpen', panelOpen ? '1' : '0');
+    } catch {
+      /* storage blocked */
+    }
+  }, [panelOpen]);
+  useEffect(() => {
+    if (!neoPanel) return;
+    document.documentElement.dataset.members = panelOpen ? 'open' : 'closed';
+    return () => {
+      delete document.documentElement.dataset.members;
+    };
+  }, [neoPanel, panelOpen]);
 
   // Mark or unmark a person as a music bot (kept on this computer, by nickname).
   const toggleBot = (nickname: string) => {
@@ -97,6 +130,144 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
   const channelName = (id: number) => channels.find((c) => c.id === id)?.name ?? '';
   const myChannel = clients.find((c) => c.isSelf)?.channelId;
   const openClient = open?.client;
+
+  if (neoPanel) {
+    const needle = q.trim().toLowerCase();
+    const match = (c: Client) => {
+      if (needle && !c.nickname.toLowerCase().includes(needle)) return false;
+      if (filter === 'room') return myChannel !== undefined && c.channelId === myChannel;
+      if (filter === 'talk') return !!c.talking;
+      if (filter === 'away') return !!c.away;
+      return true;
+    };
+    const talkers = clients.filter((c) => c.talking && match(c));
+    const talkIds = new Set(talkers.map((c) => c.id));
+    const groupsShown = sections
+      .map((sec) => ({ ...sec, members: sec.members.filter((m) => !talkIds.has(m.client.id) && match(m.client)) }))
+      .filter((sec) => sec.members.length > 0);
+    const row = (c: Client, color?: string) => (
+      <li key={c.id} className={`mp-row${c.talking ? ' talk' : ''}${c.away ? ' away' : ''}`}>
+        <button
+          type="button"
+          className="mp-main"
+          aria-haspopup="dialog"
+          onClick={(e) => setOpen({ client: c, anchor: e.currentTarget.getBoundingClientRect() })}
+        >
+          <ClientAvatar clientId={c.id} name={c.nickname} size={38} talking={c.talking} dim={c.away} />
+          <span className="mp-name">
+            <b style={color && !c.talking ? { color } : undefined}>
+              {c.nickname}
+              {c.isSelf && <em> ({t('you')})</em>}
+            </b>
+            <small>
+              <Hash size={11} /> {channelName(c.channelId)}
+              {c.inputMuted && <MicOff size={12} aria-label={t('mute')} />}
+              {c.outputMuted && <Headphones size={12} aria-label={t('deafen')} />}
+              {c.away && <MoonStar size={12} aria-label={t('away')} />}
+            </small>
+          </span>
+          {c.talking && (
+            <span className="mp-bars" aria-hidden>
+              <s /><s /><s /><s />
+            </span>
+          )}
+        </button>
+        {!c.isSelf && (
+          <span className="mp-act">
+            {onMessage && (
+              <button type="button" aria-label={t('sendPrivate')} title={t('sendPrivate')} onClick={() => onMessage(c.id)}>
+                <MessageCircle size={14} />
+              </button>
+            )}
+            {onJoinChannel && (
+              <button type="button" aria-label={t('memJoin')} title={t('memJoin')} onClick={() => onJoinChannel(c.channelId)}>
+                <Volume2 size={14} />
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={t('members')}
+              onClick={(e) => setOpen({ client: c, anchor: e.currentTarget.getBoundingClientRect() })}
+            >
+              <MoreHorizontal size={14} />
+            </button>
+          </span>
+        )}
+      </li>
+    );
+    const FILTERS: ['all' | 'room' | 'talk' | 'away', string][] = [
+      ['all', t('memAll')],
+      ['room', t('memInRoom')],
+      ['talk', t('memTalking')],
+      ['away', t('away')],
+    ];
+    return (
+      <>
+        <button type="button" className={`mp-fab${panelOpen ? ' on' : ''}`} onClick={() => setPanelOpen((o) => !o)} aria-expanded={panelOpen}>
+          <Users size={15} />
+          {t('members')} · {clients.length} {t('memOnline')}
+        </button>
+        {panelOpen &&
+          createPortal(
+            <aside className="mp" aria-label={t('members')}>
+              <header className="mp-head">
+                <div className="mp-title">
+                  <b>{t('members')}</b>
+                  <span>{clients.length}</span>
+                  <button type="button" className="mp-x" aria-label={t('chatClose')} onClick={() => setPanelOpen(false)}>
+                    <X size={16} />
+                  </button>
+                </div>
+                <label className="mp-search">
+                  <Search size={15} />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('memSearch')} />
+                </label>
+                <div className="mp-chips">
+                  {FILTERS.map(([k, label]) => (
+                    <button key={k} type="button" className={filter === k ? 'a' : ''} onClick={() => setFilter(k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </header>
+              <div className="mp-list">
+                {talkers.length > 0 && (
+                  <section>
+                    <h5><i style={{ background: '#c8f542' }} />{t('memTalking')}<em>{talkers.length}</em></h5>
+                    <ul>{talkers.map((c) => row(c))}</ul>
+                  </section>
+                )}
+                {groupsShown.map((sec) => (
+                  <section key={sec.key}>
+                    <h5>{sec.title}<em>{sec.members.length}</em></h5>
+                    <ul>{sec.members.map((m) => row(m.client, m.color))}</ul>
+                  </section>
+                ))}
+                {talkers.length === 0 && groupsShown.length === 0 && <p className="mp-none">{t('memNone')}</p>}
+              </div>
+            </aside>,
+            document.body,
+          )}
+        {open && openClient && createPortal(
+          <ProfileCard
+            client={openClient}
+            groups={groups}
+            groupIcons={groupIcons}
+            channelName={channelName(openClient.channelId)}
+            isBot={isBot(openClient, botNames)}
+            onToggleBot={openClient.isQuery ? undefined : () => toggleBot(openClient.nickname)}
+            sameChannel={myChannel !== undefined && myChannel === openClient.channelId}
+            lastPrivate={privateMessages?.[openClient.id]?.at(-1)?.text}
+            anchor={open.anchor}
+            onMessage={onMessage ? () => { onMessage(openClient.id); setOpen(null); } : undefined}
+            onJoin={onJoinChannel ? () => { onJoinChannel(openClient.channelId); setOpen(null); } : undefined}
+            onClose={() => setOpen(null)}
+          />,
+          document.body,
+        )}
+      </>
+    );
+  }
 
   return (
     <aside className={`members${className ? ` ${className}` : ''}`} aria-label={t('members')}>

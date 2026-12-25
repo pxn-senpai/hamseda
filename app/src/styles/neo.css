@@ -616,3 +616,56 @@
 @media (min-width: 681px) {
   :root[data-ui='neo'] .rail .rail-item.pm { display: none !important; }
 }
+
+/* ---- Members panel (new look, desktop) ---- */
+@media (min-width: 681px) {
+  :root[data-ui='neo'] .mp-fab {
+    position: fixed; top: 15px; left: 24px; z-index: 30; display: flex; align-items: center; gap: 8px;
+    border: 1px solid #2a2a32; background: #1e1e24; color: #f4f3ee; border-radius: 99px;
+    padding: 7px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  :root[data-ui='neo'] .mp-fab.on { background: #c8f542; color: #10130a; border-color: #c8f542; }
+  :root[data-ui='neo'][data-members='open'] .left-col { padding-inline-start: 344px; }
+  .mp {
+    position: fixed; top: 76px; bottom: 16px; right: 16px; width: 316px; z-index: 25;
+    background: #16161a; border: 1px solid #2a2a32; border-radius: 22px; color: #f4f3ee;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    direction: rtl; font-family: inherit;
+  }
+  .mp-head { padding: 18px 18px 12px; }
+  .mp-title { display: flex; align-items: baseline; gap: 8px; }
+  .mp-title b { font-size: 18px; font-weight: 800; }
+  .mp-title span { color: #8b8b96; font-size: 12px; }
+  .mp-x { margin-inline-start: auto; align-self: center; background: none; border: 0; color: #8b8b96; cursor: pointer; display: grid; place-items: center; }
+  .mp-x:hover { color: #f4f3ee; }
+  .mp-search { margin-top: 12px; display: flex; align-items: center; gap: 8px; background: #1e1e24; border: 1px solid #2a2a32; border-radius: 12px; padding: 8px 12px; color: #8b8b96; }
+  .mp-search:focus-within { border-color: #c8f542; }
+  .mp-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #f4f3ee; font: inherit; font-size: 13px; }
+  .mp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .mp-chips button { font: inherit; font-size: 12px; padding: 4px 11px; border-radius: 99px; border: 1px solid #2a2a32; background: none; color: #8b8b96; cursor: pointer; }
+  .mp-chips button.a { background: #f4f3ee; color: #111; border-color: #f4f3ee; font-weight: 700; }
+  .mp-list { flex: 1; overflow-y: auto; padding: 0 10px 12px; }
+  .mp-list ul { list-style: none; margin: 0; padding: 0; }
+  .mp-list h5 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 8px 6px; font-size: 11px; letter-spacing: .06em; color: #8b8b96; font-weight: 600; }
+  .mp-list h5 i { width: 8px; height: 8px; border-radius: 3px; }
+  .mp-list h5 em { font-style: normal; margin-inline-start: auto; background: #1e1e24; border-radius: 99px; padding: 1px 8px; }
+  .mp-row { display: flex; align-items: center; border-radius: 14px; position: relative; }
+  .mp-row:hover, .mp-row:focus-within { background: #1e1e24; }
+  .mp-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 7px 8px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-align: start; }
+  .mp-name { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .mp-name b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-name b em { font-style: normal; color: #8b8b96; font-weight: 400; }
+  .mp-name small { color: #8b8b96; font-size: 11.5px; display: flex; align-items: center; gap: 5px; }
+  .mp-row.talk .mp-name b { color: #c8f542; }
+  .mp-row.away { opacity: .7; }
+  .mp-bars { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .mp-bars s { width: 3px; background: #c8f542; border-radius: 2px; animation: mpbar .8s ease-in-out infinite alternate; height: 5px; }
+  .mp-bars s:nth-child(2) { animation-delay: .15s; } .mp-bars s:nth-child(3) { animation-delay: .3s; } .mp-bars s:nth-child(4) { animation-delay: .45s; }
+  @keyframes mpbar { to { height: 14px; } }
+  .mp-act { display: none; gap: 6px; padding-inline-end: 8px; }
+  .mp-row:hover .mp-act, .mp-row:focus-within .mp-act { display: flex; }
+  .mp-row:hover .mp-bars, .mp-row:focus-within .mp-bars { display: none; }
+  .mp-act button { width: 28px; height: 28px; border-radius: 9px; background: #2a2a32; border: 0; color: #f4f3ee; display: grid; place-items: center; cursor: pointer; }
+  .mp-act button:hover { background: #c8f542; color: #10130a; }
+  .mp-none { color: #8b8b96; text-align: center; padding: 28px 0; font-size: 13px; }
+}

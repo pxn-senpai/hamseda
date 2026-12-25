@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.108': {
+    fa: [
+      'ظاهر جدید: لیست اعضا به شکل پنل شناور؛ با جستجو، فیلتر (همه، در اتاق من، در حال صحبت، دور از دستگاه)، گروه‌بندی و دکمه‌های پیام و رفتن به اتاق کاربر',
+      'ظاهر جدید: چت قابل بستن است (Ctrl+B)؛ وقتی بسته است یک دکمه‌ی گرد با شمارنده‌ی پیام‌های تازه می‌ماند و اتاق‌ها جای بیشتری می‌گیرند',
+      'ظاهر جدید: دکمه‌ی چت خصوصی از نوار بالا برداشته شد (چت خصوصی از پنل اعضا یا راست‌کلیک روی کاربر)',
+    ],
+    en: [
+      'New look: the member list is a floating panel with search, filters (all, in my room, talking, away), groups and buttons to message a user or go to their room',
+      'New look: the chat can be collapsed (Ctrl+B); when closed a round button with a new-message counter stays and rooms get more space',
+      'New look: the private-chat button is gone from the top bar (use the members panel or right-click a user)',
+    ],
+  },
   '0.2.107': {
     fa: [
       'ظاهر جدید: صفحه‌ی «اتصال به سرور» از نو ساخته شد؛ سه قدم شماره‌دار، فیلدهای ساده و کارت پیش‌نمایش زنده‌ی سرور',
