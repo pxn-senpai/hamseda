@@ -1,6 +1,10 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.110': {
+    fa: ['مرتب‌سازی داخلی استایل‌های ظاهر جدید؛ ظاهر و کار برنامه فرقی نکرده است'],
+    en: ['Internal clean-up of the new look styles; nothing should look or work differently'],
+  },
   '0.2.109': {
     fa: [
       'پنجره‌ها و منوها با کیبورد بهتر کار می‌کنند (Tab، کلیدهای جهت، Esc)',
