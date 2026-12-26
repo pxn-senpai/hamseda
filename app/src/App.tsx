@@ -3,7 +3,7 @@ import { shareRoomKey } from './lib/shareRoom';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { ArrowRight, Hash, PlugZap, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Hash, PlugZap, Users } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
 import type { BridgeEvent, ServerConfig } from './types';
@@ -47,7 +47,6 @@ const SettingsDialog = lazy(() => import('./components/SettingsDialog').then(m =
 import { useVoiceSounds } from './useVoiceSounds';
 import { playMention, playMute, playUnmute, playPttOn, playPttOff, playPrivate, playConnected, playLost, playMicError } from './sounds';
 import { QuickSwitch } from './components/QuickSwitch';
-import { ServerWelcome } from './components/ServerWelcome';
 import { startAutoUpdate } from './lib/autoUpdate';
 import { Splash } from './components/Splash';
 import { mentions } from './components/ChatArea';
@@ -55,6 +54,7 @@ import { AvatarPicturesProvider } from './components/ClientAvatar';
 import { loadDisplayName, loadProfile, saveDisplayName } from './lib/profile';
 import { characterFor } from './lib/characters';
 import { matchesBinding } from './lib/keys';
+import { errorKey } from './lib/util';
 import { canPopup, popup as popupMsg } from './lib/notify';
 import { setLogErrorHandler, writeLog } from './lib/logs';
 import { OVERLAY_EVENT, OVERLAY_READY, buildOverlayState, loadOverlaySettings, onOverlaySettingsChange } from './lib/overlay';
@@ -237,6 +237,8 @@ export function App() {
 
   const list = useMemo(() => Object.values(servers), [servers]);
   const active = activeId ? servers[activeId] : undefined;
+  // The welcome banner belongs to the server on screen.
+  const welcome = welcomeQueue[0] && welcomeQueue[0].id === active?.config.id ? welcomeQueue[0] : undefined;
   // The background picture depends on the screen: the home screen, or inside a server.
   useEffect(() => setBgScope(active ? 'server' : 'home'), [active, setBgScope]);
   // Switching servers clears the open private chat, except when the bar opens one.
@@ -660,14 +662,6 @@ export function App() {
         </div>
       )}
 
-      {welcomeQueue[0] && (
-        <ServerWelcome
-          key={welcomeQueue[0].id}
-          name={welcomeQueue[0].name}
-          onDone={() => setWelcomeQueue((q) => q.slice(1))}
-        />
-      )}
-
       <div className={`shell${leaving ? ' leaving' : ''}`}>
         {active && (
           <ServerRail
@@ -800,6 +794,7 @@ export function App() {
               <UserPanel
                 nickname={active.config.nickname}
                 self={active.status === 'connected' ? self : undefined}
+                connected={active.status === 'connected'}
                 channelName={active.status === 'connected' ? selfChannelName : undefined}
                 onToggleMic={toggleMic}
                 onToggleDeaf={toggleDeaf}
@@ -855,9 +850,30 @@ export function App() {
                 </Suspense>
               )}
               {!readOnly && <Ts6ShareStage share={ts6} />}
+              {active.status === 'error' && (
+                <div className="phone-error state-box error">
+                  <AlertTriangle size={22} />
+                  <strong>{t('errorTitle')}</strong>
+                  <p dir="auto">{active.message ? t(errorKey(active.message)) : t('errConnectFailed')}</p>
+                  {active.message && (
+                    <details className="err-detail">
+                      <summary>{t('errDetails')}</summary>
+                      <code dir="ltr">{active.message}</code>
+                    </details>
+                  )}
+                  <button type="button" className="btn small primary" onClick={() => connectNamed(active.config)}>
+                    {t('reconnect')}
+                  </button>
+                </div>
+              )}
               <ChatArea
                 channel={pmWith !== null ? null : channel}
                 conversationKey={`${active.config.id}:${pmWith !== null ? `pm:${pmWith}` : channelId}`}
+                welcome={welcome}
+                onWelcomeDone={() => setWelcomeQueue((q) => q.slice(1))}
+                readOnly={readOnly}
+                inChannel={!!self && self.channelId === channelId}
+                onJoinChannel={channelId ? () => tryJoin(channelId) : undefined}
                 onToggleMembers={snap ? () => setMembersOpen((o) => !o) : undefined}
                 membersOpen={membersOpen}
                 selfName={self?.nickname ?? active.config.nickname}

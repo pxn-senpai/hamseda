@@ -15,7 +15,7 @@ import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, Group, ServerState } from '../types';
-import { roleColor, sortGroupsByRank, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
+import { errorKey, roleColor, sortGroupsByRank, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
@@ -24,6 +24,7 @@ import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
 import { ChannelDialog, type ChannelMode } from './ChannelDialog';
 import { QueryPanel } from './QueryPanel';
+import { Modal } from './Modal';
 import { IS_DESKTOP } from '../bridge';
 
 interface Props {
@@ -73,6 +74,7 @@ export function ChannelPane({
     navigator.clipboard?.writeText(value).catch(() => {});
   };
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   // Per-person volume set in this session. The core keeps it per connection, so reset on disconnect.
   const [gains, setGains] = useState<Record<number, { volume: number; muted: boolean }>>({});
   const [volOpen, setVolOpen] = useState<{ clientId: number; anchor: DOMRect } | null>(null);
@@ -119,7 +121,8 @@ export function ChannelPane({
       return next;
     });
 
-  const message = server.message === 'bridge-down' ? t('bridgeDown') : server.message;
+  const message = server.message ? t(errorKey(server.message)) : t('errConnectFailed');
+  const serverName = snap?.server.name ?? server.config.name;
 
   return (
     <section className="pane">
@@ -160,7 +163,7 @@ export function ChannelPane({
                 <li role="menuitem" onClick={onEdit}>
                   {t('edit')}
                 </li>
-                <li role="menuitem" className="danger" onClick={onRemove}>
+                <li role="menuitem" className="danger" onClick={() => setConfirmRemove(true)}>
                   {t('remove')}
                 </li>
               </ul>
@@ -182,6 +185,12 @@ export function ChannelPane({
             <AlertTriangle size={22} />
             <strong>{t('errorTitle')}</strong>
             <p dir="auto">{message}</p>
+            {server.message && (
+              <details className="err-detail">
+                <summary>{t('errDetails')}</summary>
+                <code dir="ltr">{server.message}</code>
+              </details>
+            )}
             <button className="btn small" onClick={onReconnect}>
               {t('reconnect')}
             </button>
@@ -473,6 +482,31 @@ export function ChannelPane({
             }
           }}
         />
+      )}
+      {confirmRemove && (
+        <Modal
+          title={`${t('remove')} · ${serverName}`}
+          onClose={() => setConfirmRemove(false)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => setConfirmRemove(false)}>
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn danger"
+                onClick={() => {
+                  setConfirmRemove(false);
+                  onRemove();
+                }}
+              >
+                {t('remove')}
+              </button>
+            </>
+          }
+        >
+          <p>{t('removeConfirmText')}</p>
+        </Modal>
       )}
       {mod && (
         <ModerateDialog

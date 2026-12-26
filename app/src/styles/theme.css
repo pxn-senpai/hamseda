@@ -54,6 +54,31 @@
   --radius: 10px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --accent-2: #9d7cff;
+  --role-1: #ff7b78;
+  --role-2: #ffc56b;
+  --role-3: #5fe0a8;
+  --role-4: #7cc4ff;
+  --role-5: #c9a6ff;
+  --role-6: #ffa3d0;
+  --role-ink: #10130a;
+}
+
+/* Light themes: role colours are darker so names and badges stay readable on pale panels. */
+:root[data-theme='light'],
+:root[data-theme='sakura'],
+:root[data-theme='paper'],
+:root[data-theme='lavender'],
+:root[data-theme='mint'],
+:root[data-theme='peach'],
+:root[data-theme='mono'],
+:root[data-theme='liquid'] {
+  --role-1: #a82a27;
+  --role-2: #7a4f00;
+  --role-3: #0b6b47;
+  --role-4: #1a5396;
+  --role-5: #5c34b0;
+  --role-6: #9c225d;
+  --role-ink: #ffffff;
 }
 
 /* Persian text looks better in Vazirmatn; Latin text keeps Inter. */
@@ -304,12 +329,12 @@
 /* Full glass: every surface is a frosted pane over a soft colour field. */
 :root[data-theme='glass'] {
   color-scheme: dark;
-  --bg-rail: rgb(255 255 255 / 0.04); --bg-pane: rgb(255 255 255 / 0.05); --bg-chat: rgb(255 255 255 / 0.02);
-  --bg-members: rgb(255 255 255 / 0.05); --bg-panel: rgb(255 255 255 / 0.09);
-  --bg-input: rgb(255 255 255 / 0.1); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
-  --bg-modal: rgb(30 31 36 / 0.45);
+  --bg-rail: rgb(16 17 22 / 0.72); --bg-pane: rgb(16 17 22 / 0.68); --bg-chat: rgb(16 17 22 / 0.55);
+  --bg-members: rgb(16 17 22 / 0.72); --bg-panel: rgb(16 17 22 / 0.78);
+  --bg-input: rgb(255 255 255 / 0.12); --bg-hover: rgb(255 255 255 / 0.1); --bg-active: rgb(255 255 255 / 0.18);
+  --bg-modal: rgb(16 17 22 / 0.85);
   --border: rgb(255 255 255 / 0.28);
-  --text: #f5f5f7; --text-muted: #c4c5cb; --text-faint: #8e9099;
+  --text: #f5f5f7; --text-muted: #d4d5db; --text-faint: #b0b2bb;
   --accent: #e6e7ec; --accent-text: #111214; --accent-soft: rgb(230 231 236 / 0.2);
   --accent-2: #9a9da8;
   --good: #6ff0b4; --warn: #ffd66b; --bad: #ff9bb0;
@@ -328,11 +353,14 @@
 :root[data-theme='glass'] .members,
 :root[data-theme='glass'] .chat-area,
 :root[data-theme='glass'] .composer {
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%) brightness(1.08);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) brightness(1.08);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border-color: rgb(255 255 255 / 0.28);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 18px 50px rgb(0 0 0 / 0.3);
 }
+:root[data-theme='glass'] .rail { background: var(--bg-rail); }
+:root[data-theme='glass'] .left-col { background: var(--bg-pane); }
+:root[data-theme='glass'] .members { background: var(--bg-members); }
 
 /* Liquid: light, neutral glass with bright specular edges, close to Apple's Liquid Glass look. */
 :root[data-theme='liquid'] {

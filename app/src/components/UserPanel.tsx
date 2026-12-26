@@ -7,6 +7,8 @@ import { Avatar } from './Avatar';
 interface Props {
   nickname: string;
   self?: Client;
+  /** False while connecting, disconnected or after an error. */
+  connected?: boolean;
   channelName?: string;
   onToggleMic: () => void;
   onToggleDeaf: () => void;
@@ -17,7 +19,7 @@ interface Props {
   shareSlot?: ReactNode;
 }
 
-export function UserPanel({ nickname, self, channelName, onToggleMic, onToggleDeaf, onSettings, onLeave, shareSlot }: Props) {
+export function UserPanel({ nickname, self, connected = true, channelName, onToggleMic, onToggleDeaf, onSettings, onLeave, shareSlot }: Props) {
   const { t, status } = useSettings();
   const statusLabel = {
     online: t('statusOnline'),
@@ -35,11 +37,11 @@ export function UserPanel({ nickname, self, channelName, onToggleMic, onToggleDe
       <div className="user-id">
         <span className="avatar-wrap">
           <Avatar name={nickname} size={34} talking={self?.talking} />
-          <i className={`dot ${status}`} />
+          <i className={`dot ${connected ? status : 'offline'}`} />
         </span>
         <span className="user-text">
           <strong>{nickname}</strong>
-          <small>{channelName ? `${t('inChannel')} ${channelName}` : statusLabel}</small>
+          <small>{channelName ? `${t('inChannel')} ${channelName}` : connected ? statusLabel : t('disconnected')}</small>
         </span>
       </div>
       <div className="user-actions">

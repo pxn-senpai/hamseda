@@ -1,4 +1,5 @@
 import type { Group } from '../types';
+import type { Key } from '../i18n';
 
 /** Small stable number from a string, used to pick colors. */
 export function hash(s: string): number {
@@ -25,7 +26,7 @@ export function sortGroupsByRank(groups: Group[]): Group[] {
 
 // TeamSpeak groups have no color, so Hamseda picks one locally by importance.
 // (A backend could store real colors later; see the capability table.)
-const ROLE_COLORS = ['#f0605d', '#f0b34a', '#3ccf91', '#5fb4f5', '#b58cf5', '#f58cc4'];
+const ROLE_COLORS = ['var(--role-1)', 'var(--role-2)', 'var(--role-3)', 'var(--role-4)', 'var(--role-5)', 'var(--role-6)'];
 
 export function roleColor(group: Group | undefined, sortedGroups: Group[]): string | undefined {
   if (!group) return undefined;
@@ -64,4 +65,19 @@ export function formatTime(ts: number, lang: string): string {
 
 export function formatDay(ts: number, lang: string): string {
   return new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(ts);
+}
+
+/** Error codes from the bridge/core mapped to readable text keys; unknown text falls back to a generic message. */
+const ERROR_KEYS: Record<string, Key> = {
+  'desktop-unsupported': 'errDesktopUnsupported',
+  'bridge-down': 'bridgeDown',
+  'Invalid server address': 'errBadAddress',
+  'Invalid port': 'errBadPort',
+  'Invalid nickname': 'errBadNickname',
+  'Invalid query port': 'errBadQueryPort',
+  'Unknown mode': 'errUnknownMode',
+};
+
+export function errorKey(message?: string): Key {
+  return (message && ERROR_KEYS[message]) || 'errConnectFailed';
 }
