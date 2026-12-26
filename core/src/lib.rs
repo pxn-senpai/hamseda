@@ -4,6 +4,7 @@
 //! shapes that `docs/protocol.md` describes, so the React UI does not need to change
 //! when the Node bridge is replaced by this crate.
 
+pub mod agc;
 pub mod audio;
 pub mod echo;
 pub mod identity;

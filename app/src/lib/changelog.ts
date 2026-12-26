@@ -1,6 +1,24 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.112': {
+    fa: [
+      'کیفیت صدا: Opus با ۹۶ کیلوبیت برای صدا و ۱۲۸ کیلوبیت برای پد، fullband و VBR',
+      'سطح خودکار میکروفون (AGC) اضافه شد و پیش‌فرض روشن است؛ صدای آرام بلندتر و صدای بلند متعادل می‌شود',
+      'حذف نویز و حذف اکو حالا پیش‌فرض روشن هستند و در ۴۸ کیلوهرتز پردازش می‌کنند',
+      'فیلتر high-pass میکروفون مرتبه‌ی دوم شد و resampler جدید alias را حذف می‌کند',
+      'بافر لرزش شبکه بهتر شد: ۲۰ میلی‌ثانیه بافر اولیه و تحمل ۱۰۰ میلی‌ثانیه قطعی',
+      'fade-in کوتاه هنگام باز شدن میکروفون و fade برای کلیپ‌های پد',
+    ],
+    en: [
+      'Audio quality: Opus at 96 kbps for voice and 128 kbps for sound-pad clips, fullband and VBR',
+      'Automatic microphone level (AGC) added and on by default; quiet speech is lifted and loud speech stays steady',
+      'Noise suppression and echo cancellation are now on by default and process at 48 kHz',
+      'The microphone high-pass filter is now second-order, and the new resampler removes aliasing',
+      'Better network jitter handling: 20 ms initial buffer and 100 ms packet-loss tolerance',
+      'Short fade-in when the microphone opens and fades for sound-pad clips',
+    ],
+  },
   '0.2.111': {
     fa: [
       'ترتیب گروه‌ها درست شد: گروه با رتبه‌ی بالاتر (عدد کمتر) اول نشان داده می‌شود',

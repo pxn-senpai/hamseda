@@ -23,7 +23,8 @@ const SAMPLE_RATE: SampleRate = SampleRate::Hz48000;
 const CHANNELS: Channels = Channels::Stereo;
 const CHANNEL_NUM: usize = 2;
 /// If this amount of packets is lost consecutively, we assume the stream stopped.
-const MAX_PACKET_LOSSES: usize = 3;
+/// Five packets (100 ms) keeps short network jitter from cutting a talker off.
+const MAX_PACKET_LOSSES: usize = 5;
 /// Store the buffer sizes for the last `LAST_BUFFER_SIZE_COUNT` packets.
 const LAST_BUFFER_SIZE_COUNT: u8 = 255;
 /// The amount of samples to maximally buffer. Equivalent to 0.5 s.
@@ -434,7 +435,9 @@ impl AudioQueue {
 
 impl<Id: Clone + Debug + Eq + Hash + PartialEq> AudioHandler<Id> {
 	pub fn new(logger: Logger) -> Self {
-		Self { logger, queues: Default::default(), avg_buffer_samples: 0 }
+		// Start with one packet (20 ms) of jitter buffer, so the first talker is as smooth
+		// as the ones that follow.
+		Self { logger, queues: Default::default(), avg_buffer_samples: USUAL_FRAME_SIZE }
 	}
 
 	/// Delete all queues

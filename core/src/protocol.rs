@@ -317,6 +317,10 @@ pub enum Action {
 	SetNoiseSuppression {
 		on: bool,
 	},
+	/// Automatic microphone level on or off.
+	SetAutoGain {
+		on: bool,
+	},
 	/// Low-frequency filter on the microphone (removes rumble) on or off.
 	SetMicHighPass {
 		on: bool,
@@ -477,6 +481,8 @@ mod tests {
 		assert!(matches!(gain, Action::SetMicGain { gain } if (gain - 1.5).abs() < 1e-6));
 		let ns: Action = serde_json::from_str(r#"{"type":"setNoiseSuppression","on":true}"#).unwrap();
 		assert!(matches!(ns, Action::SetNoiseSuppression { on: true }));
+		let agc: Action = serde_json::from_str(r#"{"type":"setAutoGain","on":false}"#).unwrap();
+		assert!(matches!(agc, Action::SetAutoGain { on: false }));
 		let hp: Action = serde_json::from_str(r#"{"type":"setMicHighPass","on":false}"#).unwrap();
 		assert!(matches!(hp, Action::SetMicHighPass { on: false }));
 		let na: Action = serde_json::from_str(r#"{"type":"setNoiseAmount","amount":0.5}"#).unwrap();

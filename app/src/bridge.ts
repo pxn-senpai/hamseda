@@ -573,6 +573,8 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
       return { type: 'setMicGain', gain: msg.gain };
     case 'setNoiseSuppression':
       return { type: 'setNoiseSuppression', on: msg.on };
+    case 'setAutoGain':
+      return { type: 'setAutoGain', on: msg.on };
     case 'setEchoCancel':
       return { type: 'setEchoCancel', on: msg.on };
     case 'setMicHighPass':

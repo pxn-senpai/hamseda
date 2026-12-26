@@ -122,6 +122,8 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setVoiceThreshold,
     micGain,
     setMicGain,
+    autoGain,
+    setAutoGain,
     noiseSuppression,
     setNoiseSuppression,
     echoCancel,
@@ -504,6 +506,15 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 />
               </div>
               <p className="hint">{t('micGainNote')}</p>
+              <label className="select-row">
+                {t('autoGain')}
+                <input
+                  type="checkbox"
+                  checked={autoGain}
+                  onChange={(e) => setAutoGain(e.target.checked)}
+                />
+              </label>
+              <p className="hint">{t('autoGainNote')}</p>
               <label className="select-row">
                 {t('noiseSuppression')}
                 <input

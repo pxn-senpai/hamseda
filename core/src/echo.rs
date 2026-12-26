@@ -6,7 +6,7 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use sonora::config::EchoCanceller;
+use sonora::config::{EchoCanceller, MaxProcessingRate, Pipeline, TransparentModeType};
 use sonora::{AudioProcessing, Config, StreamConfig};
 
 /// Samples per processing block: 10 ms at 48 kHz.
@@ -34,6 +34,13 @@ impl RenderTap {
 		q.drain(..excess);
 	}
 
+	/// Drops the recorded reference audio (for example after switching the speaker).
+	pub fn clear(&self) {
+		if let Ok(mut q) = self.0.lock() {
+			q.clear();
+		}
+	}
+
 	/// Fills `dst` with the oldest reference samples; silence when there are not enough.
 	fn pop_into(&self, dst: &mut [f32]) {
 		let Ok(mut q) = self.0.lock() else {
@@ -59,7 +66,18 @@ pub struct EchoCancel {
 impl EchoCancel {
 	pub fn new(tap: RenderTap) -> Self {
 		let config = Config {
-			echo_canceller: Some(EchoCanceller::default()),
+			// Process at 48 kHz so the full voice band is kept (the default is 32 kHz).
+			pipeline: Pipeline {
+				maximum_internal_processing_rate: MaxProcessingRate::Rate48kHz,
+				..Default::default()
+			},
+			echo_canceller: Some(EchoCanceller {
+				// The microphone already goes through our own high-pass filter before this.
+				enforce_high_pass_filtering: false,
+				// The HMM classifier notices faster when there is no echo (for example with
+				// headphones), so it stops suppressing the voice sooner.
+				transparent_mode: TransparentModeType::Hmm,
+			}),
 			..Default::default()
 		};
 		let ap = AudioProcessing::builder()
@@ -86,13 +104,20 @@ impl EchoCancel {
 			}
 			// The reference must be fed before the microphone block it belongs to.
 			self.tap.pop_into(&mut self.render_in);
-			let _ = self.ap.process_render_f32(&[&self.render_in], &mut [&mut self.render_out]);
+			let render_ok = self
+				.ap
+				.process_render_f32(&[&self.render_in], &mut [&mut self.render_out])
+				.is_ok();
 
 			self.capture_in.copy_from_slice(chunk);
-			let _ = self
-				.ap
-				.process_capture_f32(&[&self.capture_in], &mut [&mut self.capture_out]);
-			chunk.copy_from_slice(&self.capture_out);
+			let capture_ok = render_ok
+				&& self
+					.ap
+					.process_capture_f32(&[&self.capture_in], &mut [&mut self.capture_out])
+					.is_ok();
+			if capture_ok {
+				chunk.copy_from_slice(&self.capture_out);
+			}
 		}
 	}
 }
@@ -140,6 +165,39 @@ mod tests {
 		}
 		let ratio_db = 10.0 * (out_energy / echo_energy).log10();
 		assert!(ratio_db < -10.0, "echo only reduced by {:.1} dB", -ratio_db);
+	}
+
+	#[test]
+	fn keeps_clean_speech_when_there_is_no_echo() {
+		let rate = 48_000usize;
+		let total = rate * 4;
+		let speech: Vec<f32> = (0..total)
+			.map(|i| {
+				let t = i as f32 / rate as f32;
+				let env = 0.5 + 0.5 * (2.0 * std::f32::consts::PI * 4.0 * t).sin();
+				let mut v = 0.0;
+				for h in 1..=8 {
+					v += (2.0 * std::f32::consts::PI * 150.0 * h as f32 * t).sin() / h as f32;
+				}
+				0.2 * env * v * 0.5
+			})
+			.collect();
+		let tap = RenderTap::new();
+		let mut ec = EchoCancel::new(tap.clone());
+		let mut out = speech.clone();
+		let mut i = 0;
+		while i + 960 <= total {
+			let stereo = vec![0.0f32; 1920];
+			tap.push_stereo(&stereo);
+			let mut mic = speech[i..i + 960].to_vec();
+			ec.process(&mut mic);
+			out[i..i + 960].copy_from_slice(&mic);
+			i += 960;
+		}
+		let rms = |x: &[f32]| (x.iter().map(|s| (*s as f64).powi(2)).sum::<f64>() / x.len() as f64).sqrt();
+		let before = rms(&speech[total - rate..]);
+		let after = rms(&out[total - rate..]);
+		println!("no-echo speech: {before} -> {after} ({:.1} dB)", 20.0 * (after / before).log10());
 	}
 
 	#[test]

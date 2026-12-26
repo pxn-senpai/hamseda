@@ -600,6 +600,7 @@ async fn run(
 			Step::Action(Some(Action::SetAudioDevices { input, output })) => {
 				// Stop the current streams first, then open the new devices.
 				drop(engine.take());
+				audio_state.echo_tap.clear();
 				engine = match audio::start(audio_state.playback.clone(), input.as_deref(), output.as_deref()) {
 					Ok((engine, warnings)) => {
 						for warning in warnings {
@@ -742,6 +743,7 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			audio.sender.queue_pad(&clip);
 		}
 		Action::SetNoiseSuppression { on } => audio.sender.set_noise_suppression(on),
+		Action::SetAutoGain { on } => audio.sender.set_auto_gain(on),
 		Action::SetMicHighPass { on } => audio.sender.set_highpass(on),
 		Action::SetNoiseAmount { amount } => audio.sender.set_noise_amount(amount),
 		Action::SetSpeakerVolume { volume } => {

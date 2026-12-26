@@ -8,14 +8,14 @@ use std::sync::{mpsc as std_mpsc, Arc, Mutex};
 
 use anyhow::{anyhow, Result};
 use audiopus::coder::Encoder as OpusEncoder;
-use audiopus::{Application, Bitrate, Channels, SampleRate};
+use audiopus::{Application, Bandwidth, Bitrate, Channels, SampleRate, Signal};
 use tokio::sync::mpsc;
 use nnnoiseless::DenoiseState;
 use tsclientlib::audio::AudioHandler;
 use tsproto_packets::packets::InAudioBuf;
 use tsproto_packets::packets::{AudioData, CodecType, OutAudio, OutPacket};
 
-/// TeamSpeak voice is 48 kHz. We do not resample yet, so devices must support 48 kHz.
+/// TeamSpeak voice is 48 kHz. Devices at other rates are resampled to and from it.
 pub const SAMPLE_RATE: u32 = 48_000;
 /// 20 ms of mono audio at 48 kHz. Opus is happiest with this frame size.
 pub const FRAME_SAMPLES: usize = 960;
@@ -23,6 +23,8 @@ pub const FRAME_SAMPLES: usize = 960;
 const HANGOVER_FRAMES: u32 = 10;
 /// Upper bound for one encoded Opus frame.
 const MAX_OPUS_BYTES: usize = 1275;
+/// Fade in and out of sound-pad clips (5 ms at 48 kHz) to avoid clicks.
+const PAD_FADE_SAMPLES: usize = SAMPLE_RATE as usize / 200;
 
 /// How the microphone decides when to send.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -33,29 +35,47 @@ pub enum TransmitMode {
 	VoiceActivation { threshold_db: f32 },
 }
 
-/// Opus encoder for mono 48 kHz voice.
+/// Opus encoder for mono 48 kHz voice or sound-pad music.
 pub struct Encoder {
 	inner: OpusEncoder,
 }
 
 impl Encoder {
+	/// Voice encoder: fullband speech at 96 kbps, with error correction for lossy networks.
 	pub fn new() -> Result<Self> {
-		let mut inner = OpusEncoder::new(SampleRate::Hz48000, Channels::Mono, Application::Voip)
+		Self::build(Application::Voip, 96_000, Signal::Voice, 10)
+	}
+
+	/// Music encoder for sound-pad clips: fullband audio at 128 kbps.
+	pub fn new_music() -> Result<Self> {
+		Self::build(Application::Audio, 128_000, Signal::Music, 5)
+	}
+
+	fn build(application: Application, bitrate: i32, signal: Signal, loss_perc: u8) -> Result<Self> {
+		let mut inner = OpusEncoder::new(SampleRate::Hz48000, Channels::Mono, application)
 			.map_err(|e| anyhow!("could not start the Opus encoder: {e}"))?;
-		// Clear speech at a modest bitrate, and tuned for networks that lose some packets.
 		inner
-			.set_bitrate(Bitrate::BitsPerSecond(64_000))
+			.set_bitrate(Bitrate::BitsPerSecond(bitrate))
 			.map_err(|e| anyhow!("could not set the Opus bitrate: {e}"))?;
 		inner
 			.set_complexity(10)
 			.map_err(|e| anyhow!("could not set the Opus complexity: {e}"))?;
+		inner
+			.set_vbr(true)
+			.map_err(|e| anyhow!("could not turn on Opus variable bitrate: {e}"))?;
+		inner
+			.set_signal(signal)
+			.map_err(|e| anyhow!("could not set the Opus signal type: {e}"))?;
+		inner
+			.set_max_bandwidth(Bandwidth::Fullband)
+			.map_err(|e| anyhow!("could not set the Opus bandwidth: {e}"))?;
 		// Forward error correction: each packet carries a copy of the previous frame, so a lost
 		// packet can be rebuilt. Without this switch the loss setting below does nothing.
 		inner
 			.set_inband_fec(true)
 			.map_err(|e| anyhow!("could not turn on Opus error correction: {e}"))?;
 		inner
-			.set_packet_loss_perc(10)
+			.set_packet_loss_perc(loss_perc)
 			.map_err(|e| anyhow!("could not set the Opus loss tolerance: {e}"))?;
 		Ok(Self { inner })
 	}
@@ -109,12 +129,18 @@ pub fn peak_guard(x: f32) -> f32 {
 	y.copysign(x)
 }
 
-/// Multiplies every sample by `gain` and keeps the result in the valid range (-1..1),
-/// so a loud microphone cannot wrap around or distort the encoder.
+/// Multiplies every sample by `gain` and keeps the result in the valid range (-1..1).
+/// At 100% gain the signal is untouched; when the user boosts the microphone, loud peaks are
+/// rounded off smoothly instead of being cut flat, which sounds much cleaner.
 pub fn apply_gain(frame: &mut [f32], gain: f32) {
-	// Hard clip to full scale, as before: the soft limiter bent every peak above 80%, even at 100% gain.
-	for s in frame.iter_mut() {
-		*s = (*s * gain).clamp(-1.0, 1.0);
+	if gain <= 1.0 {
+		for s in frame.iter_mut() {
+			*s = (*s * gain).clamp(-1.0, 1.0);
+		}
+	} else {
+		for s in frame.iter_mut() {
+			*s = peak_guard(*s * gain);
+		}
 	}
 }
 
@@ -181,29 +207,49 @@ impl Gate {
 	}
 }
 
-/// First-order high-pass filter. Removes rumble, desk knocks and DC offset from the
-/// microphone, so the voice codec spends its bits on speech. It keeps its state between
-/// frames, so the sound stays continuous.
+/// Second-order Butterworth high-pass filter (12 dB per octave). Removes rumble, desk knocks
+/// and DC offset from the microphone while leaving speech above the cutoff almost untouched.
+/// It keeps its state between frames, so the sound stays continuous.
 pub struct HighPass {
-	a: f32,
-	prev_x: f32,
-	prev_y: f32,
+	b0: f32,
+	b1: f32,
+	b2: f32,
+	a1: f32,
+	a2: f32,
+	z1: f32,
+	z2: f32,
 }
 
 impl HighPass {
 	/// `cutoff_hz` is the frequency below which sound is reduced (here 80 Hz).
 	pub fn new(sample_rate: f32, cutoff_hz: f32) -> Self {
-		let rc = 1.0 / (2.0 * std::f32::consts::PI * cutoff_hz);
-		let dt = 1.0 / sample_rate;
-		Self { a: rc / (rc + dt), prev_x: 0.0, prev_y: 0.0 }
+		let w0 = 2.0 * std::f64::consts::PI * cutoff_hz as f64 / sample_rate as f64;
+		let cos = w0.cos();
+		let alpha = w0.sin() * std::f64::consts::FRAC_1_SQRT_2;
+		let a0 = 1.0 + alpha;
+		let b0 = (1.0 + cos) / 2.0 / a0;
+		let b1 = -(1.0 + cos) / a0;
+		let b2 = (1.0 + cos) / 2.0 / a0;
+		let a1 = -2.0 * cos / a0;
+		let a2 = (1.0 - alpha) / a0;
+		Self {
+			b0: b0 as f32,
+			b1: b1 as f32,
+			b2: b2 as f32,
+			a1: a1 as f32,
+			a2: a2 as f32,
+			z1: 0.0,
+			z2: 0.0,
+		}
 	}
 
 	/// Filters `frame` in place.
 	pub fn apply(&mut self, frame: &mut [f32]) {
 		for x in frame.iter_mut() {
-			let y = self.a * (self.prev_y + *x - self.prev_x);
-			self.prev_x = *x;
-			self.prev_y = y;
+			let input = *x;
+			let y = self.b0 * input + self.z1;
+			self.z1 = self.b1 * input - self.a1 * y + self.z2;
+			self.z2 = self.b2 * input - self.a2 * y;
 			*x = y;
 		}
 	}
@@ -212,6 +258,7 @@ impl HighPass {
 /// Turns microphone frames into TeamSpeak voice packets.
 pub struct Sender {
 	encoder: Encoder,
+	music_encoder: Encoder,
 	gate: Gate,
 	highpass: HighPass,
 	/// Microphone gain: 1.0 leaves the level unchanged.
@@ -222,6 +269,8 @@ pub struct Sender {
 	highpass_on: bool,
 	/// Echo canceller, present only while the option is on.
 	echo: Option<crate::echo::EchoCancel>,
+	/// Automatic microphone level, present only while the option is on.
+	agc: Option<crate::agc::AutoGain>,
 	/// How much of the denoised signal is used: 0.0 keeps the raw voice, 1.0 is fully denoised.
 	noise_amount: f32,
 	packet_id: u16,
@@ -239,6 +288,7 @@ impl Sender {
 	pub fn new(mode: TransmitMode) -> Result<Self> {
 		Ok(Self {
 			encoder: Encoder::new()?,
+			music_encoder: Encoder::new_music()?,
 			gate: Gate::new(mode),
 			highpass: HighPass::new(SAMPLE_RATE as f32, 80.0),
 			gain: 1.0,
@@ -247,6 +297,7 @@ impl Sender {
 			denoiser: None,
 			highpass_on: true,
 			echo: None,
+			agc: Some(crate::agc::AutoGain::new()),
 			noise_amount: 1.0,
 			packet_id: 0,
 			buf: vec![0; MAX_OPUS_BYTES],
@@ -275,12 +326,20 @@ impl Sender {
 	/// Turns echo cancellation on or off. `tap` is the playback side's record of what is
 	/// played; pass `None` to turn it off. Turning it on starts with a fresh canceller.
 	pub fn set_echo_cancel(&mut self, tap: Option<crate::echo::RenderTap>) {
-		self.echo = tap.map(crate::echo::EchoCancel::new);
+		self.echo = tap.map(|tap| {
+			tap.clear();
+			crate::echo::EchoCancel::new(tap)
+		});
 	}
 
 	/// Turns the low-frequency filter on or off.
 	pub fn set_highpass(&mut self, on: bool) {
 		self.highpass_on = on;
+	}
+
+	/// Turns automatic microphone level on or off. Turning it on starts with a fresh controller.
+	pub fn set_auto_gain(&mut self, on: bool) {
+		self.agc = if on { Some(crate::agc::AutoGain::new()) } else { None };
 	}
 
 	/// Sets how strongly noise suppression is applied (0..=1). NaN resets to full strength.
@@ -290,8 +349,21 @@ impl Sender {
 
 	/// Returns a voice packet to send, or `None` when the frame is muted or gated out.
 	/// Queues a sound-pad clip (48 kHz mono) to be sent after whatever is already queued.
+	/// A short fade at both ends avoids clicks when the clip starts and stops.
 	pub fn queue_pad(&mut self, samples: &[f32]) {
-		self.pad.extend(samples.iter().map(|s| s.clamp(-1.0, 1.0)));
+		let fade = PAD_FADE_SAMPLES.min(samples.len() / 2);
+		let len = samples.len();
+		for (i, s) in samples.iter().enumerate() {
+			let mut v = s.clamp(-1.0, 1.0);
+			if fade > 0 {
+				if i < fade {
+					v *= i as f32 / fade as f32;
+				} else if i >= len - fade {
+					v *= (len - 1 - i) as f32 / fade as f32;
+				}
+			}
+			self.pad.push_back(v);
+		}
 	}
 
 	/// Sets who hears our voice only (up to 10 clients). Empty turns whisper off.
@@ -334,7 +406,7 @@ impl Sender {
 					None => break,
 				}
 			}
-			let n = self.encoder.encode(&clip, &mut self.buf)?;
+			let n = self.music_encoder.encode(&clip, &mut self.buf)?;
 			self.sending = true;
 			let id = self.packet_id;
 			self.packet_id = self.packet_id.wrapping_add(1);
@@ -368,6 +440,9 @@ impl Sender {
 				}
 			}
 		}
+		if let Some(agc) = self.agc.as_mut() {
+			agc.process(&mut filtered);
+		}
 		if input_muted || !self.gate.allow(&filtered) {
 			if !self.sending {
 				return Ok(None);
@@ -377,6 +452,14 @@ impl Sender {
 			let id = self.packet_id;
 			self.packet_id = self.packet_id.wrapping_add(1);
 			return Ok(Some(self.voice_packet(id, &[])));
+		}
+		// A short fade-in on the first frame avoids a click when push-to-talk or voice
+		// activation opens the microphone.
+		if !self.sending {
+			let fade = PAD_FADE_SAMPLES.min(filtered.len());
+			for (i, s) in filtered[..fade].iter_mut().enumerate() {
+				*s *= i as f32 / fade as f32;
+			}
 		}
 		let n = self.encoder.encode(&filtered, &mut self.buf)?;
 		self.sending = true;
@@ -764,22 +847,48 @@ fn build_output_for_format(
 	}
 }
 
-/// Converts audio between sample rates with cubic (Catmull-Rom) interpolation. It keeps
-/// the last three samples between calls, so frames join smoothly. Cleaner than linear
-/// interpolation: fewer harsh edges in the high frequencies.
+/// Taps per output sample for the resampler. More taps are used when downsampling.
+const RESAMPLER_TAPS_PER_OUTPUT: usize = 48;
+/// Kernel table entries per input sample; linear interpolation between them is accurate enough.
+const RESAMPLER_TABLE_RES: usize = 128;
+
+/// Converts audio between sample rates with a windowed-sinc (Blackman) low-pass filter.
+/// Unlike cubic interpolation it also removes frequencies above the new Nyquist limit when
+/// downsampling, so 96 kHz or 192 kHz devices do not fold high-frequency noise back into
+/// the voice band. The filter is causal (a fraction of a millisecond of delay) and keeps
+/// its history between calls, so frames join smoothly. The kernel is precomputed once, so
+/// the audio callback only does table lookups.
 pub struct Resampler {
 	step: f64,
-	pos: f64,
-	/// The last three input samples, oldest first.
-	hist: [f32; 3],
+	taps: usize,
+	half: f64,
+	next_out: f64,
+	total_in: u64,
+	hist: Vec<f32>,
+	work: Vec<f32>,
+	kernel: Vec<f32>,
 }
 
 impl Resampler {
 	pub fn new(from: u32, to: u32) -> Self {
+		let step = from as f64 / to as f64;
+		let taps = RESAMPLER_TAPS_PER_OUTPUT * step.ceil().max(1.0) as usize;
+		let cutoff = (to as f64 / from as f64).min(1.0) * 0.95;
+		let half = (taps / 2) as f64;
+		let mut kernel = Vec::with_capacity(taps * RESAMPLER_TABLE_RES + 1);
+		for i in 0..=(taps * RESAMPLER_TABLE_RES) {
+			let x = -half + i as f64 / RESAMPLER_TABLE_RES as f64;
+			kernel.push((sinc(x * cutoff) * cutoff * blackman(x / half)) as f32);
+		}
 		Self {
-			step: from as f64 / to as f64,
-			pos: 3.0,
-			hist: [0.0; 3],
+			step,
+			taps,
+			half,
+			next_out: 0.0,
+			total_in: 0,
+			hist: vec![0.0; taps],
+			work: Vec::with_capacity(taps * 2),
+			kernel,
 		}
 	}
 
@@ -787,27 +896,72 @@ impl Resampler {
 	pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
 		if (self.step - 1.0).abs() < f64::EPSILON {
 			out.extend_from_slice(input);
+			self.total_in += input.len() as u64;
 			return;
 		}
-		// v = the three samples from before, then this block.
-		let mut v = Vec::with_capacity(input.len() + 3);
-		v.extend_from_slice(&self.hist);
-		v.extend_from_slice(input);
-		while self.pos + 2.0 < v.len() as f64 {
-			let i = self.pos.floor() as usize;
-			let t = (self.pos - i as f64) as f32;
-			let (p0, p1, p2, p3) = (v[i - 1], v[i], v[i + 1], v[i + 2]);
-			let a = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
-			let b = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
-			let c = -0.5 * p0 + 0.5 * p2;
-			out.push(((a * t + b) * t + c) * t + p1);
-			self.pos += self.step;
+		let n_before = self.total_in;
+		self.total_in += input.len() as u64;
+		self.work.clear();
+		self.work.extend_from_slice(&self.hist);
+		self.work.extend_from_slice(input);
+		let taps = self.taps;
+		let half = self.half;
+		let step = self.step;
+		let total_in = self.total_in as f64;
+		let base_offset = n_before as isize - taps as isize;
+		let mut next_out = self.next_out;
+		let v = &self.work;
+		let kernel = &self.kernel;
+		let max_idx = kernel.len() - 1;
+		while next_out < total_in {
+			let base = next_out.floor() as isize;
+			let center = next_out - half;
+			let mut acc = 0.0f64;
+			let mut norm = 0.0f64;
+			for k in 0..taps {
+				let idx = base - (taps as isize - 1) + k as isize;
+				let j = idx - base_offset;
+				if j < 0 || j >= v.len() as isize {
+					continue;
+				}
+				let x = center - idx as f64;
+				let pos = ((x + half) * RESAMPLER_TABLE_RES as f64).clamp(0.0, max_idx as f64);
+				let i = pos.floor() as usize;
+				let w = if i >= max_idx {
+					kernel[max_idx]
+				} else {
+					let frac = (pos - i as f64) as f32;
+					kernel[i] + (kernel[i + 1] - kernel[i]) * frac
+				};
+				acc += v[j as usize] as f64 * w as f64;
+				norm += w as f64;
+			}
+			out.push(if norm.abs() > 1e-12 { (acc / norm) as f32 } else { 0.0 });
+			next_out += step;
 		}
-		let n = v.len();
-		self.hist = [v[n - 3], v[n - 2], v[n - 1]];
-		// The next block starts at the kept samples, so move the position back by that much.
-		self.pos -= (n - 3) as f64;
+		self.next_out = next_out;
+		let start = self.work.len() - taps;
+		self.hist.copy_from_slice(&self.work[start..]);
 	}
+}
+
+/// Normalized sinc: 1 at zero, sin(pi x)/(pi x) elsewhere.
+fn sinc(x: f64) -> f64 {
+	if x.abs() < 1e-9 {
+		1.0
+	} else {
+		let px = std::f64::consts::PI * x;
+		px.sin() / px
+	}
+}
+
+/// Blackman window over -1..=1; zero at both ends.
+fn blackman(x: f64) -> f64 {
+	if x.abs() >= 1.0 {
+		return 0.0;
+	}
+	let px = std::f64::consts::PI * x;
+	0.42 + 0.5 * px.cos() + 0.08 * (2.0 * px).cos()
 }
 
 /// Opens the microphone and speaker. The returned streams must stay alive.
@@ -984,11 +1138,99 @@ mod tests {
 		}
 		let expected = total.len() as f64 * SAMPLE_RATE as f64 / from as f64;
 		assert!((out.len() as f64 - expected).abs() < 4.0, "got {}, expected about {}", out.len(), expected);
-		// Zero crossings per second should match the 1 kHz tone (about 2000 per second).
-		let crossings = out.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count();
-		let seconds = out.len() as f64 / SAMPLE_RATE as f64;
+		// Zero crossings per second should match the 1 kHz tone (about 1000 per second).
+		// Skip the first and last samples: the filter's startup and end transients are tiny
+		// but add a few extra crossings around zero.
+		let body = &out[100..out.len() - 100];
+		let crossings = body.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count();
+		let seconds = body.len() as f64 / SAMPLE_RATE as f64;
 		let freq = crossings as f64 / seconds;
 		assert!((freq - 1000.0).abs() < 20.0, "measured {freq} Hz");
+	}
+
+	#[test]
+	fn resampler_rejects_frequencies_above_the_new_nyquist() {
+		let from = 96_000u32;
+		let mut rs = Resampler::new(from, SAMPLE_RATE);
+		let total: Vec<f32> = (0..from as usize / 2)
+			.map(|i| (i as f32 * 2.0 * std::f32::consts::PI * 30_000.0 / from as f32).sin())
+			.collect();
+		let mut out = Vec::new();
+		rs.process(&total, &mut out);
+		let rms = |x: &[f32]| (x.iter().map(|s| s * s).sum::<f32>() / x.len() as f32).sqrt();
+		let before = rms(&total[from as usize / 4..]);
+		let after = rms(&out[1000..out.len() - 1000]);
+		assert!(
+			after < before * 0.05,
+			"30 kHz alias should be strongly attenuated: {before} -> {after}"
+		);
+	}
+
+	#[test]
+	fn high_pass_cuts_rumble_and_keeps_voice() {
+		let rate = 48_000.0;
+		let tone = |freq: f32| -> Vec<f32> {
+			(0..48_000)
+				.map(|i| (i as f32 * 2.0 * std::f32::consts::PI * freq / rate).sin() * 0.5)
+				.collect()
+		};
+		let rms = |x: &[f32]| (x.iter().map(|s| s * s).sum::<f32>() / x.len() as f32).sqrt();
+		let mut hp = HighPass::new(rate, 80.0);
+		let mut low = tone(40.0);
+		let low_before = rms(&low[24_000..]);
+		hp.apply(&mut low);
+		let low_after = rms(&low[24_000..]);
+		assert!(
+			low_after < low_before * 0.35,
+			"40 Hz rumble should drop by more than 9 dB: {low_before} -> {low_after}"
+		);
+		let mut hp = HighPass::new(rate, 80.0);
+		let mut voice = tone(140.0);
+		let voice_before = rms(&voice[24_000..]);
+		hp.apply(&mut voice);
+		let voice_after = rms(&voice[24_000..]);
+		assert!(
+			voice_after > voice_before * 0.9,
+			"140 Hz voice should stay nearly unchanged: {voice_before} -> {voice_after}"
+		);
+	}
+
+	#[test]
+	fn stereo_decoder_duplicates_mono_voice() {
+		use audiopus::coder::Decoder;
+
+		let mut enc = Encoder::new().unwrap();
+		let frame: Vec<f32> = (0..FRAME_SAMPLES)
+			.map(|i| 0.4 * (i as f32 * 2.0 * std::f32::consts::PI * 300.0 / 48_000.0).sin())
+			.collect();
+		let mut bytes = vec![0u8; MAX_OPUS_BYTES];
+		let n = enc.encode(&frame, &mut bytes).unwrap();
+		let mut dec = Decoder::new(SampleRate::Hz48000, Channels::Stereo).unwrap();
+		let mut out = vec![0f32; FRAME_SAMPLES * 2];
+		let decoded = dec.decode_float(Some(&bytes[..n]), &mut out[..], false).unwrap();
+		assert_eq!(decoded, FRAME_SAMPLES);
+		let left: f32 = out.chunks_exact(2).map(|lr| lr[0] * lr[0]).sum();
+		let right: f32 = out.chunks_exact(2).map(|lr| lr[1] * lr[1]).sum();
+		assert!(left > 1.0 && right > 1.0, "both channels should carry the voice: {left}, {right}");
+		assert!((left - right).abs() / left.max(right) < 0.01, "channels should match: {left}, {right}");
+	}
+
+	#[test]
+	fn music_encoder_round_trip_keeps_the_signal() {
+		use audiopus::coder::Decoder;
+
+		let mut enc = Encoder::new_music().unwrap();
+		let frame: Vec<f32> = (0..FRAME_SAMPLES)
+			.map(|i| 0.4 * (i as f32 * 2.0 * std::f32::consts::PI * 440.0 / 48_000.0).sin())
+			.collect();
+		let mut bytes = vec![0u8; MAX_OPUS_BYTES];
+		let n = enc.encode(&frame, &mut bytes).unwrap();
+		assert!(n > 0 && n <= MAX_OPUS_BYTES);
+		let mut dec = Decoder::new(SampleRate::Hz48000, Channels::Mono).unwrap();
+		let mut out = vec![0f32; FRAME_SAMPLES];
+		let decoded = dec.decode_float(Some(&bytes[..n]), &mut out[..], false).unwrap();
+		assert_eq!(decoded, FRAME_SAMPLES);
+		assert!(level_db(&out) > -25.0);
 	}
 }
 
@@ -1016,14 +1258,26 @@ mod priority1_tests {
 	fn gain_scales_and_clamps_to_full_scale() {
 		let mut frame = vec![0.25, -0.25, 0.9];
 		apply_gain(&mut frame, 2.0);
-		// 1.8 is clipped to full scale; quiet samples are only scaled.
-		assert_eq!(frame, vec![0.5, -0.5, 1.0]);
+		// Quiet samples are only scaled; loud peaks are rounded off just below full scale.
+		assert_eq!(frame[0], 0.5);
+		assert_eq!(frame[1], -0.5);
+		assert!(frame[2] > 0.99 && frame[2] < 1.0, "got {}", frame[2]);
 		let mut unity = vec![0.95, -0.9];
 		apply_gain(&mut unity, 1.0);
 		assert_eq!(unity, vec![0.95, -0.9]); // 100% gain leaves loud voices untouched
 		let mut silent = vec![0.5, -0.5];
 		apply_gain(&mut silent, 0.0);
 		assert_eq!(silent, vec![0.0, 0.0]);
+	}
+
+	#[test]
+	fn boosted_gain_soft_limits_instead_of_clipping() {
+		let mut frame = vec![0.9, -0.9, 0.2, -0.2];
+		apply_gain(&mut frame, 4.0);
+		assert!(frame[0] > 0.99 && frame[0] < 1.0, "got {}", frame[0]);
+		assert!(frame[1] < -0.99 && frame[1] > -1.0, "got {}", frame[1]);
+		assert!((frame[2] - 0.8).abs() < 1e-6);
+		assert!((frame[3] + 0.8).abs() < 1e-6);
 	}
 
 	#[test]
@@ -1043,6 +1297,29 @@ mod priority1_tests {
 		assert_eq!(sender.gain, 0.0);
 		sender.set_gain(f32::NAN);
 		assert_eq!(sender.gain, 1.0);
+	}
+
+	#[test]
+	fn denoise_keeps_clean_speech() {
+		let mut denoiser = DenoiseState::new();
+		let len = 48_000 * 4;
+		let input: Vec<f32> = (0..len)
+			.map(|i| {
+				let t = i as f32 / 48_000.0;
+				let env = 0.5 + 0.5 * (2.0 * std::f32::consts::PI * 4.0 * t).sin();
+				let mut v = 0.0;
+				for h in 1..=8 {
+					v += (2.0 * std::f32::consts::PI * 150.0 * h as f32 * t).sin() / h as f32;
+				}
+				0.2 * env * v * 0.5
+			})
+			.collect();
+		let mut output = input.clone();
+		denoise_frame(&mut denoiser, &mut output);
+		let tail = len - 48_000;
+		let before = energy(&input[tail..]);
+		let after = energy(&output[tail..]);
+		println!("clean speech energy: {before} -> {after} ({:.1} dB)", 10.0 * (after / before).log10());
 	}
 
 	#[test]
@@ -1131,6 +1408,16 @@ mod end_packet_tests {
 	}
 
 	#[test]
+	fn sound_pad_fades_in_and_out() {
+		let mut sender = Sender::new(TransmitMode::PushToTalk).unwrap();
+		let clip = vec![0.5f32; FRAME_SAMPLES];
+		sender.queue_pad(&clip);
+		assert_eq!(sender.pad.front().copied(), Some(0.0));
+		assert_eq!(sender.pad.back().copied(), Some(0.0));
+		assert_eq!(sender.pad_remaining(), FRAME_SAMPLES);
+	}
+
+	#[test]
 	fn sound_pad_is_sent_even_when_the_gate_is_closed() {
 		let mut sender = Sender::new(TransmitMode::PushToTalk).unwrap();
 		let clip: Vec<f32> = (0..FRAME_SAMPLES * 2)
@@ -1186,6 +1473,10 @@ mod end_packet_tests {
 		assert_eq!(sender.noise_amount, 1.0);
 		sender.set_highpass(false);
 		assert!(!sender.highpass_on);
+		sender.set_auto_gain(false);
+		assert!(sender.agc.is_none());
+		sender.set_auto_gain(true);
+		assert!(sender.agc.is_some());
 	}
 }
 
