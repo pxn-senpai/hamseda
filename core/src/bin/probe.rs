@@ -67,6 +67,9 @@ async fn main() -> anyhow::Result<()> {
 			Event::Message { channel_id, message, .. } => {
 				eprintln!("[chat ch{channel_id}] {}: {}", message.from.nickname, message.text);
 			}
+			Event::Poke { from, message, .. } => {
+				eprintln!("[poke] {}: {}", from.nickname, message);
+			}
 		}
 	}
 	eprintln!("[probe] session ended");

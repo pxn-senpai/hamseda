@@ -244,6 +244,8 @@ function reducer(state: Servers, action: Action): Servers {
           };
         case 'notice':
           return state; // shown as a toast by the caller
+        case 'poke':
+          return state; // shown as a toast or popup by the caller
       }
     }
   }

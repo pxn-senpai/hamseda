@@ -118,8 +118,21 @@ export function App() {
       const where = ev.pmWith !== undefined ? 'private' : ev.channelId ? `channel ${ev.channelId}` : 'server';
       writeLog('chat', `${at} ${ev.connId} ${where} ${ev.message.from.nickname}: ${ev.message.text}`, o.logMaxMb);
     }
-    if (o.debugLog && (ev.type === 'status' || ev.type === 'notice')) {
-      const detail = ev.type === 'status' ? `${ev.state} ${ev.message ?? ''}` : ev.message;
+    if (ev.type === 'poke') {
+      const text = ev.message ? `${ev.from.nickname}: ${ev.message}` : ev.from.nickname;
+      showToast(`${t('pokeFrom')} ${text}`);
+      playMention();
+      if (desktopNotify && canPopup()) {
+        popupMsg(`${t('modPoke')} — ${ev.from.nickname}`, ev.message || t('pokeBody'), 'hamseda-poke');
+      }
+    }
+    if (o.debugLog && (ev.type === 'status' || ev.type === 'notice' || ev.type === 'poke')) {
+      const detail =
+        ev.type === 'status'
+          ? `${ev.state} ${ev.message ?? ''}`
+          : ev.type === 'poke'
+            ? `${ev.from.nickname}: ${ev.message}`
+            : ev.message;
       writeLog('debug', `${at} ${ev.type} ${ev.connId} ${detail}`, o.logMaxMb);
     }
   };

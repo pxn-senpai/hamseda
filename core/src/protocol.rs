@@ -134,6 +134,12 @@ pub enum Event {
 		client_id: u16,
 		data_url: String,
 	},
+	/// Someone poked us. `from` is the sender and `message` is the poke text.
+	Poke {
+		conn_id: String,
+		from: ChatFrom,
+		message: String,
+	},
 	/// A chat message from the server. `channel_id` 0 means "server-wide or private".
 	Message {
 		conn_id: String,

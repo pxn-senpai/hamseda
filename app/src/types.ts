@@ -127,6 +127,7 @@ export type BridgeEvent =
   | { type: 'clientPatch'; connId: string; clientId: number; changes: Partial<Client> }
   | { type: 'message'; connId: string; channelId: number; pmWith?: number; message: ChatMessage }
   | { type: 'notice'; connId: string; code: string; message: string }
+  | { type: 'poke'; connId: string; from: { id: number; nickname: string }; message: string }
   | { type: 'avatar'; connId: string; clientId: number; dataUrl: string }
   | { type: 'groupIcon'; connId: string; iconId: number; dataUrl: string }
   | { type: 'fileList'; connId: string; path: string; entries: FileEntry[] }

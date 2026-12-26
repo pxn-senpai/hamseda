@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.114': {
+    fa: [
+      'پوک کاربران دیگر حالا نمایش داده می‌شود: پیام پوک به‌صورت اعلان داخل برنامه و نوتیفیکیشن دسکتاپ نشان داده می‌شود',
+      'صدای اعلان پوک پخش می‌شود',
+    ],
+    en: [
+      'Pokes from other users now appear as an in-app toast and desktop notification',
+      'A notification sound plays for incoming pokes',
+    ],
+  },
   '0.2.113': {
     fa: [
       'چت درست شد: پیام‌های کانال، پیام‌های سرور و پیام‌های خصوصی کاربران دیگر حالا نمایش داده می‌شوند',

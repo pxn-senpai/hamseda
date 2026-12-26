@@ -23,6 +23,7 @@
 | `clientPatch` | `connId`, `clientId`, `changes` | فقط تغییرات یک کاربر (مثلاً صحبت می‌کند یا میکروفونش قطع شد). |
 | `message` | `connId`, `channelId`, `message` | یک پیام چت جدید. |
 | `notice` | `connId`, `code`, `message` | پیام کوتاه برای کاربر (مثلاً «فقط مشاهده»). |
+| `poke` | `connId`, `from`, `message` | یک کاربر به شما پوک داد؛ `from` فرستنده و `message` متن پوک است. |
 
 ## شکل داده‌ها
 

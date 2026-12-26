@@ -666,15 +666,23 @@ fn book_chat_events(
 	book_events
 		.into_iter()
 		.filter_map(|event| match event {
-			BookEvent::Message { target, invoker, message } => chat_event(
-				conn_id,
-				own_channel,
-				own_client,
-				target,
-				invoker.id.0,
-				invoker.name,
-				message,
-			),
+			BookEvent::Message { target, invoker, message } => match target {
+				MessageTarget::Poke(_) if invoker.id.0 != own_client => Some(Event::Poke {
+					conn_id: conn_id.to_owned(),
+					from: ChatFrom { id: invoker.id.0, nickname: invoker.name },
+					message,
+				}),
+				MessageTarget::Poke(_) => None,
+				_ => chat_event(
+					conn_id,
+					own_channel,
+					own_client,
+					target,
+					invoker.id.0,
+					invoker.name,
+					message,
+				),
+			},
 			_ => None,
 		})
 		.collect()
@@ -1300,6 +1308,32 @@ mod chat_tests {
 		assert_eq!(
 			message(events.into_iter().next().unwrap()),
 			(42, None, 9, "Ali".into(), "from book".into())
+		);
+	}
+
+	#[test]
+	fn book_poke_event_becomes_a_poke_event() {
+		let events = book_chat_events(
+			"c1",
+			42,
+			7,
+			vec![BookEvent::Message {
+				target: MessageTarget::Poke(ClientId(9)),
+				invoker: tsclientlib::Invoker {
+					name: "Ali".into(),
+					id: ClientId(9),
+					uid: None,
+				},
+				message: "hey".into(),
+			}],
+		);
+		assert_eq!(
+			events,
+			vec![Event::Poke {
+				conn_id: "c1".into(),
+				from: ChatFrom { id: 9, nickname: "Ali".into() },
+				message: "hey".into(),
+			}]
 		);
 	}
 
