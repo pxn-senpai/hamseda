@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Eye, MonitorUp, Radio, ScreenShare, Square, X } from 'lucide-react';
 import { useSettings } from '../settings';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import type { GoLiveOptions, ShareQuality, Ts6ShareController } from '../lib/ts6share';
 
 /** Points a <video> at a MediaStream; React cannot do this with a prop. */
@@ -76,10 +78,13 @@ function GoLiveDialog({ share }: { share: Ts6ShareController }) {
   const [fps, setFps] = useState<30 | 60>(60);
   const [audio, setAudio] = useState(true);
   const opts: GoLiveOptions = { quality, fps, audio };
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Escape only closes this window: sharing has not started yet, so nothing is stopped.
+  useDialogFocus(boxRef, () => share.setGoLive(false));
 
-  return (
-    <div className="ss-backdrop" role="dialog" aria-modal="true" aria-label={t('ssGoLiveTitle')}>
-      <div className="ss-modal">
+  return createPortal(
+    <div className="ss-backdrop" onMouseDown={(e) => e.target === e.currentTarget && share.setGoLive(false)}>
+      <div className="ss-modal" role="dialog" aria-modal="true" aria-label={t('ssGoLiveTitle')} ref={boxRef} tabIndex={-1}>
         <header>
           <ScreenShare size={18} />
           <strong>{t('ssGoLiveTitle')}</strong>
@@ -90,12 +95,13 @@ function GoLiveDialog({ share }: { share: Ts6ShareController }) {
 
         <div className="ss-field">
           <span>{t('ssQuality')}</span>
-          <div className="ss-seg">
+          <div className="ss-seg" role="group" aria-label={t('ssQuality')} data-dialog-body>
             {QUALITIES.map((q) => (
               <button
                 key={q}
                 type="button"
                 className={q === quality ? 'on' : ''}
+                aria-pressed={q === quality}
                 onClick={() => setQuality(q)}
               >
                 {t(`ssQ_${q}` as 'ssQ_source')}
@@ -106,12 +112,13 @@ function GoLiveDialog({ share }: { share: Ts6ShareController }) {
 
         <div className="ss-field">
           <span>{t('ssFps')}</span>
-          <div className="ss-seg">
+          <div className="ss-seg" role="group" aria-label={t('ssFps')}>
             {([30, 60] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 className={value === fps ? 'on' : ''}
+                aria-pressed={value === fps}
                 onClick={() => setFps(value)}
               >
                 {`${value} fps`}
@@ -136,7 +143,8 @@ function GoLiveDialog({ share }: { share: Ts6ShareController }) {
           </button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

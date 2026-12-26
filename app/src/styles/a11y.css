@@ -1,0 +1,54 @@
+/* Shared by both looks: keyboard, touch and medium-width behaviour. */
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---- Chat: back to the newest message ---- */
+.jump-anchor { position: relative; height: 0; z-index: 20; }
+.jump-latest {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 34px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 99px; background: var(--bg-modal); color: var(--text);
+  box-shadow: var(--shadow); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.jump-latest.has-new { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+/* ---- Role colour button beside a group heading ---- */
+.members h4, .mp-list h5 { display: flex; align-items: center; gap: 4px; }
+.role-color-btn {
+  display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 7px; background: none; color: inherit; opacity: 0.55; cursor: pointer;
+}
+.members h4 .role-color-btn { margin-inline-start: auto; }
+.role-color-btn:hover, .role-color-btn:focus-visible { opacity: 1; background: var(--bg-hover); }
+
+/* ---- Touch screens: there is no hover, so one button opens all message actions ---- */
+@media (hover: none), (pointer: coarse) {
+  .msg { padding-inline-end: 52px; }
+  .msg .msg-actions { opacity: 1; }
+  .msg-actions .icon-btn:not(.msg-more) { display: none; }
+  .msg-actions .icon-btn.msg-more { width: 40px; height: 40px; }
+  .ctx-item { min-height: 44px; }
+  .role-color-btn { width: 40px; height: 40px; opacity: 1; }
+}
+
+/* ---- Members between phone and desktop widths ---- */
+.head-members { display: none; }
+@media (max-width: 1000px) {
+  .phone-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgb(0 0 0 / 0.35); }
+}
+@media (min-width: 681px) and (max-width: 1000px) {
+  .head-members { display: inline-flex; }
+  :root:not([data-ui='neo']) .shell > .members.open {
+    display: flex; flex-direction: column; position: fixed; z-index: 40; inset-block: 0; inset-inline: auto 0;
+    width: min(280px, calc(100vw - 120px)); height: auto; max-height: none; margin: 8px; align-self: auto;
+    overflow-y: auto; background: var(--bg-pane); box-shadow: var(--shadow);
+  }
+}
+/* The new look has its own member panel above 680px. */
+:root[data-ui='neo'] .head-members { display: none; }
+
+/* The chat takes the height it is given and scrolls inside: without this a long room
+   stretched the whole page and pushed the message box out of the window. */
+.chat-with-share, .chat-with-share > .chat, .pm-body > .chat { min-height: 0; }

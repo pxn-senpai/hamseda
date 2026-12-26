@@ -23,6 +23,38 @@ interface Props {
 export function ContextMenu({ x, y, items, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
+  // Where the focus was when the menu opened, so it can go back there.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+
+  const usable = () => [...(ref.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? [])];
+  const restore = () => {
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  };
+
+  // The first item that can be used gets the focus.
+  useEffect(() => {
+    usable()[0]?.focus({ preventScroll: true });
+    return () => {
+      // Closed from inside the menu (not by clicking somewhere else): give the focus back.
+      const at = document.activeElement;
+      if (!at || at === document.body) restore();
+    };
+  }, [x, y]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const list = usable();
+    const at = list.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (i: number) => list[(i + list.length) % list.length]?.focus();
+    if (e.key === 'ArrowDown') go(at + 1);
+    else if (e.key === 'ArrowUp') go(at < 0 ? -1 : at - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(-1);
+    else if (e.key === 'Escape' || e.key === 'Tab') {
+      restore();
+      onClose();
+    } else return;
+    e.preventDefault();
+  };
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -38,17 +70,21 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
       if (!ref.current?.contains(e.target as Node)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+    };
+    // Scrolling inside a long menu must not close it.
+    const onScroll = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) onClose();
     };
     window.addEventListener('mousedown', onDown);
     window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onClose);
-    window.addEventListener('scroll', onClose, true);
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onClose);
-      window.removeEventListener('scroll', onClose, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [onClose]);
 
@@ -60,6 +96,7 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
       role="menu"
       style={{ left: pos.left, top: pos.top }}
       onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={onKeyDown}
     >
       {items.map((it, i) =>
         it === 'sep' ? (
@@ -69,9 +106,12 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
             key={i}
             type="button"
             role="menuitem"
+            tabIndex={-1}
             className={`ctx-item${it.danger ? ' danger' : ''}`}
             disabled={it.disabled}
             onClick={() => {
+              // Focus goes back first, so an action that opens a field or dialog can take it.
+              restore();
               onClose();
               it.onSelect?.();
             }}

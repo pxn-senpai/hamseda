@@ -1,6 +1,24 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.109': {
+    fa: [
+      'پنجره‌ها و منوها با کیبورد بهتر کار می‌کنند (Tab، کلیدهای جهت، Esc)',
+      'چت وقتی پیام‌های قدیمی را می‌خوانی دیگر نمی‌پرد؛ دکمه‌ی «پیام تازه» اضافه شد. گفت‌وگوی طولانی دیگر کادر پیام را از پنجره بیرون نمی‌برد',
+      'کنار واکنش، ویرایش، پنهان و حذف پیام نوشته می‌شود که فقط روی همین دستگاه است',
+      'لیست اعضا در پنجره‌ی متوسط هم در دسترس است؛ تنظیمات ظاهر جدید در صفحه‌ی کوچک جا می‌شود؛ پنل اعضا در انگلیسی چپ‌چین است',
+      'روی گوشی و تبلت دکمه‌ی «⋯» کنار پیام؛ دکمه‌ی رنگ گروه؛ دکمه‌ی «+N» برای پیام‌های خصوصی بیشتر',
+      'لینوکس (Hyprland): راهنما و تست کلید صحبت در تنظیمات میکروفون',
+    ],
+    en: [
+      'Dialogs and menus work better with the keyboard (Tab, arrow keys, Esc)',
+      'The chat no longer jumps while you read older messages; a new-messages button was added. A long chat no longer pushes the message box out of the window',
+      'Reactions, edits, hiding and deleting now say they apply to this device only',
+      'The member list is reachable on medium windows; new-look settings fit small screens; the member panel is left-to-right in English',
+      'On touch screens every message has a "⋯" button; a role colour button; a "+N" button for more private chats',
+      'Linux (Hyprland): push-to-talk help and key test in microphone settings',
+    ],
+  },
   '0.2.108': {
     fa: [
       'ظاهر جدید: لیست اعضا به شکل پنل شناور؛ با جستجو، فیلتر (همه، در اتاق من، در حال صحبت، دور از دستگاه)، گروه‌بندی و دکمه‌های پیام و رفتن به اتاق کاربر',

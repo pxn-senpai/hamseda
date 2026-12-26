@@ -260,9 +260,6 @@
 :root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head h2,
 :root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head strong { font-size: 40px !important; letter-spacing: -1.2px; }
 :root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body { padding: 18px 48px 40px !important; }
-:root[data-ui='neo'][data-theme] .st-wrap { display: grid !important; grid-template-columns: 240px minmax(0, 1fr) !important; gap: 36px !important; height: 100%; }
-:root[data-ui='neo'][data-theme] .st-nav { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 4px; }
-:root[data-ui='neo'][data-theme] .st-nav button { padding: 12px 16px !important; font-size: 15px; }
 :root[data-ui='neo'][data-theme] .st-body { max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
 :root[data-ui='neo'][data-theme] .st-body .field > span:first-child { font-size: 15px; font-weight: 800; }
 :root[data-ui='neo'][data-theme] .st-body .hint { color: #8b8b96; }
@@ -311,7 +308,27 @@
 :root[data-ui='neo'][data-theme] .st-body input[type='checkbox']:checked { background: #c8f542; border-color: #c8f542; }
 :root[data-ui='neo'][data-theme] .st-body input[type='checkbox']:checked::before { inset-inline-start: 23px; background: #10130a; }
 :root[data-ui='neo'][data-theme] .st-body .select-row { display: flex !important; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 14px 18px !important; font-weight: 600; }
-:root[data-ui='neo'][data-theme] .st-nav { padding-inline-end: 12px; border-inline-end: 1px solid #2a2a32 !important; }
+/* Settings: side menu on wide windows, a wrapping row of tabs on narrow ones. */
+@media (min-width: 861px) {
+  :root[data-ui='neo'][data-theme] .st-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 36px; height: 100%; }
+  :root[data-ui='neo'][data-theme] .st-nav { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 4px; padding-inline-end: 12px; border-inline-end: 1px solid #2a2a32; }
+  :root[data-ui='neo'][data-theme] .st-nav button { padding: 12px 16px !important; font-size: 15px; }
+}
+@media (max-width: 860px) {
+  :root[data-ui='neo'][data-theme] .st-wrap { display: flex; flex-direction: column; gap: 14px; height: auto; }
+  :root[data-ui='neo'][data-theme] .st-nav { flex-direction: row; flex-wrap: wrap; width: auto; gap: 6px; padding: 0 0 10px; border: 0; border-bottom: 1px solid #2a2a32; }
+  :root[data-ui='neo'][data-theme] .st-nav button { min-height: 40px; padding: 8px 12px !important; font-size: 13px; }
+  :root[data-ui='neo'][data-theme] .st-nav button.on { box-shadow: inset 0 -3px 0 #c8f542 !important; }
+  :root[data-ui='neo'][data-theme] .st-body { width: 100%; max-width: none; min-width: 0; }
+}
+@media (min-width: 861px) {
+  :root[data-ui='neo'][data-theme][dir='ltr'] .st-nav button.on { box-shadow: inset 3px 0 0 #c8f542 !important; }
+}
+@media (max-width: 680px) {
+  :root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head { padding: 16px 16px 0 !important; }
+  :root[data-ui='neo'][data-theme] .modal.modal-glass .modal-head h2 { font-size: 28px !important; }
+  :root[data-ui='neo'][data-theme] .modal.modal-glass .modal-body { padding: 14px 16px 28px !important; }
+}
 
 /* ---- New look: the home page, built from scratch (NeoHome) ---- */
 .nh-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -353,6 +370,7 @@
 .nh-count b { color: #f4f3ee; font-size: 44px; font-weight: 800; letter-spacing: -2px; margin-inline-end: 4px; }
 .nh-count em { font-style: normal; color: #c8f542; font-weight: 800; }
 .nh-search { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #16161a; border: 1px solid #2a2a32; color: #8b8b96; }
+.nh-search:focus-within { border-color: #c8f542; outline: 2px solid #c8f542; outline-offset: 2px; }
 .nh-search input { flex: 1; background: none; border: 0; outline: 0; color: #f4f3ee; font: inherit; min-width: 0; }
 .nh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; overflow-y: auto; flex: 1; min-height: 0; }
 .nh-row { position: relative; border-top: 1px solid #2a2a32; display: flex; align-items: center; }
@@ -620,17 +638,16 @@
 /* ---- Members panel (new look, desktop) ---- */
 @media (min-width: 681px) {
   :root[data-ui='neo'] .mp-fab {
-    position: fixed; top: 15px; left: 24px; z-index: 30; display: flex; align-items: center; gap: 8px;
+    position: fixed; top: 15px; inset-inline-end: 24px; z-index: 30; display: flex; align-items: center; gap: 8px;
     border: 1px solid #2a2a32; background: #1e1e24; color: #f4f3ee; border-radius: 99px;
     padding: 7px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   :root[data-ui='neo'] .mp-fab.on { background: #c8f542; color: #10130a; border-color: #c8f542; }
-  :root[data-ui='neo'][data-members='open'] .left-col { padding-inline-start: 344px; }
   .mp {
-    position: fixed; top: 76px; bottom: 16px; right: 16px; width: 316px; z-index: 25;
+    position: fixed; top: 76px; bottom: 16px; inset-inline-start: 16px; width: min(316px, calc(100vw - var(--neo-chat) - 32px)); z-index: 31;
     background: #16161a; border: 1px solid #2a2a32; border-radius: 22px; color: #f4f3ee;
     display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.55);
-    direction: rtl; font-family: inherit;
+    font-family: inherit;
   }
   .mp-head { padding: 18px 18px 12px; }
   .mp-title { display: flex; align-items: baseline; gap: 8px; }
@@ -639,7 +656,7 @@
   .mp-x { margin-inline-start: auto; align-self: center; background: none; border: 0; color: #8b8b96; cursor: pointer; display: grid; place-items: center; }
   .mp-x:hover { color: #f4f3ee; }
   .mp-search { margin-top: 12px; display: flex; align-items: center; gap: 8px; background: #1e1e24; border: 1px solid #2a2a32; border-radius: 12px; padding: 8px 12px; color: #8b8b96; }
-  .mp-search:focus-within { border-color: #c8f542; }
+  .mp-search:focus-within { border-color: #c8f542; outline: 2px solid #c8f542; outline-offset: 1px; }
   .mp-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #f4f3ee; font: inherit; font-size: 13px; }
   .mp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .mp-chips button { font: inherit; font-size: 12px; padding: 4px 11px; border-radius: 99px; border: 1px solid #2a2a32; background: none; color: #8b8b96; cursor: pointer; }
@@ -668,4 +685,16 @@
   .mp-act button { width: 28px; height: 28px; border-radius: 9px; background: #2a2a32; border: 0; color: #f4f3ee; display: grid; place-items: center; cursor: pointer; }
   .mp-act button:hover { background: #c8f542; color: #10130a; }
   .mp-none { color: #8b8b96; text-align: center; padding: 28px 0; font-size: 13px; }
+}
+
+/* The panel makes room for itself only where the rooms still fit beside it; below that it floats over them. */
+@media (min-width: 1200px) {
+  :root[data-ui='neo'][data-members='open'] .left-col { padding-inline-start: 344px; }
+}
+@media (min-width: 681px) {
+  /* Room for the members button at the end of the top bar. */
+  :root[data-ui='neo'] .shell > .rail { padding-inline-end: 190px; }
+  /* English: the chat is on the right, so the voice bar and the fold arrow mirror. */
+  :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: calc(50% - var(--neo-chat) / 2); }
+  :root[data-ui='neo'][dir='ltr'] .chat-fold svg { transform: scaleX(-1); }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, ChevronLeft, Paperclip, FolderDown, Volume2, Plus, Folder, Pencil, EyeOff } from 'lucide-react';
+import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy, Pin, MessageCircle, ChevronLeft, Paperclip, FolderDown, Volume2, Plus, Folder, Pencil, EyeOff, ArrowDown, MoreHorizontal, Users } from 'lucide-react';
 import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
@@ -10,6 +10,7 @@ import { ClientAvatar } from './ClientAvatar';
 import { Avatar } from './Avatar';
 import { EmojiPicker } from './EmojiPicker';
 import { GifPicker } from './GifPicker';
+import { appendedAfter, useStickToBottom } from '../lib/useStickToBottom';
 
 /** A message that is only a link to a GIF from Giphy is shown as the picture. */
 function gifUrl(text: string): string | null {
@@ -81,6 +82,11 @@ interface Reaction {
 
 interface Props {
   channel: Channel | null;
+  /** Tells conversations apart, also two rooms with the same number on two servers. */
+  conversationKey: string;
+  /** Opens the member drawer (window widths where the list is not beside the chat). */
+  onToggleMembers?: () => void;
+  membersOpen?: boolean;
   messages: ChatMessage[];
   selfId: number;
   /** Your own nickname, used to find @mentions. */
@@ -120,10 +126,9 @@ function narrowScreen(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 680px)').matches;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles, conversationKey, onToggleMembers, membersOpen }: Props) {
   const { t, lang, uiStyle } = useSettings();
   const [draft, setDraft] = useState('');
-  const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [panel, setPanel] = useState<'emoji' | 'gif' | 'file' | 'pad' | null>(null);
   const [folder, setFolder] = useState('/');
@@ -170,12 +175,10 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
     setArmedMsg(null);
     setReplyTo(null);
     setMenu(null);
-  }, [channel?.id, privateWith]);
+  }, [conversationKey]);
 
-  // Keep the newest message in view.
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [messages.length, channel?.id]);
+  // Follow new messages only while the reader is at the bottom.
+  const scroll = useStickToBottom(conversationKey, messages, selfId);
 
   // New look: the chat column can be folded away. The choice is remembered.
   const [chatOpen, setChatOpen] = useState(() => {
@@ -186,7 +189,8 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
     }
   });
   const [missed, setMissed] = useState(0);
-  const lastCount = useRef(messages.length);
+  // What had already arrived, to count only messages that are new in this conversation.
+  const seen = useRef({ key: conversationKey, lastId: messages.at(-1)?.id });
   useEffect(() => {
     document.documentElement.dataset.chat = chatOpen ? 'open' : 'closed';
     try {
@@ -197,10 +201,15 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
     if (chatOpen) setMissed(0);
   }, [chatOpen]);
   useEffect(() => {
-    const added = messages.length - lastCount.current;
-    lastCount.current = messages.length;
+    const before = seen.current;
+    seen.current = { key: conversationKey, lastId: messages.at(-1)?.id };
+    if (before.key !== conversationKey) {
+      setMissed(0);
+      return;
+    }
+    const added = appendedAfter(messages, before.lastId).length;
     if (!chatOpen && added > 0) setMissed((n) => n + added);
-  }, [messages.length, chatOpen]);
+  }, [messages, chatOpen, conversationKey]);
   useEffect(() => {
     if (uiStyle !== 'neo') return;
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -249,6 +258,27 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
     setDraft('');
   };
 
+  // Every action on a message: opened by right click, or by the "more" button (touch, keyboard).
+  const openMenu = (m: ChatMessage, x: number, y: number) => {
+    const local = t('localOnly');
+    const items: MenuEntry[] = [
+      { label: t('reply'), icon: <CornerUpLeft size={15} />, onSelect: () => { setReplyTo(m); inputRef.current?.focus(); } },
+      { label: t('copyText'), icon: <Copy size={15} />, onSelect: () => navigator.clipboard?.writeText(m.text).catch(() => {}) },
+      { label: t('copyMsgId'), icon: <Hash size={15} />, onSelect: () => navigator.clipboard?.writeText(m.id).catch(() => {}) },
+      { label: t('react'), icon: <SmilePlus size={15} />, hint: local, onSelect: () => setReactFor(m.id) },
+      ...(m.fromSelf || m.from.id === selfId
+        ? [{ label: t('editMsg'), icon: <Pencil size={15} />, hint: local, onSelect: () => setEditing({ id: m.id, text: m.text }) }]
+        : []),
+      { label: t('hideMsg'), icon: <EyeOff size={15} />, hint: local, onSelect: () => setHiddenIds((prev) => new Set(prev).add(m.id)) },
+      'sep',
+      { label: t('pinMsg'), icon: <Pin size={15} />, disabled: true, hint: t('needsServer') },
+    ];
+    if (privateWith && onDeleteMessage) {
+      items.push({ label: t('deleteMsg'), icon: <Trash2 size={15} />, hint: local, danger: true, onSelect: () => onDeleteMessage(m.id) });
+    }
+    setMenu({ x, y, items });
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter sends, Shift+Enter makes a new line. Do not send while an IME is composing (Persian/Arabic keyboards).
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -291,6 +321,18 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
           </>
         )}
         <div className="chat-head-tools">
+          {onToggleMembers && (
+            <button
+              type="button"
+              className="icon-btn head-members"
+              aria-label={t('members')}
+              title={t('members')}
+              aria-expanded={membersOpen}
+              onClick={onToggleMembers}
+            >
+              <Users size={18} />
+            </button>
+          )}
           {uiStyle === 'neo' && (
             <button type="button" className="chat-fold" onClick={() => setChatOpen(false)} aria-label={t('chatClose')} title={t('chatClose') + ' (Ctrl+B)'}>
               <ChevronLeft size={18} />
@@ -332,7 +374,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         </div>
       </header>
 
-      <div className="chat-scroll">
+      <div className="chat-scroll" ref={scroll.ref} onScroll={scroll.onScroll} onLoad={scroll.onContentLoad}>
         {privateWith ? (
           <div className="chat-start private">
             <Avatar name={privateWith} size={76} />
@@ -372,22 +414,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                 className={`msg${grouped ? ' grouped' : ''}${m.fromSelf || m.from.id === selfId ? ' mine' : ''}${mentioned ? ' mention' : ''}`}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  const items: MenuEntry[] = [
-                    { label: t('reply'), icon: <CornerUpLeft size={15} />, onSelect: () => { setReplyTo(m); inputRef.current?.focus(); } },
-                    { label: t('copyText'), icon: <Copy size={15} />, onSelect: () => navigator.clipboard?.writeText(m.text).catch(() => {}) },
-                    { label: t('copyMsgId'), icon: <Hash size={15} />, onSelect: () => navigator.clipboard?.writeText(m.id).catch(() => {}) },
-                    { label: t('react'), icon: <SmilePlus size={15} />, onSelect: () => setReactFor(m.id) },
-                    ...(m.fromSelf || m.from.id === selfId
-                      ? [{ label: t('editMsg'), icon: <Pencil size={15} />, onSelect: () => setEditing({ id: m.id, text: m.text }) }]
-                      : []),
-                    { label: t('hideMsg'), icon: <EyeOff size={15} />, onSelect: () => setHiddenIds((prev) => new Set(prev).add(m.id)) },
-                    'sep',
-                    { label: t('pinMsg'), icon: <Pin size={15} />, disabled: true, hint: t('needsServer') },
-                  ];
-                  if (privateWith && onDeleteMessage) {
-                    items.push({ label: t('deleteMsg'), icon: <Trash2 size={15} />, danger: true, onSelect: () => onDeleteMessage(m.id) });
-                  }
-                  setMenu({ x: e.clientX, y: e.clientY, items });
+                  openMenu(m, e.clientX, e.clientY);
                 }}
               >
                 {grouped ? (
@@ -462,8 +489,8 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label={t('react')}
-                    title={t('react')}
+                    aria-label={`${t('react')} (${t('localOnly')})`}
+                    title={`${t('react')} (${t('localOnly')})`}
                     onClick={() => setReactFor((cur) => (cur === m.id ? null : m.id))}
                   >
                     <SmilePlus size={16} />
@@ -472,8 +499,8 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                     <button
                       type="button"
                       className={`icon-btn msg-del${armedMsg === m.id ? ' armed' : ''}`}
-                      aria-label={armedMsg === m.id ? t('deleteConfirm') : t('deleteMsg')}
-                      title={armedMsg === m.id ? t('deleteConfirm') : t('deleteMsg')}
+                      aria-label={armedMsg === m.id ? t('deleteConfirm') : `${t('deleteMsg')} (${t('localOnly')})`}
+                      title={armedMsg === m.id ? t('deleteConfirm') : `${t('deleteMsg')} (${t('localOnly')})`}
                       onClick={() => {
                         if (armedMsg === m.id) {
                           setArmedMsg(null);
@@ -487,6 +514,19 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                       {armedMsg === m.id ? t('deleteConfirm') : <Trash2 size={15} />}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="icon-btn msg-more"
+                    aria-label={t('msgMore')}
+                    title={t('msgMore')}
+                    aria-haspopup="menu"
+                    onClick={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      openMenu(m, r.left, r.bottom + 4);
+                    }}
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
                 </div>
                 {reactFor === m.id && (
                   <div className="react-anchor">
@@ -503,7 +543,18 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
             </div>
           );
         })}
-        <div ref={endRef} />
+      </div>
+
+      <div className="jump-anchor">
+        {scroll.away && (
+          <button type="button" className={`jump-latest${scroll.unread ? ' has-new' : ''}`} onClick={scroll.toBottom}>
+            <ArrowDown size={15} />
+            {scroll.unread ? `${scroll.unread} ${t('newMessages')}` : t('jumpLatest')}
+          </button>
+        )}
+        <span className="sr-only" role="status">
+          {scroll.unread ? `${scroll.unread} ${t('newMessages')}` : ''}
+        </span>
       </div>
 
       <form className="composer" onSubmit={submit}>

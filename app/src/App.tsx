@@ -744,6 +744,7 @@ export function App() {
               {pmWith !== null ? (
                 <ChatArea
                   channel={null}
+                  conversationKey={`${active.config.id}:pm:${pmWith}`}
                   selfName={self?.nickname ?? active.config.nickname}
                   privateWith={personName(active, pmWith)}
                   messages={active.privateMessages?.[pmWith] ?? []}
@@ -850,6 +851,9 @@ export function App() {
               {!readOnly && <Ts6ShareStage share={ts6} />}
               <ChatArea
                 channel={pmWith !== null ? null : channel}
+                conversationKey={`${active.config.id}:${pmWith !== null ? `pm:${pmWith}` : channelId}`}
+                onToggleMembers={snap ? () => setMembersOpen((o) => !o) : undefined}
+                membersOpen={membersOpen}
                 selfName={self?.nickname ?? active.config.nickname}
                 privateWith={pmWith !== null ? personName(active, pmWith) : undefined}
                 messages={
@@ -897,6 +901,7 @@ export function App() {
             )}
             {snap && <MemberList
                 className={membersOpen ? 'open' : undefined}
+                onCloseDrawer={() => setMembersOpen(false)}
                 clients={snap.clients}
                 groups={snap.groups}
                 groupIcons={active.groupIcons ?? {}}

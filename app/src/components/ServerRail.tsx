@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { AudioLines, MessageCircle, Plus } from 'lucide-react';
+import { ContextMenu } from './ContextMenu';
 import { useSettings } from '../settings';
 import { hash, initial } from '../lib/util';
 import type { ServerState } from '../types';
@@ -27,6 +29,10 @@ interface Props {
 
 export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, onOpenPrivate, pmUnread }: Props) {
   const { t } = useSettings();
+  // Only a few chats get their own button; the rest open from a menu.
+  const [more, setMore] = useState<{ x: number; y: number } | null>(null);
+  const shownDms = dms.slice(0, 8);
+  const otherDms = dms.slice(8);
   return (
     <nav className="rail" aria-label={t('appName')}>
       <div className="rail-group rail-group-top">
@@ -44,7 +50,7 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
       </button>
       </div>
       <div className="rail-group rail-group-servers">
-      {dms.slice(0, 8).map((d) => (
+      {shownDms.map((d) => (
         <button
           key={d.key}
           className="rail-item dm"
@@ -57,6 +63,35 @@ export function ServerRail({ servers, activeId, onSelect, onAdd, dms, onOpenDm, 
           {d.unread > 0 && <span className="rail-badge">{d.unread}</span>}
         </button>
       ))}
+      {otherDms.length > 0 && (
+        <button
+          type="button"
+          className="rail-item dm more"
+          aria-haspopup="menu"
+          aria-expanded={more !== null}
+          data-tip={t('moreChats')}
+          aria-label={`${t('moreChats')} (${otherDms.length})`}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMore({ x: r.left, y: r.bottom + 6 });
+          }}
+        >
+          <span className="rail-letter">+{otherDms.length}</span>
+        </button>
+      )}
+      {more && otherDms.length > 0 && (
+        <ContextMenu
+          x={more.x}
+          y={more.y}
+          onClose={() => setMore(null)}
+          items={otherDms.map((d) => ({
+            label: d.name,
+            icon: <MessageCircle size={15} />,
+            hint: d.unread > 0 ? String(d.unread) : undefined,
+            onSelect: () => onOpenDm(d.connId, d.clientId),
+          }))}
+        />
+      )}
       {dms.length > 0 && <div className="rail-sep" />}
       {servers.map(({ config, status }) => (
         <button

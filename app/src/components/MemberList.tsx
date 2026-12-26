@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
 import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
-import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Search, Users, Volume2, X } from 'lucide-react';
+import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Palette, Search, Users, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import { roleColor, sortGroupsByRank } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
 import { ClientAvatar } from './ClientAvatar';
@@ -12,6 +13,8 @@ import { ProfileCard } from './ProfileCard';
 interface Props {
   /** Extra class, used by the phone drawer. */
   className?: string;
+  /** Closes the drawer (Escape). */
+  onCloseDrawer?: () => void;
   clients: Client[];
   groups: Group[];
   /** Server group icons by icon id (data URLs). */
@@ -36,7 +39,7 @@ function isBot(c: Client, botNames: string[]): boolean {
   return botNames.some((n) => n.trim().toLowerCase() === nick);
 }
 
-export function MemberList({ className, clients, groups, groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
+export function MemberList({ className, onCloseDrawer, clients, groups, groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
   const { t, botNames, setBotNames, uiStyle } = useSettings();
 
   // New look on desktop: members live in a floating panel that can be opened and closed.
@@ -47,7 +50,19 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
-  const neoPanel = uiStyle === 'neo' && wide && !className;
+  const neoPanel = uiStyle === 'neo' && wide;
+  // Narrower windows show the list as a drawer, which behaves like a dialog.
+  // On a wide window the classic list sits beside the chat again, so it is not a drawer there.
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 1000px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1000px)');
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const drawer = !neoPanel && narrow && className === 'open';
+  const drawerRef = useRef<HTMLElement>(null);
+  useDialogFocus(drawerRef, () => onCloseDrawer?.(), { active: drawer, isolate: false });
   const [panelOpen, setPanelOpen] = useState(() => {
     try {
       return localStorage.getItem('hamseda.membersOpen') === '1';
@@ -56,6 +71,12 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
     }
   });
   const [q, setQ] = useState('');
+  const fabRef = useRef<HTMLButtonElement>(null);
+  // Closing from inside the panel puts the focus back on the button that opens it.
+  const closePanel = () => {
+    setPanelOpen(false);
+    fabRef.current?.focus();
+  };
   const [filter, setFilter] = useState<'all' | 'room' | 'talk' | 'away'>('all');
   useEffect(() => {
     try {
@@ -131,6 +152,22 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
   const myChannel = clients.find((c) => c.isSelf)?.channelId;
   const openClient = open?.client;
 
+  // The colour of a role can be changed from its heading, by right click or by this button.
+  const groupOf = (s: Section) => groups.find((g) => String(g.id) === s.key);
+  const colorButton = (s: Section) => {
+    const group = groupOf(s);
+    if (!group) return null;
+    const label = `${t('roleColor')}: ${group.name}`;
+    return (
+      <button type="button" className="role-color-btn" aria-label={label} title={label} aria-haspopup="dialog" onClick={() => setColorFor(group.name)}>
+        <Palette size={13} />
+      </button>
+    );
+  };
+  const colorPicker = colorFor && (
+    <RoleColorPicker roleName={colorFor} onClose={() => setColorFor(null)} onChanged={() => setRoleRev((n) => n + 1)} />
+  );
+
   if (neoPanel) {
     const needle = q.trim().toLowerCase();
     const match = (c: Client) => {
@@ -203,18 +240,18 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
     ];
     return (
       <>
-        <button type="button" className={`mp-fab${panelOpen ? ' on' : ''}`} onClick={() => setPanelOpen((o) => !o)} aria-expanded={panelOpen}>
+        <button ref={fabRef} type="button" className={`mp-fab${panelOpen ? ' on' : ''}`} onClick={() => setPanelOpen((o) => !o)} aria-expanded={panelOpen}>
           <Users size={15} />
           {t('members')} · {clients.length} {t('memOnline')}
         </button>
         {panelOpen &&
           createPortal(
-            <aside className="mp" aria-label={t('members')}>
+            <aside className="mp" aria-label={t('members')} onKeyDown={(e) => e.key === 'Escape' && !e.defaultPrevented && closePanel()}>
               <header className="mp-head">
                 <div className="mp-title">
                   <b>{t('members')}</b>
                   <span>{clients.length}</span>
-                  <button type="button" className="mp-x" aria-label={t('chatClose')} onClick={() => setPanelOpen(false)}>
+                  <button type="button" className="mp-x" aria-label={t('closeLabel')} onClick={closePanel}>
                     <X size={16} />
                   </button>
                 </div>
@@ -239,7 +276,16 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
                 )}
                 {groupsShown.map((sec) => (
                   <section key={sec.key}>
-                    <h5>{sec.title}<em>{sec.members.length}</em></h5>
+                    <h5
+                      onContextMenu={(e) => {
+                        const group = groupOf(sec);
+                        if (!group) return;
+                        e.preventDefault();
+                        setColorFor(group.name);
+                      }}
+                    >
+                      {sec.title}<em>{sec.members.length}</em>{colorButton(sec)}
+                    </h5>
                     <ul>{sec.members.map((m) => row(m.client, m.color))}</ul>
                   </section>
                 ))}
@@ -248,6 +294,7 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
             </aside>,
             document.body,
           )}
+        {colorPicker}
         {open && openClient && createPortal(
           <ProfileCard
             client={openClient}
@@ -270,18 +317,25 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
   }
 
   return (
-    <aside className={`members${className ? ` ${className}` : ''}`} aria-label={t('members')}>
+    <aside
+      className={`members${className ? ` ${className}` : ''}`}
+      aria-label={t('members')}
+      ref={drawerRef}
+      tabIndex={-1}
+      {...(drawer ? { role: 'dialog', 'aria-modal': true } : {})}
+    >
       {sections.map((s) => (
         <section key={s.key}>
           <h4
             onContextMenu={(e) => {
-              const group = groups.find((g) => g.name === s.title);
+              const group = groupOf(s);
               if (!group) return;
               e.preventDefault();
               setColorFor(group.name);
             }}
           >
             {s.title} <span>{s.members.length}</span>
+            {colorButton(s)}
           </h4>
           <ul>
             {s.members.map(({ client: c, color }) => (
@@ -326,13 +380,7 @@ export function MemberList({ className, clients, groups, groupIcons, channels, p
         </section>
       ))}
 
-      {colorFor && (
-        <RoleColorPicker
-          roleName={colorFor}
-          onClose={() => setColorFor(null)}
-          onChanged={() => setRoleRev((n) => n + 1)}
-        />
-      )}
+      {colorPicker}
 
       {open && openClient && createPortal(
         <ProfileCard

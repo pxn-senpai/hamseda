@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Hash, User } from 'lucide-react';
 import { useSettings } from '../settings';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import type { Channel, Client } from '../types';
 
 type Item = { kind: 'channel'; id: number; label: string } | { kind: 'user'; id: number; label: string };
@@ -20,6 +21,8 @@ export function QuickSwitch({ channels, clients, onChannel, onUser, onClose }: P
   const { t } = useSettings();
   const [q, setQ] = useState('');
   const [index, setIndex] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef, onClose);
 
   const items = useMemo<Item[]>(() => {
     const needle = q.trim().toLowerCase();
@@ -40,8 +43,7 @@ export function QuickSwitch({ channels, clients, onChannel, onUser, onClose }: P
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape') onClose();
-    else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setIndex((i) => Math.min(i + 1, items.length - 1));
     } else if (e.key === 'ArrowUp') {
@@ -55,7 +57,7 @@ export function QuickSwitch({ channels, clients, onChannel, onUser, onClose }: P
 
   return (
     <div className="quick-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="quick-box" role="dialog" aria-label={t('quickSwitch')}>
+      <div className="quick-box" role="dialog" aria-modal="true" aria-label={t('quickSwitch')} ref={boxRef} tabIndex={-1}>
         <input
           autoFocus
           value={q}
