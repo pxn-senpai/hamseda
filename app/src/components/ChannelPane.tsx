@@ -15,7 +15,7 @@ import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Client, Group, ServerState } from '../types';
-import { roleColor, sortGroupsByRank, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
+import { roleColor, sortGroupsByRank, rankGroups, spacerAlign, spacerLabel, spacerRepeats, isArtLabel, rankInitial } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
@@ -110,6 +110,7 @@ export function ChannelPane({
     return map;
   }, [snap]);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
+  const badgeGroups = useMemo(() => rankGroups(sortedGroups), [sortedGroups]);
 
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -348,7 +349,7 @@ export function ChannelPane({
                           <span className="u-main">
                             <span className="u-name">{u.nickname}</span>
                             {(() => {
-                              const roles = sortedGroups.filter((g) => u.groupIds.includes(g.id));
+                              const roles = badgeGroups.filter((g) => u.groupIds.includes(g.id));
                               if (roles.length === 0) return null;
                               return (
                                 <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
@@ -357,7 +358,7 @@ export function ChannelPane({
                                       {g.iconId && groupIcons[g.iconId] ? (
                                         <img src={groupIcons[g.iconId]} alt={g.name} />
                                       ) : (
-                                        g.name.charAt(0).toUpperCase()
+                                        rankInitial(g.name)
                                       )}
                                     </i>
                                   ))}

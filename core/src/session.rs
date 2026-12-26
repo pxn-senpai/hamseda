@@ -262,6 +262,7 @@ async fn run(
 	let mut avatar_handles: HashMap<FiletransferHandle, (u16, String)> = HashMap::new();
 	let avatar_done: Arc<Mutex<HashSet<u16>>> = Arc::new(Mutex::new(HashSet::new()));
 	let mut icon_queue: std::collections::VecDeque<u32> = Default::default();
+	let mut fetch_icon_turn = false;
 	let mut icon_tries: HashMap<u32, u8> = HashMap::new();
 	let mut icon_downloads: HashMap<FiletransferHandle, u32> = HashMap::new();
 	let icon_done: Arc<Mutex<HashSet<u32>>> = Arc::new(Mutex::new(HashSet::new()));
@@ -290,7 +291,7 @@ async fn run(
 					Some(Ok(StreamItem::Audio(packet))) => Step::Audio(packet),
 					Some(Ok(StreamItem::FileDownload(handle, result))) => Step::Download(handle, result),
 					Some(Ok(StreamItem::FileUpload(handle, result))) => Step::Upload(handle, result),
-					Some(Ok(StreamItem::FiletransferFailed(handle, _))) => Step::TransferFailed(handle),
+					Some(Ok(StreamItem::FiletransferFailed(handle, e))) => Step::TransferFailed(handle, is_permanent_transfer_error(&e)),
 					Some(Ok(_)) => Step::Other,
 					Some(Err(e)) => Step::Failed(e.to_string()),
 					None => Step::Closed,
@@ -501,21 +502,33 @@ async fn run(
 					});
 				}
 			}
-			Step::TransferFailed(handle) => {
+			Step::TransferFailed(handle, permanent) => {
 				// No avatar on the server for that person, or the transfer broke. Show the letter.
 				if let Some((client_id, avatar)) = avatar_handles.remove(&handle) {
     					downloads.remove(&handle);
-    					let tries = avatar_tries.entry((client_id, avatar.clone())).or_insert(0);
-    					if *tries < 2 {
-    						*tries += 1;
-    						avatar_queue.push_back((client_id, avatar));
+    					if permanent {
+    						if let Ok(mut done) = avatar_done.lock() {
+    							done.insert(client_id);
+    						}
+    					} else {
+    						let tries = avatar_tries.entry((client_id, avatar.clone())).or_insert(0);
+    						if *tries < 2 {
+    							*tries += 1;
+    							avatar_queue.push_back((client_id, avatar));
+    						}
     					}
     				}
     				if let Some(icon_id) = icon_downloads.remove(&handle) {
-    					let tries = icon_tries.entry(icon_id).or_insert(0);
-    					if *tries < 2 {
-    						*tries += 1;
-    						icon_queue.push_back(icon_id);
+    					if permanent {
+    						if let Ok(mut done) = icon_done.lock() {
+    							done.insert(icon_id);
+    						}
+    					} else {
+    						let tries = icon_tries.entry(icon_id).or_insert(0);
+    						if *tries < 2 {
+    							*tries += 1;
+    							icon_queue.push_back(icon_id);
+    						}
     					}
     				}
     				uploads.remove(&handle);
@@ -567,7 +580,17 @@ async fn run(
     				if !connected {
     					continue;
     				}
-    				if let Some((client_id, avatar)) = avatar_queue.pop_front() {
+    				// Rank icons and avatars share the one-at-a-time transfer slot. Alternate so
+    				// a busy server's avatar queue cannot starve the rank icons.
+    				let prefer_icon = !icon_queue.is_empty() && (avatar_queue.is_empty() || fetch_icon_turn);
+    				fetch_icon_turn = !fetch_icon_turn;
+    				if prefer_icon {
+    					if let Some(icon_id) = icon_queue.pop_front() {
+    						if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
+    							icon_downloads.insert(handle, icon_id);
+    						}
+    					}
+    				} else if let Some((client_id, avatar)) = avatar_queue.pop_front() {
     					let done = avatar_done.lock().map(|d| d.contains(&client_id)).unwrap_or(true);
     					if !done {
     						if let Ok(handle) = con.download_file(ChannelId(0), &format!("/avatar_{avatar}"), None, None) {
@@ -635,6 +658,18 @@ async fn next_audio_error(errors: Option<&mut mpsc::UnboundedReceiver<String>>) 
 	}
 }
 
+/// Missing files are permanent: retrying an avatar or icon that the server does not have
+/// only floods the transfer slot and delays the rest of the queue.
+fn is_permanent_transfer_error(err: &tsclientlib::Error) -> bool {
+	matches!(
+		err,
+		tsclientlib::Error::CommandError(tsclientlib::CommandError {
+			error: tsclientlib::TsError::FileNotFound | tsclientlib::TsError::FileInvalidPath,
+			..
+		})
+	)
+}
+
 /// What the connection loop woke up for.
 enum Step {
 	Book(Vec<BookEvent>),
@@ -651,7 +686,7 @@ enum Step {
 	Action(Option<Action>),
 	Download(FiletransferHandle, FileDownloadResult),
 	Upload(FiletransferHandle, tsclientlib::FileUploadResult),
-	TransferFailed(FiletransferHandle),
+	TransferFailed(FiletransferHandle, bool),
 	StreamCommand(String, Vec<(String, String)>),
 	CommandError(String),
 }
@@ -1037,12 +1072,21 @@ fn queue_group_icons(
 	let have = done.lock().map(|d| d.clone()).unwrap_or_default();
 	let queued: HashSet<u32> = queue.iter().copied().collect();
 	let wanted: Vec<u32> = match con.get_state() {
-		Ok(state) => state
-			.server_groups
-			.values()
-			.filter(|g| crate::snapshot::is_normal_group(g) && g.icon.0 != 0)
-			.map(|g| g.icon.0)
-			.collect(),
+		Ok(state) => {
+			let used: HashSet<u64> = state
+				.clients
+				.values()
+				.flat_map(|c| c.server_groups.iter().map(|g| g.0))
+				.collect();
+			let mut groups: Vec<_> = state
+				.server_groups
+				.values()
+				.filter(|g| crate::snapshot::is_normal_group(g) && g.icon.0 != 0)
+				.collect();
+			// Icons of ranks people are actually wearing come first, then by rank order.
+			groups.sort_by_key(|g| (!used.contains(&g.id.0), g.sort_id, g.id.0));
+			groups.into_iter().map(|g| g.icon.0).collect()
+		}
 		Err(_) => return,
 	};
 	for icon_id in wanted {

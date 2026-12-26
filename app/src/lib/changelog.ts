@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.115': {
+    fa: [
+      'نمایش رنک کاربران درست شد: فقط گروه‌هایی که آیکون رنک دارند به‌عنوان نشان نمایش داده می‌شوند و گروه‌های تزئینی بدون آیکون دیگر به‌جای رنک نشان داده نمی‌شوند',
+      'کاربران در لیست اعضا بر اساس بالاترین رنک دارای آیکون گروه‌بندی می‌شوند',
+      'آیکون‌های گروه‌ها زودتر از آواتارها دانلود می‌شوند و خطای «فایل پیدا نشد» دیگر بی‌نهایت بار تکرار نمی‌شود',
+      'اگر آیکون رنک روی سرور موجود نباشد، حرف اول نام رنک بدون نمادهای تزئینی نمایش داده می‌شود',
+    ],
+    en: [
+      'User rank display fixed: only groups with a rank icon are shown as badges, and decorative groups without icons no longer appear as ranks',
+      'Members are grouped in the member list by their highest ranked group that has an icon',
+      'Group icons are fetched alongside avatars, and "file not found" errors are no longer retried endlessly',
+      'If a rank icon is missing on the server, the first letter of the rank name is shown without decorative symbols',
+    ],
+  },
   '0.2.114': {
     fa: [
       'پوک کاربران دیگر حالا نمایش داده می‌شود: پیام پوک به‌صورت اعلان داخل برنامه و نوتیفیکیشن دسکتاپ نشان داده می‌شود',

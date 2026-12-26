@@ -5,7 +5,7 @@ import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Palette, Search, Users, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import { useDialogFocus } from '../lib/useDialogFocus';
-import { roleColor, sortGroupsByRank } from '../lib/util';
+import { roleColor, sortGroupsByRank, rankGroups, rankInitial } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { ProfileCard } from './ProfileCard';
@@ -103,10 +103,11 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
   const [roleRev, setRoleRev] = useState(0);
   const [colorFor, setColorFor] = useState<string | null>(null);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
-  const rankOf = useMemo(() => new Map(sortedGroups.map((g, i) => [g.id, i])), [sortedGroups]);
+  const badgeGroups = useMemo(() => rankGroups(sortedGroups), [sortedGroups]);
+  const rankOf = useMemo(() => new Map(badgeGroups.map((g, i) => [g.id, i])), [badgeGroups]);
 
   const sections = useMemo<Section[]>(() => {
-    const sorted = sortedGroups;
+    const sorted = badgeGroups;
     const rank = rankOf;
 
     // Each person is listed once, under their most important role.
@@ -124,7 +125,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
         buckets.set(key, { key: String(key), title: group ? group.name : t('online'), members: [] });
       }
       const override = group ? getRoleColorOverride(group.name) : undefined;
-      buckets.get(key)!.members.push({ client, color: override ?? roleColor(group, sorted) });
+      buckets.get(key)!.members.push({ client, color: override ?? roleColor(group, sortedGroups) });
     }
 
     const list = [...buckets.entries()]
@@ -146,7 +147,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
       });
     }
     return list;
-  }, [clients, groups, botNames, t, roleRev, sortedGroups, rankOf]);
+  }, [clients, groups, botNames, t, roleRev, sortedGroups, badgeGroups, rankOf]);
 
   const channelName = (id: number) => channels.find((c) => c.id === id)?.name ?? '';
   const myChannel = clients.find((c) => c.isSelf)?.channelId;
@@ -356,13 +357,13 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
                       {c.nickname}
                     </span>
                     {(() => {
-                      const roles = sortedGroups.filter((g) => c.groupIds.includes(g.id));
+                      const roles = badgeGroups.filter((g) => c.groupIds.includes(g.id));
                       if (roles.length === 0) return null;
                       return (
                         <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
                           {roles.slice(0, 3).map((g) => (
                             <i key={g.id} style={{ background: roleColor(g, sortedGroups) }}>
-                              {g.iconId && groupIcons[g.iconId] ? <img src={groupIcons[g.iconId]} alt="" /> : g.name.charAt(0).toUpperCase()}
+                              {g.iconId && groupIcons[g.iconId] ? <img src={groupIcons[g.iconId]} alt="" /> : rankInitial(g.name)}
                             </i>
                           ))}
                           {roles.length > 3 && <i className="more">+{roles.length - 3}</i>}
