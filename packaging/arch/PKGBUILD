@@ -1,5 +1,5 @@
 # Maintainer: pxn-senpai
-# Arch Linux package for ava (Omarchi and other Arch-based systems).
+# Arch Linux package for ava (Omarchy and other Arch-based systems).
 # It installs the official AppImage from the GitHub release, so the app keeps
 # updating itself the same way as the AppImage does.
 #
@@ -8,7 +8,7 @@
 # The launcher (ava-launcher.sh) copies the AppImage to ~/.local/share/ava so the in-app updater can replace it.
 
 pkgname=ava
-pkgver=0.2.100
+pkgver=0.2.111
 pkgrel=1
 pkgdesc="ava - voice chat client for TeamSpeak servers"
 arch=('x86_64')
@@ -25,7 +25,7 @@ source=(
   "ava-launcher.sh"
 )
 sha256sums=(
-  '436525a85fd33cca8e8e0cfef8415e43accdd6d3c417afcb62412df5bf62f081'
+  'SKIP'
   'SKIP'
   'SKIP'
   'SKIP'

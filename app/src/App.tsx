@@ -40,6 +40,7 @@ import { RelayShareButton } from './components/RelayShareButton';
 import { useTs6Share } from './lib/ts6share';
 import { UserPanel } from './components/UserPanel';
 import { ConnectDialog } from './components/ConnectDialog';
+import { JoinPasswordDialog } from './components/JoinPasswordDialog';
 import { VaultLock } from './components/VaultLock';
 import { useVault } from './lib/vault';
 const SettingsDialog = lazy(() => import('./components/SettingsDialog').then(m => ({ default: m.SettingsDialog })));
@@ -583,20 +584,21 @@ export function App() {
     }
   }, [unreadTotal, desktopNotify, t]);
 
-  // Joining a channel: a password-protected or full channel is not joined; a short notice says why.
+  // Joining a channel: a full channel is not joined; a password-protected one asks for the password.
+  const [joinPass, setJoinPass] = useState<{ connId: string; channelId: number; name: string } | null>(null);
   const tryJoin = (channelId: number) => {
     if (!active || !canInteract) return;
     const chan = active.snapshot?.channels.find((c) => c.id === channelId);
     const clients = active.snapshot?.clients ?? [];
     const inside = clients.some((c) => c.id === active.snapshot?.selfId && c.channelId === channelId);
     if (chan && !inside) {
-      if (chan.password) {
-        showToast(t('joinLocked'));
-        return;
-      }
       const count = clients.filter((c) => c.channelId === channelId).length;
       if (chan.maxClients && count >= chan.maxClients) {
         showToast(t('joinFull'));
+        return;
+      }
+      if (chan.password) {
+        setJoinPass({ connId: active.config.id, channelId, name: chan.name });
         return;
       }
     }
@@ -926,6 +928,16 @@ export function App() {
         <Suspense fallback={null}>
           <SettingsDialog onClose={() => setDialog(null)} onClearPrivate={clearAllPrivate} />
         </Suspense>
+      )}
+      {joinPass && (
+        <JoinPasswordDialog
+          channelName={joinPass.name}
+          onJoin={(password) => {
+            send({ type: 'joinChannel', connId: joinPass.connId, channelId: joinPass.channelId, password });
+            setJoinPass(null);
+          }}
+          onClose={() => setJoinPass(null)}
+        />
       )}
 
       {toast && (

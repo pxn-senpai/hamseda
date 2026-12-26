@@ -176,6 +176,7 @@ export class ScreenSharer extends Session {
 			this.opts.callbacks?.onError?.('the room already has 4 viewers');
 			return;
 		}
+		this.dropPeer(viewerId);
 		const pc = this.makePeer(viewerId);
 		for (const track of this.stream.getTracks()) pc.addTrack(track, this.stream);
 		// Limit the upload per viewer so the stream does not flood a slow connection.
@@ -196,6 +197,7 @@ export class ScreenSharer extends Session {
 	}
 
 	stop() {
+		if (this.closed) return;
 		this.stream?.getTracks().forEach((t) => t.stop());
 		this.stream = null;
 		super.stop();
@@ -232,6 +234,7 @@ export class ScreenViewer extends Session {
 	}
 
 	private async answer(sharerId: string, sdp: RTCSessionDescriptionInit) {
+		this.dropPeer(sharerId);
 		const pc = this.makePeer(sharerId);
 		pc.ontrack = (e) => {
 			const [stream] = e.streams;

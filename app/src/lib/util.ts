@@ -18,9 +18,9 @@ export function avatarColor(name: string): string {
 }
 
 /** Sorts server groups from the highest rank down.
- *  TeamSpeak gives a group with a higher `sortid` a higher place, so a bigger number is a higher rank. */
+ *  TeamSpeak's `i_group_sort_id` puts lower values first, so a smaller number is a higher rank. */
 export function sortGroupsByRank(groups: Group[]): Group[] {
-  return [...groups].sort((a, b) => b.sortId - a.sortId || a.id - b.id);
+  return [...groups].sort((a, b) => a.sortId - b.sortId || a.id - b.id);
 }
 
 // TeamSpeak groups have no color, so Hamseda picks one locally by importance.

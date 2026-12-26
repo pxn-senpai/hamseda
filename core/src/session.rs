@@ -259,10 +259,11 @@ async fn run(
 	let mut avatar_queue: std::collections::VecDeque<(u16, String)> = Default::default();
 	let mut avatar_tries: HashMap<(u16, String), u8> = HashMap::new();
 	let mut avatar_handles: HashMap<FiletransferHandle, (u16, String)> = HashMap::new();
-	let mut avatar_done: Arc<Mutex<HashSet<u16>>> = Arc::new(Mutex::new(HashSet::new()));
+	let avatar_done: Arc<Mutex<HashSet<u16>>> = Arc::new(Mutex::new(HashSet::new()));
 	let mut icon_queue: std::collections::VecDeque<u32> = Default::default();
 	let mut icon_tries: HashMap<u32, u8> = HashMap::new();
 	let mut icon_downloads: HashMap<FiletransferHandle, u32> = HashMap::new();
+	let icon_done: Arc<Mutex<HashSet<u32>>> = Arc::new(Mutex::new(HashSet::new()));
 	let mut fetch_tick = tokio::time::interval(FETCH_TICK);
 	// The server group list is asked for once per connection, and again when the book shows
 	// a rank id we do not know yet (a group made after we connected).
@@ -339,7 +340,7 @@ async fn run(
 					snapshot: snap,
 				});
 				queue_avatars(&mut con, &mut avatar_queue, &mut avatar_tries, &avatar_done);
-				queue_group_icons(&mut con, &mut icon_queue, &mut icon_tries);
+				queue_group_icons(&mut con, &mut icon_queue, &mut icon_tries, &icon_done);
 			}
 			Step::Message(msg) => {
 				match &msg {
@@ -479,7 +480,13 @@ async fn run(
 						avatar_done.clone(),
 					));
 				} else if let Some(icon_id) = icon_downloads.remove(&handle) {
-					tokio::spawn(read_group_icon(events.clone(), conn_id.to_owned(), icon_id, result));
+					tokio::spawn(read_group_icon(
+						events.clone(),
+						conn_id.to_owned(),
+						icon_id,
+						result,
+						icon_done.clone(),
+					));
 				} else if let Some(name) = file_downloads.remove(&handle) {
 					tokio::spawn(save_file(events.clone(), conn_id.to_owned(), name, result));
 				}
@@ -938,7 +945,7 @@ fn queue_avatars(
 		if queued.contains(&key) {
 			continue;
 		}
-		if tries.get(&key).copied().unwrap_or(0) > 2 {
+		if tries.get(&key).copied().unwrap_or(0) >= 2 {
 			continue;
 		}
 		queue.push_back(key);
@@ -957,7 +964,9 @@ fn queue_group_icons(
 	con: &mut Connection,
 	queue: &mut std::collections::VecDeque<u32>,
 	tries: &mut HashMap<u32, u8>,
+	done: &Arc<Mutex<HashSet<u32>>>,
 ) {
+	let have = done.lock().map(|d| d.clone()).unwrap_or_default();
 	let queued: HashSet<u32> = queue.iter().copied().collect();
 	let wanted: Vec<u32> = match con.get_state() {
 		Ok(state) => state
@@ -969,7 +978,7 @@ fn queue_group_icons(
 		Err(_) => return,
 	};
 	for icon_id in wanted {
-		if queued.contains(&icon_id) || tries.get(&icon_id).copied().unwrap_or(0) > 2 {
+		if have.contains(&icon_id) || queued.contains(&icon_id) || tries.get(&icon_id).copied().unwrap_or(0) >= 2 {
 			continue;
 		}
 		queue.push_back(icon_id);
@@ -982,17 +991,28 @@ async fn read_group_icon(
 	conn_id: String,
 	icon_id: u32,
 	result: FileDownloadResult,
+	done: Arc<Mutex<HashSet<u32>>>,
 ) {
+	let finish = |done: &Arc<Mutex<HashSet<u32>>>| {
+		if let Ok(mut d) = done.lock() {
+			d.insert(icon_id);
+		}
+	};
 	let size = result.size as usize;
 	if size == 0 || size > MAX_AVATAR_BYTES {
+		finish(&done);
 		return;
 	}
 	let mut stream = result.stream;
 	let mut bytes = vec![0u8; size];
 	match tokio::time::timeout(std::time::Duration::from_secs(20), stream.read_exact(&mut bytes)).await {
 		Ok(Ok(_)) => {}
-		_ => return,
+		_ => {
+			finish(&done);
+			return;
+		}
 	}
+	finish(&done);
 	let _ = events.send(Event::GroupIcon {
 		conn_id,
 		icon_id,
@@ -1008,8 +1028,14 @@ async fn read_avatar(
 	result: FileDownloadResult,
 	done: Arc<Mutex<HashSet<u16>>>,
 ) {
+	let finish = |done: &Arc<Mutex<HashSet<u16>>>| {
+		if let Ok(mut d) = done.lock() {
+			d.insert(client_id);
+		}
+	};
 	let size = result.size as usize;
 	if size == 0 || size > MAX_AVATAR_BYTES {
+		finish(&done);
 		return;
 	}
 	let mut stream = result.stream;
@@ -1017,11 +1043,12 @@ async fn read_avatar(
 	// A server that stops sending must not keep this task (and its connection) open forever.
 	match tokio::time::timeout(std::time::Duration::from_secs(20), stream.read_exact(&mut bytes)).await {
 		Ok(Ok(_)) => {}
-		_ => return,
+		_ => {
+			finish(&done);
+			return;
+		}
 	}
-	if let Ok(mut d) = done.lock() {
-		d.insert(client_id);
-	}
+	finish(&done);
 	let _ = events.send(Event::Avatar {
 		conn_id,
 		client_id,

@@ -29,21 +29,25 @@ export function loadPads(): PadClip[] {
   return read();
 }
 
-// Reads the length of a WAV file from its header, in seconds (0 when unknown).
+// Reads the length of a WAV file from its header, in seconds (0 when unknown or damaged).
 export function wavSeconds(bytes: Uint8Array): number {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.length < 44 || String.fromCharCode(...bytes.slice(0, 4)) !== 'RIFF') return 0;
-  let at = 12;
-  let byteRate = 0;
-  let dataSize = 0;
-  while (at + 8 <= bytes.length) {
-    const id = String.fromCharCode(...bytes.slice(at, at + 4));
-    const size = view.getUint32(at + 4, true);
-    if (id === 'fmt ') byteRate = view.getUint32(at + 16, true);
-    if (id === 'data') dataSize = size;
-    at += 8 + size + (size & 1);
+  try {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 44 || String.fromCharCode(...bytes.slice(0, 4)) !== 'RIFF') return 0;
+    let at = 12;
+    let byteRate = 0;
+    let dataSize = 0;
+    while (at + 8 <= bytes.length) {
+      const id = String.fromCharCode(...bytes.slice(at, at + 4));
+      const size = view.getUint32(at + 4, true);
+      if (id === 'fmt ') byteRate = view.getUint32(at + 16, true);
+      if (id === 'data') dataSize = size;
+      at += 8 + size + (size & 1);
+    }
+    return byteRate > 0 ? dataSize / byteRate : 0;
+  } catch {
+    return 0;
   }
-  return byteRate > 0 ? dataSize / byteRate : 0;
 }
 
 export async function addPad(file: File): Promise<{ ok: true; clip: PadClip } | { ok: false; reason: 'big' | 'full' | 'save' | 'type' }> {

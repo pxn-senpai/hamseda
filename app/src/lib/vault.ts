@@ -30,8 +30,12 @@ export const vaultRestorePreview = (fileName: string, backupPassword: string, fr
   invoke<string[]>('vault_restore_preview', { fileName, backupPassword, fromDownloads });
 export const vaultRestoreApply = (choices: Record<string, 'keep' | 'backup'>) =>
   invoke<number>('vault_restore_apply', { choices });
-export const vaultResetFromBackup = (fileName: string, backupPassword: string, newPassword: string) =>
-  invoke<number>('vault_reset_from_backup', { fileName, backupPassword, newPassword });
+export const vaultResetFromBackup = (
+  fileName: string,
+  backupPassword: string,
+  newPassword: string,
+  fromDownloads = false,
+) => invoke<number>('vault_reset_from_backup', { fileName, backupPassword, newPassword, fromDownloads });
 
 /** Seconds the backend asks us to wait, from an error text like "wait 4 seconds". Otherwise 0. */
 export function waitSecondsFrom(error: unknown): number {

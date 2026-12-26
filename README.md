@@ -16,7 +16,7 @@
 |---|---|---|
 | ویندوز | `ava_<نسخه>_x64-setup.exe` | نصب‌کننده‌ی معمولی |
 | لینوکس (AppImage) | `ava_<نسخه>_amd64.AppImage` | اجرایی کن و باز کن. برای اجرا به FUSE 2 نیاز است |
-| Arch / Omarchi | `packaging/arch/PKGBUILD` | با `makepkg -si` نصب می‌شود (همان AppImage رسمی) |
+| Arch / Omarchy | `packaging/arch/PKGBUILD` | با `makepkg -si` نصب می‌شود (همان AppImage رسمی) |
 
 همه‌ی فایل‌ها در صفحه‌ی **Releases** هستند. نسخه‌ی نصب‌شده خودش از تنظیمات → به‌روزرسانی آپدیت می‌شود.
 

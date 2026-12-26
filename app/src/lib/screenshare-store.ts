@@ -44,13 +44,21 @@ function keyFor(message: string): ShareErrorKey {
 }
 
 function stopSharer() {
-	sharer?.stop();
+	const current = sharer;
 	sharer = null;
+	current?.stop();
 }
 
 function stopViewer() {
-	viewer?.stop();
+	const current = viewer;
 	viewer = null;
+	current?.stop();
+}
+
+function failShare(error: ShareErrorKey) {
+	stopSharer();
+	stopViewer();
+	set({ mode: 'idle', room: null, stream: null, viewers: 0, error });
 }
 
 export function stopShare() {
@@ -70,15 +78,22 @@ export async function startShare(room: string, signalUrl: string): Promise<void>
 		callbacks: {
 			onViewerCount: (viewers) => set({ viewers }),
 			onError: (message) => set({ error: keyFor(message) }),
+			onStatus: (text) => {
+				if (sharer !== next) return;
+				if (text === 'stopped') stopShare();
+				else if (text === 'signalling connection closed') failShare('connection');
+			},
 		},
 	});
 	sharer = next;
 	set({ mode: 'starting', room, error: null });
 	try {
 		await next.start();
+		if (sharer !== next) return;
 		set({ mode: 'sharing', stream: next.previewStream });
 	} catch (err) {
 		// The user closed the screen picker, or the signalling server is unreachable.
+		if (sharer !== next) return;
 		const cancelled = err instanceof DOMException && err.name === 'NotAllowedError';
 		stopSharer();
 		set({ mode: 'idle', room: null, error: cancelled ? 'cancelled' : 'connection' });
@@ -94,9 +109,20 @@ export async function watchShare(room: string, signalUrl: string): Promise<void>
 		room,
 		peerId,
 		callbacks: {
-			onStream: (stream) => set({ mode: 'watching', stream, error: null }),
+			onStream: (stream) => {
+				if (viewer !== next) return;
+				set({ mode: 'watching', stream, error: null });
+			},
 			onError: (message) => set({ error: keyFor(message) }),
-			onEnded: () => stopShare(),
+			onStatus: (text) => {
+				if (viewer !== next) return;
+				if (text === 'nobody is sharing') set({ error: 'nobody' });
+				else if (text === 'signalling connection closed') failShare('connection');
+			},
+			onEnded: () => {
+				if (viewer !== next) return;
+				stopShare();
+			},
 		},
 	});
 	viewer = next;
@@ -104,6 +130,7 @@ export async function watchShare(room: string, signalUrl: string): Promise<void>
 	try {
 		await next.start();
 	} catch {
+		if (viewer !== next) return;
 		stopViewer();
 		set({ mode: 'idle', room: null, error: 'connection' });
 	}

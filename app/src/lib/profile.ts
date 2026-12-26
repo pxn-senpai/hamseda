@@ -43,6 +43,7 @@ export function readPicture(file: File): Promise<string> {
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
+        URL.revokeObjectURL(url);
         reject(new Error('no canvas'));
         return;
       }

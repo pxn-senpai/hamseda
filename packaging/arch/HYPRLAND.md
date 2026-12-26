@@ -1,4 +1,4 @@
-# Push-to-talk on Hyprland (Omarchi)
+# Push-to-talk on Hyprland (Omarchy)
 
 On Wayland, ava cannot grab a key while another window has the focus.
 Instead, Hyprland sends the key to ava with a command. ava must already be running.

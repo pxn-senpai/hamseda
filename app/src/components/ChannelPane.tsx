@@ -24,6 +24,7 @@ import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
 import { ChannelDialog, type ChannelMode } from './ChannelDialog';
 import { QueryPanel } from './QueryPanel';
+import { IS_DESKTOP } from '../bridge';
 
 interface Props {
   server: ServerState;
@@ -142,9 +143,11 @@ export function ChannelPane({
             <>
               <div className="menu-cover" onClick={() => setMenuOpen(false)} />
               <ul className="menu" role="menu" onClick={() => setMenuOpen(false)}>
-                <li role="menuitem" onClick={() => setQueryOpen(true)}>
-                  {t('queryOpen')}
-                </li>
+                {IS_DESKTOP && (
+                  <li role="menuitem" onClick={() => setQueryOpen(true)}>
+                    {t('queryOpen')}
+                  </li>
+                )}
                 {server.status === 'connected' || server.status === 'connecting' ? (
                   <li role="menuitem" onClick={onDisconnect}>
                     {t('disconnect')}
@@ -447,7 +450,7 @@ export function ChannelPane({
           />
         );
       })()}
-      {queryOpen && <QueryPanel server={server.config} onClose={() => setQueryOpen(false)} />}
+      {IS_DESKTOP && queryOpen && <QueryPanel server={server.config} onClose={() => setQueryOpen(false)} />}
       {chDialog && (
         <ChannelDialog
           mode={chDialog.mode}

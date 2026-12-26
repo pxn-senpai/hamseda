@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `connect` | `connId`, `mode` (`demo` یا `serverquery`), `address`, `port`, `nickname`, `password?`, `query?` | وصل شو. اگر `connId` از قبل باز بود، اتصال قبلی بسته می‌شود. |
 | `disconnect` | `connId` | قطع کن. |
-| `joinChannel` | `connId`, `channelId` | برو به کانال. |
+| `joinChannel` | `connId`, `channelId`, `password?` | برو به کانال. رمز برای کانال‌های رمزدار. |
 | `setSelfState` | `connId`, `inputMuted?`, `outputMuted?` | میکروفون یا صدای خودت را قطع/وصل کن. |
 | `sendMessage` | `connId`, `channelId`, `text` | پیام بفرست (حداکثر ۱۰۰۰ کاراکتر). |
 
@@ -39,3 +39,21 @@ message: { id, from: { id, nickname }, text, ts (میلی‌ثانیه) }
 - کانال‌های `[cspacer]عنوان` در رابط به‌صورت عنوان دسته نشان داده می‌شوند.
 - حالت ServerQuery فقط‌مشاهده است؛ پیام‌هایی مثل `joinChannel` با `notice` کد `read-only` جواب داده می‌شوند.
 - پل فقط از مبدأهای مجاز (پیش‌فرض `localhost:5173`) می‌پذیرد تا سایت‌های دیگر نتوانند به آن وصل شوند.
+
+## حالت دسکتاپ (هسته‌ی Rust)
+
+در برنامه‌ی دسکتاپ (Tauri) رابط مستقیم با هسته‌ی Rust حرف می‌زند، نه با پل Node. دو فرمان Tauri جای پیام‌های بالا را می‌گیرند:
+
+| فرمان | آرگومان‌ها | معنی |
+| --- | --- | --- |
+| `connect_server` | `connId`, `address`, `port`, `nickname`, `password?` | وصل شدن به سرور TeamSpeak. |
+| `send_action` | `connId`, `action` | فرستادن یک کنش (همان پیام‌های «از رابط به پل»). |
+
+`action` شکل همان پیام‌های جدول اول را دارد، با این تفاوت‌ها:
+
+- `joinChannel` به `{ type: 'join', channelId, password? }` تبدیل می‌شود.
+- `setSelfState` به `{ type: 'setMuted', inputMuted?, outputMuted? }` تبدیل می‌شود.
+- `sendMessage` به `{ type: 'chat', target: { kind: 'channel' }, text }` و `sendPrivate` به `{ type: 'chat', target: { kind: 'client', clientId }, text }` تبدیل می‌شود.
+- کنش‌های دیگر (`ptt`, `setAudioDevices`, `setTransmit`, `setMicGain`, `setNoiseSuppression`, `setEchoCancel`, `setMicHighPass`, `setNoiseAmount`, `setSpeakerVolume`, `setSpeakerLimiter`, `setClientVolume`, `setAvatar`, `playSound`, `poke`, `kick`, `ban`, `moveClient`, `setAway`, `requestTalkPower`, `grantTalkPower`, `usePrivilegeKey`, `listFiles`, `whisperToggle`, `whisperClear`, `createChannel`, `editChannel`, `deleteChannel`, `sendFile`, `fetchFile`, `streamRequest`, `disconnect`) با همان نام و فیلدها فرستاده می‌شوند.
+
+هسته رویدادها را با همان شکل «از پل به رابط» برمی‌گرداند (`status`, `snapshot`, `notice`, `message`). چند رویداد فقط در هسته‌ی دسکتاپ وجود دارد: `talking` (فهرست شناسه‌ی کسانی که الان صحبت می‌کنند)، `groupIcon` و `avatar` (تصویر به‌صورت `data:` URL)، `fileList` (فهرست فایل‌های یک پوشه) و `whisperTargets` (هدف‌های ویسپر).

@@ -23,7 +23,6 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
   const [address, setAddress] = useState(initial?.address ?? (defaultMode === 'demo' ? 'demo.local' : ''));
   const [port, setPort] = useState(String(initial?.port ?? 9987));
   const [password, setPassword] = useState(initial?.password ?? '');
-  const [remember, setRemember] = useState(initial?.rememberPassword ?? false);
   // Servers saved by older versions may have no `query` at all, so read it defensively.
   const savedQuery = initial?.query;
   const [queryPort, setQueryPort] = useState(String(savedQuery?.port ?? 10011));
@@ -60,7 +59,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
       // Every server uses the one name from the profile page.
       nickname: loadDisplayName() ?? initial?.nickname ?? 'Guest',
       password: password || undefined,
-      rememberPassword: remember,
+      rememberPassword: false,
       query: {
         port: queryPortNum,
         protocol: queryProtocol,
@@ -140,13 +139,6 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
                 <label className="cn-f">
                   <span className="cn-lab">{t('password')}</span>
                   <input type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
-                </label>
-                <label className="cn-switch">
-                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                  <span>
-                    {t('savePassword')}
-                    <small>{t('savePasswordWarn')}</small>
-                  </span>
                 </label>
               </div>
             </div>
@@ -321,14 +313,6 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
             </label>
           </fieldset>
         )}
-
-        <label className="check">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          <span>
-            {t('savePassword')}
-            <small>{t('savePasswordWarn')}</small>
-          </span>
-        </label>
 
         {error && <p className="form-error">{error}</p>}
       </form>

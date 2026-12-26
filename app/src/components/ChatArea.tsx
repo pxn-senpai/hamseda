@@ -642,7 +642,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
               aria-label={t('fileGet')}
               title={t('fileGet')}
               onClick={() => {
-                onFetchFile?.(fetchName.trim());
+                onFetchFile?.(fetchName.trim(), folder);
                 setFetchName('');
                 setPanel(null);
               }}

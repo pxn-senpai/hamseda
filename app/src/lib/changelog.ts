@@ -1,6 +1,34 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.111': {
+    fa: [
+      'ترتیب گروه‌ها درست شد: گروه با رتبه‌ی بالاتر (عدد کمتر) اول نشان داده می‌شود',
+      'اشتراک‌گذاری صفحه: اتصال WebSocket در نسخه‌ی دسکتاپ درست کار می‌کند و بستن یا خطای اشتراک دیگر وضعیت را گیر نمی‌اندازد',
+      'مرورگر فایل‌ها حالا پوشه‌ی فعلی را درست باز می‌کند و دانلود دستی فایل از همان پوشه انجام می‌شود',
+      'آواتار و آیکون گروهی که سرور نمی‌دهد دیگر بی‌نهایت بار تلاش نمی‌کند',
+      'کانال رمزدار: پنجره‌ی رمز نمایش داده می‌شود و ورود به کانال ممکن است',
+      'گزینه‌ی «رمزها را ذخیره کن» که کار نمی‌کرد برداشته شد',
+      'پنل Query فقط در نسخه‌ی دسکتاپ نمایش داده می‌شود',
+      'بازنشانی رمز اصلی از فایل پشتیبان داخل پوشه‌ی Downloads هم کار می‌کند',
+      'وضعیت اتصال هنگام وصل دوباره کامل پاک می‌شود (فایل‌ها، آیکون‌ها، ویسپر)',
+      'رفع چند خطای کوچک: صدای پد، نشت حافظه‌ی عکس پروفایل، پیام‌های تکراری کانال در حالت دمو، و وابستگی‌های امنیتی به‌روز',
+      'نسخه‌ها هماهنگ شدند و مستندات به‌روز شد',
+    ],
+    en: [
+      'Group order fixed: the higher-ranked group (lower number) now comes first',
+      'Screen sharing: the WebSocket connection works in the desktop app, and stopping or losing a share no longer leaves the state stuck',
+      'The file browser now opens the current folder correctly, and manual file download uses that folder',
+      'Avatars and group icons the server does not provide are no longer retried forever',
+      'Password-protected channels: a password prompt is shown and joining works',
+      'The "Remember passwords" option that did nothing was removed',
+      'The Query panel is only shown in the desktop app',
+      'Resetting the master password from a backup in the Downloads folder now works',
+      'Reconnecting now clears all connection state (files, icons, whisper)',
+      'Small fixes: sound-pad audio, profile-picture memory leak, duplicate channel messages in demo mode, and updated security dependencies',
+      'Versions are in sync and docs are updated',
+    ],
+  },
   '0.2.110': {
     fa: ['مرتب‌سازی داخلی استایل‌های ظاهر جدید؛ ظاهر و کار برنامه فرقی نکرده است'],
     en: ['Internal clean-up of the new look styles; nothing should look or work differently'],

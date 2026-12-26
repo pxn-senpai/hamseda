@@ -808,9 +808,15 @@ fn vault_reset_from_backup(
 	file_name: String,
 	backup_password: String,
 	new_password: String,
+	from_downloads: Option<bool>,
 ) -> Result<usize, String> {
 	vault::check_password(&new_password).map_err(err)?;
-	let data = std::fs::read(backup_path(&app, &file_name)?).map_err(err)?;
+	let path = if from_downloads == Some(true) {
+		download_backup_path(&file_name)?
+	} else {
+		backup_path(&app, &file_name)?
+	};
+	let data = std::fs::read(path).map_err(err)?;
 	let plain = password_attempt(&state, true, || vault::open_backup(&backup_password, &data).map_err(err))?;
 	let bundle = vault::parse_bundle(&plain).map_err(err)?;
 

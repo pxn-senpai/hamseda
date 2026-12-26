@@ -1,10 +1,11 @@
 //! Checks the rank order the member list relies on: the snapshot sends groups highest
 //! rank first, and a member belongs to their most important group, not their last one.
 
-/// Groups as `sortGroupsByRank` orders them: bigger `sortId` first.
+/// Groups as `sortGroupsByRank` orders them: smaller `sortId` first (TeamSpeak's
+/// `i_group_sort_id` gives lower values a higher rank).
 fn sorted(groups: &[(u64, i32)]) -> Vec<u64> {
 	let mut out: Vec<(u64, i32)> = groups.to_vec();
-	out.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+	out.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
 	out.into_iter().map(|(id, _)| id).collect()
 }
 
@@ -15,7 +16,7 @@ fn best_group(sorted_ids: &[u64], member: &[u64]) -> Option<u64> {
 
 #[test]
 fn a_member_belongs_to_their_highest_rank() {
-	let groups = [(7, 70), (9, 5), (4, 20)]; // Admin, Guest, Moderator
+	let groups = [(7, 1), (9, 70), (4, 20)]; // Admin, Guest, Moderator
 	let order = sorted(&groups);
 	assert_eq!(order, vec![7, 4, 9], "highest rank first");
 

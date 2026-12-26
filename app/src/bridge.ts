@@ -138,6 +138,11 @@ function reducer(state: Servers, action: Action): Servers {
                     messages: {},
                     avatars: {},
                     talkingIds: undefined,
+                    files: undefined,
+                    filesPath: undefined,
+                    whisperTo: undefined,
+                    groupIcons: undefined,
+                    streamCommands: undefined,
                     privateArchive: persistable(s),
                     privateMessages: {},
                     pmKeys: {},
@@ -551,7 +556,7 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
     case 'disconnect':
       return { type: 'disconnect' };
     case 'joinChannel':
-      return { type: 'join', channelId: msg.channelId };
+      return { type: 'join', channelId: msg.channelId, password: msg.password };
     case 'setSelfState':
       return {
         type: 'setMuted',
@@ -608,7 +613,7 @@ export function toCoreAction(msg: Record<string, unknown>): Record<string, unkno
     case 'usePrivilegeKey':
       return { type: 'usePrivilegeKey', token: msg.token };
     case 'listFiles':
-      return { type: 'listFiles' };
+      return { type: 'listFiles', path: msg.path };
     case 'whisperToggle':
       return { type: 'whisperToggle', clientId: msg.clientId };
     case 'whisperClear':

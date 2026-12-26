@@ -172,12 +172,12 @@ export function createDemoSession(opts, send) {
       if (msg.type === 'joinChannel') {
         const ch = state.channels.find((c) => c.id === msg.channelId && !c.isSpacer);
         if (!ch) return;
-        if (ch.password) {
+        if (ch.password && !msg.password) {
           send({
             type: 'notice',
             connId,
             code: 'channel-password',
-            message: 'This channel needs a password (not supported in the demo).',
+            message: 'This channel needs a password.',
           });
           return;
         }

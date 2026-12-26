@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSettings } from '../settings';
-import { vaultListBackups, vaultResetFromBackup, vaultUnlock, waitSecondsFrom, VAULT_MIN_CHARS } from '../lib/vault';
+import { vaultListBackups, vaultListDownloads, vaultResetFromBackup, vaultUnlock, waitSecondsFrom, VAULT_MIN_CHARS } from '../lib/vault';
 
 /** Shown while the master password is on and the app is locked. */
 export function VaultLock({ onDone }: { onDone: () => void }) {
@@ -91,6 +91,7 @@ function UnlockForm({ t, onDone, onForgot }: { t: T; onDone: () => void; onForgo
 
 function ResetForm({ t, onDone, onBack }: { t: T; onDone: () => void; onBack: () => void }) {
   const [backups, setBackups] = useState<string[]>([]);
+  const [downloads, setDownloads] = useState<string[]>([]);
   const [file, setFile] = useState('');
   const [backupPassword, setBackupPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -101,12 +102,12 @@ function ResetForm({ t, onDone, onBack }: { t: T; onDone: () => void; onBack: ()
   const [waitLeft, startWait] = useWait();
 
   useEffect(() => {
-    vaultListBackups()
-      .then((list) => {
-        setBackups(list);
-        setFile(list[0] ?? '');
-      })
-      .catch(() => setBackups([]));
+    const dl = vaultListDownloads().catch(() => [] as string[]);
+    Promise.all([vaultListBackups().catch(() => [] as string[]), dl]).then(([list, dlList]) => {
+      setBackups(list);
+      setDownloads(dlList);
+      setFile([...list, ...dlList.map((n) => `dl:${n}`)][0] ?? '');
+    });
   }, []);
 
   const valid = file !== '' && backupPassword !== '' && newPassword.length >= VAULT_MIN_CHARS && newPassword === repeat && ack;
@@ -117,7 +118,8 @@ function ResetForm({ t, onDone, onBack }: { t: T; onDone: () => void; onBack: ()
     setBusy(true);
     setError('');
     try {
-      await vaultResetFromBackup(file, backupPassword, newPassword);
+      const fromDl = file.startsWith('dl:');
+      await vaultResetFromBackup(fromDl ? file.slice(3) : file, backupPassword, newPassword, fromDl);
       onDone();
     } catch (err) {
       const secs = waitSecondsFrom(err);
@@ -136,7 +138,7 @@ function ResetForm({ t, onDone, onBack }: { t: T; onDone: () => void; onBack: ()
     <form onSubmit={submit} className="vault-form">
       <h2>{t('secResetTitle')}</h2>
       <p className="hint">{t('secResetNote')}</p>
-      {backups.length === 0 ? (
+      {backups.length + downloads.length === 0 ? (
         <p className="hint">{t('secNoBackups')}</p>
       ) : (
         <label className="select-row">
@@ -144,6 +146,9 @@ function ResetForm({ t, onDone, onBack }: { t: T; onDone: () => void; onBack: ()
           <select value={file} onChange={(e) => setFile(e.target.value)} dir="ltr">
             {backups.map((b) => (
               <option key={b} value={b}>{b}</option>
+            ))}
+            {downloads.map((b) => (
+              <option key={`dl:${b}`} value={`dl:${b}`}>{`${t('secFromDownloads')}: ${b}`}</option>
             ))}
           </select>
         </label>

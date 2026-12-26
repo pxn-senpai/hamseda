@@ -175,13 +175,19 @@ function toChannels(list) {
 
   const out = [];
   for (const siblings of byParent.values()) {
-    const byPrev = new Map(siblings.map((s) => [s.after, s]));
+    // Several channels can share the same "after" value on a broken server; keep all of them.
+    const byPrev = new Map();
+    for (const s of siblings) {
+      const list = byPrev.get(s.after) ?? [];
+      list.push(s);
+      byPrev.set(s.after, list);
+    }
     const ordered = [];
     const seen = new Set();
     let prev = 0;
-    while (byPrev.has(prev) && !seen.has(prev)) {
+    while (byPrev.get(prev)?.length && !seen.has(prev)) {
       seen.add(prev);
-      const next = byPrev.get(prev);
+      const next = byPrev.get(prev).shift();
       ordered.push(next);
       prev = next.id;
     }
