@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.113': {
+    fa: [
+      'چت درست شد: پیام‌های کانال، پیام‌های سرور و پیام‌های خصوصی کاربران دیگر حالا نمایش داده می‌شوند',
+      'پیام‌های سرور با برچسب [سرور] در چت کانال فعلی نشان داده می‌شوند',
+      'درخواست‌های اضافی ثبت اعلان چت حذف شد که روی کلاینت معمولی خطای invalid client type می‌داد',
+    ],
+    en: [
+      'Chat fixed: channel messages, server messages and private messages from other users now appear',
+      'Server-wide messages are shown in the current channel chat with a [server] label',
+      'Removed extra chat notification registration that caused invalid client type errors on normal clients',
+    ],
+  },
   '0.2.112': {
     fa: [
       'کیفیت صدا: Opus با ۹۶ کیلوبیت برای صدا و ۱۲۸ کیلوبیت برای پد، fullband و VBR',

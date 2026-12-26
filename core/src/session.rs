@@ -11,6 +11,7 @@ use tokio::sync::{mpsc, Mutex as AsyncMutex};
 use base64::Engine as _;
 use tsclientlib::prelude::{M2BChannelEditExt, M2BClientMoveExt, M2BClientUpdateExt};
 use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutFileListRequestPart, OutPrivilegeKeyUsePart, OutChannelCreatePart, OutChannelDeletePart};
+use tsclientlib::events::Event as BookEvent;
 use tsclientlib::{ChannelId, ClientId, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
 
 use std::collections::{HashMap, HashSet};
@@ -282,7 +283,7 @@ async fn run(
 		let step = tokio::select! {
 			step = async {
 				match con.events().next().await {
-					Some(Ok(StreamItem::BookEvents(_))) => Step::Book,
+					Some(Ok(StreamItem::BookEvents(events))) => Step::Book(events),
 					Some(Ok(StreamItem::MessageEvent(msg))) => Step::Message(msg),
 					Some(Ok(StreamItem::RawCommand(name, args))) => Step::StreamCommand(name, args),
 					Some(Ok(StreamItem::MessageResult(_, Err(err)))) => Step::CommandError(err.to_string()),
@@ -304,7 +305,7 @@ async fn run(
 		};
 
 		match step {
-			Step::Book => {
+			Step::Book(book_events) => {
 				if groups_asked_at.is_none() {
 					// The library does not ask for the group list on its own on every server. Without
 					// it the book has no group names, rank order or icon ids, so no ranks show.
@@ -317,10 +318,19 @@ async fn run(
 					// server only tells us about people in our own channel.
 					let subscribe = con.get_state()?.server.set_subscribed(true);
 					subscribe.send(&mut con)?;
-					// Without these registrations the server never sends chat
-					// (text) notifications, so incoming messages would not arrive.
-					con.register_text_notifications()?;
 					send_status(events, conn_id, ConnState::Connected, None);
+				}
+				// Chat messages arrive as book events, not as MessageEvent. Handle them here
+				// before the snapshot so incoming channel, server and private messages reach the UI.
+				let (own_channel, own_client) = {
+					let state = con.get_state()?;
+					(
+						state.clients.get(&state.own_client).map(|c| c.channel.0).unwrap_or(0),
+						state.own_client.0,
+					)
+				};
+				for event in book_chat_events(conn_id, own_channel, own_client, book_events) {
+					let _ = events.send(event);
 				}
 				// Full snapshot after each book update. Simple and always correct;
 				// finer-grained patches can come later if the UI needs them.
@@ -372,41 +382,27 @@ async fn run(
 						.get(&state.own_client)
 						.map(|c| c.channel.0)
 						.unwrap_or(0);
+					let own_client = state.own_client.0;
 					for part in text.iter() {
-						// A server-wide message has no channel of its own. It is shown in the chat of the
-						// channel we are in, with a label, so it is not lost.
-						let to_server = matches!(part.target, TextMessageTargetMode::Server);
-						let channel_id = match part.target {
-							TextMessageTargetMode::Channel | TextMessageTargetMode::Server => own_channel,
-							_ => 0,
-						};
-						// A private message is shown in the conversation with its sender. Our own
-						// private messages are added by the UI when we send them.
-						let pm_with = match part.target {
-							TextMessageTargetMode::Client if part.invoker_id.0 != state.own_client.0 => {
-								Some(part.invoker_id.0)
+						let target = match part.target {
+							TextMessageTargetMode::Server => MessageTarget::Server,
+							TextMessageTargetMode::Channel => MessageTarget::Channel,
+							TextMessageTargetMode::Client => {
+								MessageTarget::Client(part.target_client_id.unwrap_or(ClientId(0)))
 							}
-							TextMessageTargetMode::Client => continue,
-							_ => None,
+							TextMessageTargetMode::Unknown => continue,
 						};
-						let _ = events.send(Event::Message {
-							conn_id: conn_id.to_owned(),
-							channel_id,
-							pm_with,
-							message: ChatMessage {
-								id: next_message_id(),
-								from: ChatFrom {
-									id: part.invoker_id.0,
-									nickname: part.invoker_name.clone(),
-								},
-								text: if to_server {
-									format!("[سرور] {}", part.message)
-								} else {
-									part.message.clone()
-								},
-								ts: now_millis(),
-							},
-						});
+						if let Some(event) = chat_event(
+							conn_id,
+							own_channel,
+							own_client,
+							target,
+							part.invoker_id.0,
+							part.invoker_name.clone(),
+							part.message.clone(),
+						) {
+							let _ = events.send(event);
+						}
 					}
 				}
 			}
@@ -641,7 +637,7 @@ async fn next_audio_error(errors: Option<&mut mpsc::UnboundedReceiver<String>>) 
 
 /// What the connection loop woke up for.
 enum Step {
-	Book,
+	Book(Vec<BookEvent>),
 	Other,
 	Message(InMessage),
 	Audio(InAudioBuf),
@@ -658,6 +654,68 @@ enum Step {
 	TransferFailed(FiletransferHandle),
 	StreamCommand(String, Vec<(String, String)>),
 	CommandError(String),
+}
+
+/// Turns chat messages carried by book events into UI events.
+fn book_chat_events(
+	conn_id: &str,
+	own_channel: u64,
+	own_client: u16,
+	book_events: Vec<BookEvent>,
+) -> Vec<Event> {
+	book_events
+		.into_iter()
+		.filter_map(|event| match event {
+			BookEvent::Message { target, invoker, message } => chat_event(
+				conn_id,
+				own_channel,
+				own_client,
+				target,
+				invoker.id.0,
+				invoker.name,
+				message,
+			),
+			_ => None,
+		})
+		.collect()
+}
+
+/// Builds the UI chat event for one incoming TeamSpeak message.
+fn chat_event(
+	conn_id: &str,
+	own_channel: u64,
+	own_client: u16,
+	target: MessageTarget,
+	invoker_id: u16,
+	invoker_name: String,
+	text: String,
+) -> Option<Event> {
+	if matches!(target, MessageTarget::Poke(_)) {
+		return None;
+	}
+	let to_server = matches!(target, MessageTarget::Server);
+	let channel_id = match target {
+		MessageTarget::Channel | MessageTarget::Server => own_channel,
+		_ => 0,
+	};
+	// A private message is shown in the conversation with its sender. Our own
+	// private messages are added by the UI when we send them.
+	let pm_with = match target {
+		MessageTarget::Client(_) if invoker_id != own_client => Some(invoker_id),
+		MessageTarget::Client(_) => return None,
+		_ => None,
+	};
+	Some(Event::Message {
+		conn_id: conn_id.to_owned(),
+		channel_id,
+		pm_with,
+		message: ChatMessage {
+			id: next_message_id(),
+			from: ChatFrom { id: invoker_id, nickname: invoker_name },
+			text: if to_server { format!("[سرور] {text}") } else { text },
+			ts: now_millis(),
+		},
+	})
 }
 
 static MESSAGE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -1202,6 +1260,95 @@ fn friendly(err: &anyhow::Error) -> String {
 		"Address not found. Check the spelling of the server address.".into()
 	} else {
 		msg
+	}
+}
+
+#[cfg(test)]
+mod chat_tests {
+	use super::*;
+
+	fn message(event: Event) -> (u64, Option<u16>, u16, String, String) {
+		match event {
+			Event::Message { channel_id, pm_with, message, .. } => (
+				channel_id,
+				pm_with,
+				message.from.id,
+				message.from.nickname,
+				message.text,
+			),
+			other => panic!("expected a chat message, got {other:?}"),
+		}
+	}
+
+	#[test]
+	fn book_message_event_becomes_a_chat_event() {
+		let events = book_chat_events(
+			"c1",
+			42,
+			7,
+			vec![BookEvent::Message {
+				target: MessageTarget::Channel,
+				invoker: tsclientlib::Invoker {
+					name: "Ali".into(),
+					id: ClientId(9),
+					uid: None,
+				},
+				message: "from book".into(),
+			}],
+		);
+		assert_eq!(events.len(), 1);
+		assert_eq!(
+			message(events.into_iter().next().unwrap()),
+			(42, None, 9, "Ali".into(), "from book".into())
+		);
+	}
+
+	#[test]
+	fn channel_message_goes_to_own_channel() {
+		let event = chat_event("c1", 42, 7, MessageTarget::Channel, 9, "Ali".into(), "hi".into())
+			.expect("channel message");
+		assert_eq!(message(event), (42, None, 9, "Ali".into(), "hi".into()));
+	}
+
+	#[test]
+	fn server_message_is_labelled_in_own_channel() {
+		let event = chat_event("c1", 42, 7, MessageTarget::Server, 1, "Server".into(), "welcome".into())
+			.expect("server message");
+		assert_eq!(
+			message(event),
+			(42, None, 1, "Server".into(), "[سرور] welcome".into())
+		);
+	}
+
+	#[test]
+	fn private_message_from_another_client_opens_their_conversation() {
+		let event = chat_event(
+			"c1",
+			42,
+			7,
+			MessageTarget::Client(ClientId(7)),
+			9,
+			"Ali".into(),
+			"secret".into(),
+		)
+		.expect("private message");
+		assert_eq!(message(event), (0, Some(9), 9, "Ali".into(), "secret".into()));
+	}
+
+	#[test]
+	fn own_private_message_and_pokes_are_not_duplicated() {
+		assert!(chat_event(
+			"c1",
+			42,
+			7,
+			MessageTarget::Client(ClientId(9)),
+			7,
+			"Me".into(),
+			"sent".into(),
+		)
+		.is_none());
+		assert!(chat_event("c1", 42, 7, MessageTarget::Poke(ClientId(9)), 9, "Ali".into(), "poke".into())
+			.is_none());
 	}
 }
 
