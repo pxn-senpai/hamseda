@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.118': {
+    fa: [
+      'پنل ادمین کامل شد: شش تب اطلاعات سرور، کاربران، کانال‌ها، نقش‌های سرور، بن‌ها و دسترسی‌ها با برچسب‌های فارسی',
+      'جستجو، مرتب‌سازی، تأیید دو مرحله‌ای برای کارهای حساس و نمایش خطاهای سرور در پنل ادمین اضافه شد',
+      'دستورهای مجاز ServerQuery با قواعد آرگومان در هسته محدود شدند و داده‌ی نمونه‌ی مرورگر برای پنل ادمین اضافه شد',
+      'پنل اعضای نقش وقتی نقش حذف می‌شود پاک می‌شود',
+    ],
+    en: [
+      'The admin panel is complete: six tabs for server info, users, channels, server groups, bans and permissions, with Persian labels',
+      'Search, sorting, two-step confirmation for sensitive actions, and server error messages were added to the admin panel',
+      'Allowed ServerQuery commands are validated with argument rules in the core, and browser demo data was added for the admin panel',
+      'The group members panel clears when its group is deleted',
+    ],
+  },
   '0.2.117': {
     fa: [
       'پنل کاربر دیگر به چت نمی‌چسبد: پایین اتاق‌ها شناور است و فقط در پنجره‌ی کوچک زیر چت می‌رود',
