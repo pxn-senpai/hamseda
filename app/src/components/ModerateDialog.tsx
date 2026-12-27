@@ -42,6 +42,8 @@ export function ModerateDialog({ kind, name, onClose, onConfirm }: Props) {
     kick: t('modReason'),
     kickServer: t('modReason'),
   }[kind];
+  const destructive = kind === 'kick' || kind === 'kickServer' || kind === 'ban';
+  const warning = kind === 'kick' ? t('modKickWarn') : kind === 'kickServer' ? t('modKickServerWarn') : kind === 'ban' ? t('modBanWarn') : null;
   const confirm = () => {
     const seconds = kind === 'ban' ? BAN_CHOICES[banIndex].seconds : undefined;
     onConfirm({ text: text.trim(), seconds });
@@ -53,11 +55,17 @@ export function ModerateDialog({ kind, name, onClose, onConfirm }: Props) {
       title={title}
       onClose={onClose}
       footer={
-        <button type="button" className="btn primary" onClick={confirm}>
-          {t('modConfirm')}
-        </button>
+        <>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            {t('cancel')}
+          </button>
+          <button type="button" className={`btn ${destructive ? 'danger' : 'primary'}`} onClick={confirm}>
+            {t('modConfirm')}
+          </button>
+        </>
       }
     >
+      {warning && <p className="mod-warn">{warning}</p>}
       <label className="field">
         <span>{textLabel}</span>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} autoFocus />

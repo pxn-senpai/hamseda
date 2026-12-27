@@ -3,7 +3,7 @@ import { shareRoomKey } from './lib/shareRoom';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
-import { AlertTriangle, ArrowRight, Hash, PlugZap, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Hash, HeadphoneOff, Headphones, Mic, MicOff, PlugZap, Settings, Users } from 'lucide-react';
 import { IS_DESKTOP, useBridge } from './bridge';
 import { useSettings } from './settings';
 import type { BridgeEvent, ServerConfig } from './types';
@@ -83,13 +83,13 @@ function markWelcomed(id: string) {
 }
 
 export function App() {
-  const { setBgScope, t, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, autoGain, noiseSuppression, echoCancel, micHighPass, noiseAmount, speakerVolume, speakerLimiter, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoUpdate, autoLockMin, shareRelay } = useSettings();
+  const { setBgScope, t, uiStyle, transmit, audioInput, audioOutput, desktopNotify, voiceThreshold, micGain, autoGain, noiseSuppression, echoCancel, micHighPass, noiseAmount, speakerVolume, speakerLimiter, bindings, channelNotify, notifyJoin, notifyLeave, chatLog, debugLog, logMaxMb, autostart, closeToTray, autoUpdate, autoLockMin, shareRelay } = useSettings();
   const vault = useVault(autoLockMin);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; kind: 'info' | 'success' | 'error' } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
+  const showToast = useCallback((message: string, kind: 'info' | 'success' | 'error' = 'info') => {
+    setToast({ text: message, kind });
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
@@ -103,7 +103,7 @@ export function App() {
   // Log problems must not be silent: a failed write is shown once, and every start writes a line to debug.log.
   useEffect(() => {
     if (!IS_DESKTOP) return;
-    setLogErrorHandler((message) => showToast(`${t('logWriteFailed')} ${message}`));
+    setLogErrorHandler((message) => showToast(`${t('logWriteFailed')} ${message}`, 'error'));
     getVersion()
       .then((v) => writeLog('debug', `${new Date().toISOString()} start version ${v}`, logRef.current.logMaxMb))
       .catch(() => {});
@@ -129,7 +129,8 @@ export function App() {
       if (code === 'audio_stopped') playMicError();
       const prefix =
         code === 'file_sent' ? t('fileSent') : code === 'file_saved' ? t('fileSaved') : code === 'file_failed' ? t('fileFailed') : null;
-      showToast(prefix ? `${prefix} ${message}` : message);
+      const kind = code === 'file_failed' || code === 'audio_stopped' ? 'error' : prefix ? 'success' : 'info';
+      showToast(prefix ? `${prefix} ${message}` : message, kind);
     },
     [showToast],
   );
@@ -148,7 +149,7 @@ export function App() {
   useEffect(() => {
     if (!IS_DESKTOP) return;
     invoke('overlay_set_hotkey', { combo: overlayCfg.enabled ? overlayCfg.combo : null }).catch(() =>
-      showToast(t('overlayKeyUnavailable')),
+      showToast(t('overlayKeyUnavailable'), 'error'),
     );
     invoke('overlay_set_enabled', { on: overlayCfg.enabled }).catch(() => {});
   }, [overlayCfg]);
@@ -453,7 +454,7 @@ export function App() {
   useEffect(() => {
     if (!IS_DESKTOP) return;
     const code = transmit === 'ptt' ? bindings.ptt.code : null;
-    invoke('ptt_set_key', { code }).catch(() => showToast(t('pttKeyUnavailable')));
+    invoke('ptt_set_key', { code }).catch(() => showToast(t('pttKeyUnavailable'), 'error'));
     if (code && /^(Key[A-Z]|Space|Digit[0-9])$/.test(code)) showToast(t('pttKeyGlobalWarning'));
   }, [transmit, bindings.ptt.code, showToast, t]);
 
@@ -509,6 +510,20 @@ export function App() {
     setDialog(null);
     setActiveId(config.id);
     connectNamed(config);
+  };
+
+  // One click from the home screen: a local demo server, no address or account needed.
+  const tryDemo = () => {
+    submitConfig({
+      id: crypto.randomUUID(),
+      mode: 'demo',
+      name: t('demoServerName'),
+      address: 'demo.local',
+      port: 9987,
+      nickname: loadDisplayName() ?? t('guest'),
+      rememberPassword: false,
+      query: { port: 10011, protocol: 'raw' },
+    });
   };
 
   const selfChannelName = snap?.channels.find((c) => c.id === self?.channelId)?.name;
@@ -600,7 +615,7 @@ export function App() {
     if (chan && !inside) {
       const count = clients.filter((c) => c.channelId === channelId).length;
       if (chan.maxClients && count >= chan.maxClients) {
-        showToast(t('joinFull'));
+        showToast(t('joinFull'), 'error');
         return;
       }
       if (chan.password) {
@@ -628,7 +643,7 @@ export function App() {
   // Files for a channel: read the file as base64 and hand it to the session, which uploads it.
   const sendFile = (connId: string, file: File) => {
     if (file.size > 20 * 1024 * 1024) {
-      showToast(t('fileTooBig'));
+      showToast(t('fileTooBig'), 'error');
       return;
     }
     const reader = new FileReader();
@@ -689,7 +704,8 @@ export function App() {
             onOpen={(id) => setActiveId(id)}
             onConnect={(s) => connectNamed(s.config)}
             onAdd={() => setDialog({ kind: 'connect' })}
-            nickname={loadDisplayName() ?? list[0]?.config.nickname ?? 'Guest'}
+            onTryDemo={tryDemo}
+            nickname={loadDisplayName() ?? list[0]?.config.nickname ?? t('guest')}
             onSettings={() => setDialog({ kind: 'settings' })}
             onEdit={(config) => setDialog({ kind: 'connect', editing: config })}
             onRemove={(id) => remove(id)}
@@ -707,7 +723,7 @@ export function App() {
               // The new name is the one name for every server, used the next time we connect.
               saveDisplayName(name);
               list.forEach((srv) => upsert({ ...srv.config, nickname: name }));
-              showToast(t('profRenamed'));
+              showToast(t('profRenamed'), 'success');
             }}
           />
         )}
@@ -844,6 +860,39 @@ export function App() {
             )}
 
             <div className="chat-with-share">
+              {uiStyle === 'neo' && (
+                <div className="neo-mobile-bar">
+                  <button
+                    type="button"
+                    className={`icon-btn${self?.inputMuted ? ' danger' : ''}`}
+                    onClick={toggleMic}
+                    disabled={!self}
+                    aria-label={self?.inputMuted ? t('unmute') : t('mute')}
+                    title={self?.inputMuted ? t('unmute') : t('mute')}
+                  >
+                    {self?.inputMuted ? <MicOff size={18} /> : <Mic size={18} />}
+                  </button>
+                  <button
+                    type="button"
+                    className={`icon-btn${self?.outputMuted ? ' danger' : ''}`}
+                    onClick={toggleDeaf}
+                    disabled={!self}
+                    aria-label={self?.outputMuted ? t('undeafen') : t('deafen')}
+                    title={self?.outputMuted ? t('undeafen') : t('deafen')}
+                  >
+                    {self?.outputMuted ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setDialog({ kind: 'settings' })}
+                    aria-label={t('settings')}
+                    title={t('settings')}
+                  >
+                    <Settings size={18} />
+                  </button>
+                </div>
+              )}
               {!readOnly && relayEnabled && (
                 <Suspense fallback={null}>
                   <ScreenShareView roomKey={roomKey} signalUrl={shareRelay} />
@@ -961,8 +1010,8 @@ export function App() {
       )}
 
       {toast && (
-        <div className="toast" role="status" dir="auto">
-          {toast}
+        <div className={`toast ${toast.kind}`} role="status" dir="auto">
+          {toast.text}
         </div>
       )}
     </div>

@@ -9,7 +9,7 @@
   padding: 8px 16px 0;
   text-align: start;
   background: none;
-  animation: welcome-fade 4.2s ease forwards;
+  animation: welcome-fade 2.6s ease forwards;
   pointer-events: none;
 }
 .welcome[data-paused],

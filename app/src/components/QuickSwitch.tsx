@@ -24,14 +24,19 @@ export function QuickSwitch({ channels, clients, onChannel, onUser, onClose }: P
   const boxRef = useRef<HTMLDivElement>(null);
   useDialogFocus(boxRef, onClose);
 
-  const items = useMemo<Item[]>(() => {
+  const { channelItems, userItems } = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const all: Item[] = [
-      ...channels.filter((c) => !c.isSpacer).map((c) => ({ kind: 'channel' as const, id: c.id, label: c.name })),
-      ...clients.map((c) => ({ kind: 'user' as const, id: c.id, label: c.nickname })),
-    ];
-    return all.filter((i) => !needle || i.label.toLowerCase().includes(needle)).slice(0, 30);
+    const match = (label: string) => !needle || label.toLowerCase().includes(needle);
+    return {
+      channelItems: channels
+        .filter((c) => !c.isSpacer && match(c.name))
+        .map((c) => ({ kind: 'channel' as const, id: c.id, label: c.name })),
+      userItems: clients
+        .filter((c) => match(c.nickname))
+        .map((c) => ({ kind: 'user' as const, id: c.id, label: c.nickname })),
+    };
   }, [q, channels, clients]);
+  const items = useMemo<Item[]>(() => [...channelItems, ...userItems].slice(0, 30), [channelItems, userItems]);
 
   useEffect(() => setIndex(0), [q]);
 
@@ -67,7 +72,8 @@ export function QuickSwitch({ channels, clients, onChannel, onUser, onClose }: P
           aria-label={t('quickSwitch')}
         />
         <ul className="quick-list">
-          {items.map((item, i) => (
+          {channelItems.length > 0 && <li className="quick-head">{t('quickChannels')}</li>}
+          {channelItems.map((item, i) => (
             <li key={`${item.kind}-${item.id}`}>
               <button
                 type="button"
@@ -75,13 +81,31 @@ export function QuickSwitch({ channels, clients, onChannel, onUser, onClose }: P
                 onMouseEnter={() => setIndex(i)}
                 onClick={() => pick(item)}
               >
-                {item.kind === 'channel' ? <Hash size={15} /> : <User size={15} />}
+                <Hash size={15} />
                 <span>{item.label}</span>
               </button>
             </li>
           ))}
+          {userItems.length > 0 && <li className="quick-head">{t('quickPeople')}</li>}
+          {userItems.map((item, i) => {
+            const at = channelItems.length + i;
+            return (
+              <li key={`${item.kind}-${item.id}`}>
+                <button
+                  type="button"
+                  className={`quick-item${at === index ? ' on' : ''}`}
+                  onMouseEnter={() => setIndex(at)}
+                  onClick={() => pick(item)}
+                >
+                  <User size={15} />
+                  <span>{item.label}</span>
+                </button>
+              </li>
+            );
+          })}
           {items.length === 0 && <li className="quick-none">{t('noSearchResults')}</li>}
         </ul>
+        <div className="quick-hint">{t('quickHint')}</div>
       </div>
     </div>
   );

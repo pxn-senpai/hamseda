@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpLeft, Bell, MessageCircle, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
+import { ArrowUpLeft, Bell, MessageCircle, Pencil, Plus, Search, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { useSettings } from '../settings';
-import { hash, initial } from '../lib/util';
+import { formatNumber, hash, initial } from '../lib/util';
 import type { ServerConfig, ServerState } from '../types';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
   onOpen: (id: string) => void;
   onConnect: (server: ServerState) => void;
   onAdd: () => void;
+  onTryDemo: () => void;
   onEdit: (config: ServerConfig) => void;
   onRemove: (id: string) => void;
   onSettings: () => void;
@@ -21,8 +22,8 @@ interface Props {
 }
 
 /** The home page of the "New" look: one big server to continue, and a numbered list of the rest. */
-export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd, onEdit, onRemove, onSettings, onOpenPrivate, onProfile, whatsNewUnread, onWhatsNew }: Props) {
-  const { t } = useSettings();
+export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd, onTryDemo, onEdit, onRemove, onSettings, onOpenPrivate, onProfile, whatsNewUnread, onWhatsNew }: Props) {
+  const { t, lang } = useSettings();
   const [query, setQuery] = useState('');
   const [confirmFor, setConfirmFor] = useState<string | null>(null);
 
@@ -71,10 +72,19 @@ export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd,
             <span className="nh-tag">{t('neoHello')} {nickname}</span>
             <h1 className="nh-big">{t('srvEmptyTitle')}</h1>
             <p className="nh-addr">{t('srvEmptyText')}</p>
+            <ol className="nh-steps">
+              <li>{t('stepAdd')}</li>
+              <li>{t('stepJoin')}</li>
+              <li>{t('stepTalk')}</li>
+            </ol>
             <div className="nh-hero-foot">
-              <button type="button" className="nh-go" onClick={onAdd}>
+              <button type="button" className="nh-go" onClick={onTryDemo}>
+                <span>{t('tryDemo')}</span>
+                <Sparkles size={24} />
+              </button>
+              <button type="button" className="nh-go ghost" onClick={onAdd}>
                 <span>{t('addServer')}</span>
-                <Plus size={26} />
+                <Plus size={24} />
               </button>
             </div>
           </>
@@ -103,7 +113,8 @@ export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd,
         </header>
 
         <p className="nh-count">
-          <b>{servers.length}</b> {t('srvServers')} · <em>{online}</em> {t('srvConnectedCount')}
+          <b>{formatNumber(servers.length, lang)}</b> {lang === 'en' && servers.length === 1 ? t('srvServerOne') : t('srvServers')} ·{' '}
+          <em>{formatNumber(online, lang)}</em> {t('srvConnectedCount')}
         </p>
 
         <label className="nh-search">
@@ -115,7 +126,7 @@ export function NeoHome({ servers, nickname, pmUnread, onOpen, onConnect, onAdd,
           {rest.map((s, i) => (
             <li key={s.config.id} className={`nh-row ${s.status}`}>
               <button type="button" className="nh-main" onClick={() => go(s)}>
-                <span className="nh-num">{String(i + 2).padStart(2, '0')}</span>
+                <span className="nh-num">{formatNumber(i + 2, lang).padStart(2, lang === 'fa' ? '۰' : '0')}</span>
                 <span className="nh-names">
                   <strong dir="auto">{label(s)}</strong>
                   <small dir="ltr">{s.config.address}:{s.config.port}</small>

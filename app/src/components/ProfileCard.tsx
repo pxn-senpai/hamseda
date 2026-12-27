@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bot, Headphones, Hash, MessageCircle, MicOff, MoonStar, Volume2 } from 'lucide-react';
+import { Bot, Headphones, Hash, MessageCircle, MicOff, MoonStar, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
-import { avatarColor } from '../lib/util';
 import type { Client, Group } from '../types';
 import { roleColor, sortGroupsByRank } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
@@ -113,9 +112,12 @@ export function ProfileCard({
         style={{
           background:
             (isSelf && bannerCss(loadProfile().banner)) ||
-            `linear-gradient(135deg, ${avatarColor(client.nickname)}, var(--accent))`,
+            'linear-gradient(135deg, var(--accent), var(--accent-2))',
         }}
       />
+      <button type="button" className="profile-close" aria-label={t('closeLabel')} title={t('closeLabel')} onClick={onClose}>
+        <X size={15} />
+      </button>
       <div className="profile-avatar">
         <ClientAvatar clientId={client.id} name={client.nickname} size={68} talking={client.talking} dim={client.away} />
         <span className={`profile-status ${status}`} aria-label={t(status === 'away' ? 'away' : 'online')} />
@@ -181,9 +183,9 @@ export function ProfileCard({
           </div>
           <div className="profile-field">
             <span className="profile-label">ID</span>
-            <span className="profile-value">
+            <span className="profile-value" dir="ltr">
               <Hash size={14} />
-              {userNumber(client)}
+              <bdi>{userNumber(client)}</bdi>
             </span>
           </div>
         </div>
@@ -207,7 +209,7 @@ export function ProfileCard({
             </button>
           )}
           {!isSelf && onToggleBot && (
-            <button type="button" className="btn small" onClick={onToggleBot}>
+            <button type="button" className="btn small" onClick={onToggleBot} title={t('botHint')}>
               <Bot size={14} /> {isBot ? t('unmarkBot') : t('markBot')}
             </button>
           )}

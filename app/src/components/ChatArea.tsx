@@ -4,7 +4,7 @@ import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy,
 import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
-import { formatDay, formatTime } from '../lib/util';
+import { formatDay, formatNumber, formatTime } from '../lib/util';
 import type { Channel, ChatMessage, FileEntry } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { Avatar } from './Avatar';
@@ -57,8 +57,27 @@ export function mentions(text: string, name: string): boolean {
   return mentionRanges(text, name).length > 0;
 }
 
-/** Shows the text, with @name highlighted when it is you. */
-function Text({ text, name }: { text: string; name: string }) {
+/** Shows the text, with @name highlighted when it is you and search matches marked. */
+function Text({ text, name, highlight }: { text: string; name: string; highlight?: string }) {
+  const needle = highlight?.trim().toLowerCase() ?? '';
+  if (needle) {
+    const parts: ReactNode[] = [];
+    const lower = text.toLowerCase();
+    let at = 0;
+    let i = lower.indexOf(needle);
+    while (i !== -1) {
+      if (i > at) parts.push(<span key={`t${at}`}>{text.slice(at, i)}</span>);
+      parts.push(
+        <mark key={`h${i}`} className="search-hit">
+          {text.slice(i, i + needle.length)}
+        </mark>,
+      );
+      at = i + needle.length;
+      i = lower.indexOf(needle, at);
+    }
+    if (at < text.length) parts.push(<span key="tail">{text.slice(at)}</span>);
+    return <p dir="auto">{parts}</p>;
+  }
   const ranges = mentionRanges(text, name);
   if (ranges.length === 0) return <p dir="auto">{text}</p>;
   const parts: ReactNode[] = [];
@@ -379,6 +398,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                 autoFocus
                 onKeyDown={(e) => e.key === 'Escape' && (setSearchOpen(false), setQuery(''))}
               />
+              {q && <span className="search-count" aria-live="polite">{formatNumber(shown.length, lang)}</span>}
               <button
                 type="button"
                 className="icon-btn"
@@ -408,29 +428,22 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
       {welcome && onWelcomeDone && <ServerWelcome key={welcome.id} name={welcome.name} onDone={onWelcomeDone} />}
 
       <div className="chat-scroll" ref={scroll.ref} onScroll={scroll.onScroll} onLoad={scroll.onContentLoad}>
-        {privateWith ? (
+        {messages.length === 0 && (privateWith ? (
           <div className="chat-start private">
-            <Avatar name={privateWith} size={76} />
+            <Avatar name={privateWith} size={48} />
             <h3>{privateWith}</h3>
             <p>{t('privateBeginning')}</p>
           </div>
         ) : (
           <div className="chat-start">
             <div className="cs-icon">
-              <Hash size={28} />
+              <Hash size={22} />
             </div>
             <h3>{channel?.name}</h3>
             <p>{t('beginning')}</p>
           </div>
-        )}
+        ))}
 
-        {messages.length === 0 && !privateWith && (
-          <div className="chat-blank">
-            <span className="chat-blank-icon" aria-hidden="true"><MessageCircle size={22} /></span>
-            <strong>{t('noMessagesTitle')}</strong>
-            <small>{t('noMessagesHint')}</small>
-          </div>
-        )}
         {visible.length > 0 && shown.length === 0 && <p className="chat-none">{t('noSearchResults')}</p>}
 
         {shown.map((m, i) => {
@@ -485,7 +498,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   ) : gifUrl(m.text) ? (
                     <img className="msg-gif" src={gifUrl(m.text)!} alt="GIF" loading="lazy" />
                   ) : (
-                    <Text text={m.text} name={selfName} />
+                    <Text text={m.text} name={selfName} highlight={q} />
                   )}
                   {editedText[m.id] !== undefined && editing?.id !== m.id && (
                     <small className="msg-edited">{t('editedTag')}</small>
@@ -607,7 +620,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
               <b>
                 {t('replyTo')} {replyTo.from.nickname}
               </b>
-              <p>{replyTo.text}</p>
+              <p dir="auto">{replyTo.text}</p>
             </div>
             <button type="button" className="icon-btn" aria-label={t('replyCancel')} title={t('replyCancel')} onClick={() => setReplyTo(null)}>
               <X size={16} />
@@ -617,7 +630,13 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
         {panel === 'emoji' && <EmojiPicker onPick={(e) => insertText(e)} onClose={closePanel} />}
         {panel === 'file' && (
-          <div className="file-panel" role="group">
+          <div className="file-panel" role="group" aria-label={t('fileTitle')}>
+            <div className="panel-head">
+              <b>{t('fileTitle')}</b>
+              <button type="button" className="icon-btn" aria-label={t('closeLabel')} title={t('closeLabel')} onClick={closePanel}>
+                <X size={15} />
+              </button>
+            </div>
             <div className="file-crumb">
               {folder !== '/' && (
                 <button
@@ -634,7 +653,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   ↑
                 </button>
               )}
-              <span dir="ltr">{folder}</span>
+              <span dir={folder === '/' ? undefined : 'ltr'}>{folder === '/' ? t('fileRoot') : folder}</span>
             </div>
             {files && files.length > 0 ? (
               <ul className="file-list">
@@ -699,6 +718,9 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
               <b>{t('padTitle')}</b>
               <button type="button" className="pad-add" onClick={() => padInput.current?.click()}>
                 <Plus size={15} /> {t('padAdd')}
+              </button>
+              <button type="button" className="icon-btn pad-close" aria-label={t('closeLabel')} title={t('closeLabel')} onClick={closePanel}>
+                <X size={15} />
               </button>
               <input
                 ref={padInput}
@@ -849,7 +871,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                 : // On a phone the box is narrow: a short hint avoids a placeholder that wraps mid-word.
                   narrowScreen()
                   ? t('chatPlaceholder')
-                  : `${t('chatPlaceholder')} #${channel?.name}`
+                  : `${t('chatPlaceholder')} \u2066#${channel?.name}\u2069`
               : readOnly
                 ? t('chatReadOnlyQuery')
                 : t('chatReadOnly')

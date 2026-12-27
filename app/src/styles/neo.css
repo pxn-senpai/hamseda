@@ -721,3 +721,344 @@
   :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: auto; right: 0; }
   :root[data-ui='neo'][dir='ltr'] .chat-fold svg { transform: scaleX(-1); }
 }
+
+/* Neo home: empty-state steps and a quieter secondary action. */
+.nh-steps {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: nhstep;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+.nh-steps li {
+  counter-increment: nhstep;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgb(16 19 10 / 0.1);
+  font-size: 13px;
+  font-weight: 700;
+}
+.nh-steps li::before {
+  content: counter(nhstep);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+.nh-hero-foot { flex-wrap: wrap; }
+.nh-go.ghost {
+  background: transparent;
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-text) 45%, transparent);
+}
+
+/* ---- polish pass: hierarchy, settings, home, mobile bar ---- */
+
+/* M14: child channels keep their place under the parent, with a connector line. */
+:root[data-ui='neo'] ul.channels > li.ch-item[data-depth]:not([data-depth='0']) {
+  margin-inline-start: 22px;
+  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-start-start-radius: 10px;
+  border-end-start-radius: 10px;
+  min-height: 104px;
+  background: color-mix(in srgb, var(--bg-chat) 82%, var(--bg-rail));
+}
+:root[data-ui='neo'] ul.channels > li.ch-item[data-depth]:not([data-depth='0']) > .channel {
+  font-size: 15.5px;
+}
+:root[data-ui='neo'] ul.channels > li.ch-item[data-depth='0']:has(+ li.ch-item:not([data-depth='0'])) {
+  border-end-start-radius: 14px;
+}
+
+/* M15: settings content sits next to the side menu instead of floating in the middle. */
+@media (min-width: 861px) {
+  :root[data-ui='neo'][data-theme] .st-wrap { grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+  :root[data-ui='neo'][data-theme] .st-body { max-width: none; width: 100%; }
+}
+.st-tips {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-tips li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.st-tips kbd {
+  min-width: 64px;
+  text-align: center;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+}
+
+/* m4: the active settings tab is marked on the start edge in both directions. */
+[dir='rtl'] .st-nav button.on {
+  box-shadow: inset -3px 0 0 var(--accent), 0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+[dir='rtl'] .modal.modal-glass .st-nav button.on {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+/* m19: on phones the settings tabs fill each row evenly, so no tab is left alone. */
+@media (max-width: 680px) {
+  .st-nav,
+  :root[data-ui='neo'][data-theme] .st-nav {
+    flex-wrap: wrap !important;
+    gap: 6px;
+  }
+  .st-nav button,
+  :root[data-ui='neo'][data-theme] .st-nav button {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+/* m3: the home list number sits right next to the server name. */
+.nh-main {
+  gap: 12px;
+}
+.nh-num {
+  width: auto;
+  min-width: 22px;
+}
+.nh-hero::after {
+  background: color-mix(in srgb, var(--accent-text) 8%, transparent);
+}
+
+/* m17: a slim top bar on neo phones keeps mic, deafen and settings one tap away. */
+.neo-mobile-bar {
+  display: none;
+}
+@media (max-width: 680px) {
+  :root[data-ui='neo'] .neo-mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-chat);
+    flex: none;
+  }
+  :root[data-ui='neo'] .neo-mobile-bar .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+  :root[data-ui='neo'] .neo-mobile-bar .icon-btn:last-child {
+    margin-inline-start: auto;
+  }
+}
+
+/* m6: the connect dialog uses lighter boxes and a select that matches the theme. */
+.cn-box {
+  background: color-mix(in srgb, var(--bg-panel) 72%, transparent);
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.cn-box select,
+.modal select,
+.field select {
+  background: var(--bg-input);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  color-scheme: dark;
+}
+:root[data-theme='light'] .modal select,
+:root[data-theme='sakura'] .modal select,
+:root[data-theme='paper'] .modal select,
+:root[data-theme='mint'] .modal select,
+:root[data-theme='peach'] .modal select,
+:root[data-theme='lavender'] .modal select,
+:root[data-theme='liquid'] .modal select,
+:root[data-theme='mono'] .modal select {
+  color-scheme: light;
+}
+
+/* m8: the profile banner gets a soft dark foot so the name stays readable on any picture. */
+.srv-profile-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.12) 45%, transparent 70%);
+  pointer-events: none;
+}
+.srv-profile-banner > * {
+  position: relative;
+  z-index: 1;
+}
+.srv-profile-content {
+  max-height: none;
+}
+
+/* m9: "What's new" reads easier: roomier lines, mixed text isolated, thin scrollbar. */
+.wn-list {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+  gap: 10px;
+}
+.wn-card {
+  padding: 12px 14px;
+}
+.wn-card li {
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.85;
+}
+.wn-card li > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* m10: emoji picker with search and category tabs. */
+.emoji-pop {
+  width: min(320px, calc(100vw - 24px));
+}
+.emoji-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+.emoji-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.emoji-cats {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.emoji-cats::-webkit-scrollbar {
+  display: none;
+}
+.emoji-cats button {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 15px;
+  cursor: pointer;
+}
+.emoji-cats button.on {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.emoji-grid {
+  max-height: 220px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.emoji-none {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* m13: QuickSwitch groups, wider input and a keyboard hint. */
+.quick-box {
+  width: min(520px, calc(100vw - 32px));
+}
+.quick-box > input {
+  width: 100%;
+  font-size: 15px;
+  padding: 12px 14px;
+}
+.quick-head {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.quick-hint {
+  padding: 8px 12px 4px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* m14: profile card close button. */
+.profile-close {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  cursor: pointer;
+}
+.profile-close:hover {
+  background: rgb(0 0 0 / 0.55);
+}
+
+/* M19: ServerQuery search and action buttons. */
+.query-search {
+  display: flex;
+  margin: 8px 0;
+}
+.query-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.query-table td .btn.small {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}

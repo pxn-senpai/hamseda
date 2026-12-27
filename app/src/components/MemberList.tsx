@@ -5,7 +5,7 @@ import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Palette, Search, Users, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import { useDialogFocus } from '../lib/useDialogFocus';
-import { roleColor, sortGroupsByRank } from '../lib/util';
+import { formatNumber, roleColor, sortGroupsByRank } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { ProfileCard } from './ProfileCard';
@@ -40,7 +40,7 @@ function isBot(c: Client, botNames: string[]): boolean {
 }
 
 export function MemberList({ className, onCloseDrawer, clients, groups, groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
-  const { t, botNames, setBotNames, uiStyle } = useSettings();
+  const { t, lang, botNames, setBotNames, uiStyle } = useSettings();
 
   // New look on desktop: members live in a floating panel that can be opened and closed.
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 681px)').matches);
@@ -167,16 +167,22 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
   const colorPicker = colorFor && (
     <RoleColorPicker roleName={colorFor} onClose={() => setColorFor(null)} onChanged={() => setRoleRev((n) => n + 1)} />
   );
+  const needle = q.trim().toLowerCase();
+  const match = (c: Client) => {
+    if (needle && !c.nickname.toLowerCase().includes(needle)) return false;
+    if (filter === 'room') return myChannel !== undefined && c.channelId === myChannel;
+    if (filter === 'talk') return !!c.talking;
+    if (filter === 'away') return !!c.away;
+    return true;
+  };
+  const FILTERS: ['all' | 'room' | 'talk' | 'away', string][] = [
+    ['all', t('memAll')],
+    ['room', t('memInRoom')],
+    ['talk', t('memTalking')],
+    ['away', t('away')],
+  ];
 
   if (neoPanel) {
-    const needle = q.trim().toLowerCase();
-    const match = (c: Client) => {
-      if (needle && !c.nickname.toLowerCase().includes(needle)) return false;
-      if (filter === 'room') return myChannel !== undefined && c.channelId === myChannel;
-      if (filter === 'talk') return !!c.talking;
-      if (filter === 'away') return !!c.away;
-      return true;
-    };
     const talkers = clients.filter((c) => c.talking && match(c));
     const talkIds = new Set(talkers.map((c) => c.id));
     const groupsShown = sections
@@ -232,17 +238,11 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
         )}
       </li>
     );
-    const FILTERS: ['all' | 'room' | 'talk' | 'away', string][] = [
-      ['all', t('memAll')],
-      ['room', t('memInRoom')],
-      ['talk', t('memTalking')],
-      ['away', t('away')],
-    ];
     return (
       <>
         <button ref={fabRef} type="button" className={`mp-fab${panelOpen ? ' on' : ''}`} onClick={() => setPanelOpen((o) => !o)} aria-expanded={panelOpen}>
           <Users size={15} />
-          {t('members')} · {clients.length} {t('memOnline')}
+          {t('members')} · {formatNumber(clients.length, lang)} {t('memOnline')}
         </button>
         {panelOpen &&
           createPortal(
@@ -250,7 +250,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
               <header className="mp-head">
                 <div className="mp-title">
                   <b>{t('members')}</b>
-                  <span>{clients.length}</span>
+                  <span>{formatNumber(clients.length, lang)}</span>
                   <button type="button" className="mp-x" aria-label={t('closeLabel')} onClick={closePanel}>
                     <X size={16} />
                   </button>
@@ -270,7 +270,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
               <div className="mp-list">
                 {talkers.length > 0 && (
                   <section>
-                    <h5><i style={{ background: '#c8f542' }} />{t('memTalking')}<em>{talkers.length}</em></h5>
+                    <h5><i style={{ background: 'var(--accent)' }} />{t('memTalking')}<em>{formatNumber(talkers.length, lang)}</em></h5>
                     <ul>{talkers.map((c) => row(c))}</ul>
                   </section>
                 )}
@@ -284,7 +284,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
                         setColorFor(group.name);
                       }}
                     >
-                      {sec.title}<em>{sec.members.length}</em>{colorButton(sec)}
+                      {sec.title}<em>{formatNumber(sec.members.length, lang)}</em>{colorButton(sec)}
                     </h5>
                     <ul>{sec.members.map((m) => row(m.client, m.color))}</ul>
                   </section>
@@ -324,7 +324,22 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
       tabIndex={-1}
       {...(drawer ? { role: 'dialog', 'aria-modal': true } : {})}
     >
-      {sections.map((s) => (
+      {drawer && (
+        <div className="mem-drawer-head">
+          <label className="mp-search">
+            <Search size={15} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('memSearch')} aria-label={t('memSearch')} />
+          </label>
+          <div className="mp-chips">
+            {FILTERS.map(([k, label]) => (
+              <button key={k} type="button" className={filter === k ? 'a' : ''} onClick={() => setFilter(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(drawer ? sections.map((sec) => ({ ...sec, members: sec.members.filter((m) => match(m.client)) })).filter((sec) => sec.members.length > 0) : sections).map((s) => (
         <section key={s.key}>
           <h4
             onContextMenu={(e) => {
@@ -334,7 +349,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
               setColorFor(group.name);
             }}
           >
-            {s.title} <span>{s.members.length}</span>
+            <span className="mem-title">{s.title}</span> <span>{formatNumber(s.members.length, lang)}</span>
             {colorButton(s)}
           </h4>
           <ul>
@@ -379,6 +394,10 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
           </ul>
         </section>
       ))}
+
+      {drawer && q.trim() && !sections.some((sec) => sec.members.some((m) => match(m.client))) && (
+        <p className="mem-none">{t('memNone')}</p>
+      )}
 
       {colorPicker}
 
@@ -430,7 +449,10 @@ function RoleColorPicker({ roleName, onClose, onChanged }: { roleName: string; o
   };
   return (
     <Modal glass title={`${t('roleColor')}: ${roleName}`} onClose={onClose} footer={
-      <button type="button" className="btn ghost" onClick={() => pick(null)}>{t('resetColor')}</button>
+      <>
+        <button type="button" className="btn ghost" onClick={onClose}>{t('cancel')}</button>
+        <button type="button" className="btn ghost" onClick={() => pick(null)}>{t('resetColor')}</button>
+      </>
     }>
       <div className="swatch-row">
         {ROLE_SWATCHES.map((c) => (

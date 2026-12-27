@@ -15,7 +15,8 @@ export function initial(name: string): string {
 }
 
 export function avatarColor(name: string): string {
-  return `hsl(${hash(name) % 360} 55% 45%)`;
+  // 38% lightness keeps white initials at AA contrast on every hue.
+  return `hsl(${hash(name) % 360} 55% 38%)`;
 }
 
 /** Sorts server groups from the highest rank down.
@@ -65,6 +66,11 @@ export function formatTime(ts: number, lang: string): string {
 
 export function formatDay(ts: number, lang: string): string {
   return new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(ts);
+}
+
+/** Counts and numbers in the digits of the interface language. */
+export function formatNumber(n: number, lang: string): string {
+  return new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US').format(n);
 }
 
 /** Error codes from the bridge/core mapped to readable text keys; unknown text falls back to a generic message. */
