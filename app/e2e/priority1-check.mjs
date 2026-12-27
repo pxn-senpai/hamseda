@@ -51,7 +51,8 @@ const keysRow = (p, i) => p.locator('.shortcuts li').nth(i);
 
   await p.locator('.st-body label:has-text("حذف نویز") input[type="checkbox"]').first().click();
   await p.waitForTimeout(200);
-  check('noise suppression on', (await stored(p, 'hamseda.noiseSuppression')) === 'on');
+  // Noise suppression is on by default, so one click turns it off.
+  check('noise suppression switched off', (await stored(p, 'hamseda.noiseSuppression')) === 'off');
 
   await p.reload();
   await p.waitForTimeout(1000);
