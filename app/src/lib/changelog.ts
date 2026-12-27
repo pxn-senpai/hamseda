@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.117': {
+    fa: [
+      'پنل کاربر دیگر به چت نمی‌چسبد: پایین اتاق‌ها شناور است و فقط در پنجره‌ی کوچک زیر چت می‌رود',
+      'ستون چت مثل پنل اعضا در یک کادر گرد قرار گرفت',
+      'عدد افراد آنلاین و داخل اتاق فارسی شد و علامت # در جعبه‌ی پیام درست نمایش داده می‌شود',
+    ],
+    en: [
+      'The user panel no longer sticks to the chat: it floats over the rooms and moves under the chat only in small windows',
+      'The chat column is framed in a rounded card, like the members panel',
+      'Online and in-room counts use Persian digits, and # is placed correctly in the message box hint',
+    ],
+  },
   '0.2.116': {
     fa: [
       'اصلاحات کامل رابط کاربری و تجربه‌ی کاربری: هم‌ترازی پیام‌ها در چت راست‌به‌چپ، حباب‌های یکدست پیام و انتقال نوار اکشن به بالای پیام',
