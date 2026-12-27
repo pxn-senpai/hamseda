@@ -422,7 +422,8 @@
   max-height: 340px; overflow-y: auto; overscroll-behavior: contain;
 }
 :root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users > li.more-users { display: none; }
-:root[data-ui='neo'] ul.channels { align-items: start; }
+/* Every room card is the same size in its row. */
+:root[data-ui='neo'] ul.channels { align-items: stretch; }
 :root[data-ui='neo'] .more-users { position: relative; list-style: none; padding: 4px 0 2px; }
 :root[data-ui='neo'] .more-btn {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
@@ -820,22 +821,6 @@
 }
 
 /* ---- polish pass: hierarchy, settings, home, mobile bar ---- */
-
-/* M14: child channels keep their place under the parent, with a connector line. */
-:root[data-ui='neo'] ul.channels > li.ch-item[data-depth]:not([data-depth='0']) {
-  margin-inline-start: 22px;
-  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 55%, var(--border));
-  border-start-start-radius: 10px;
-  border-end-start-radius: 10px;
-  min-height: 104px;
-  background: color-mix(in srgb, var(--bg-chat) 82%, var(--bg-rail));
-}
-:root[data-ui='neo'] ul.channels > li.ch-item[data-depth]:not([data-depth='0']) > .channel {
-  font-size: 15.5px;
-}
-:root[data-ui='neo'] ul.channels > li.ch-item[data-depth='0']:has(+ li.ch-item:not([data-depth='0'])) {
-  border-end-start-radius: 14px;
-}
 
 /* M15: settings content sits next to the side menu instead of floating in the middle. */
 @media (min-width: 861px) {
