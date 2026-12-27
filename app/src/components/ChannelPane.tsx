@@ -25,7 +25,7 @@ import { ModerateDialog, type ModKind } from './ModerateDialog';
 import { ChannelDialog, type ChannelMode } from './ChannelDialog';
 import { QueryPanel } from './QueryPanel';
 import { Modal } from './Modal';
-import { IS_DESKTOP } from '../bridge';
+import { IS_DESKTOP, STATIC_DEMO } from '../bridge';
 
 interface Props {
   server: ServerState;
@@ -178,7 +178,7 @@ export function ChannelPane({
             <>
               <div className="menu-cover" onClick={() => setMenuOpen(false)} />
               <ul className="menu" role="menu" onClick={() => setMenuOpen(false)}>
-                {IS_DESKTOP && (
+                {(IS_DESKTOP || STATIC_DEMO) && (
                   <li role="menuitem" onClick={() => setQueryOpen(true)}>
                     {t('queryOpen')}
                   </li>
@@ -513,7 +513,7 @@ export function ChannelPane({
           />
         );
       })()}
-      {IS_DESKTOP && queryOpen && <QueryPanel server={server.config} onClose={() => setQueryOpen(false)} />}
+      {(IS_DESKTOP || STATIC_DEMO) && queryOpen && <QueryPanel server={server.config} onClose={() => setQueryOpen(false)} />}
       {chDialog && (
         <ChannelDialog
           mode={chDialog.mode}

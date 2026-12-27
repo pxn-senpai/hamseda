@@ -104,12 +104,84 @@ pub const ALLOWED: &[&str] = &[
 	"banlist",
 	"bandel",
 	"bandelall",
+	"banadd",
+	"banclient",
+	"clientkick",
+	"servergroupadd",
+	"servergroupdel",
 	"servergroupaddclient",
 	"servergroupdelclient",
+	"servergroupclientlist",
 	"servergrouppermlist",
 	"servergroupaddperm",
 	"servergroupdelperm",
 ];
+
+/// Which arguments each allowed command accepts and which ones it needs.
+struct ArgRule {
+	command: &'static str,
+	allowed: &'static [&'static str],
+	required: &'static [&'static str],
+}
+
+const ARG_RULES: &[ArgRule] = &[
+	ArgRule { command: "serverinfo", allowed: &[], required: &[] },
+	ArgRule { command: "clientlist", allowed: &[], required: &[] },
+	ArgRule { command: "channellist", allowed: &[], required: &[] },
+	ArgRule { command: "servergrouplist", allowed: &[], required: &[] },
+	ArgRule { command: "banlist", allowed: &[], required: &[] },
+	ArgRule { command: "bandel", allowed: &["banid"], required: &["banid"] },
+	ArgRule { command: "bandelall", allowed: &[], required: &[] },
+	ArgRule { command: "banadd", allowed: &["ip", "name", "uid", "time", "banreason"], required: &[] },
+	ArgRule { command: "banclient", allowed: &["clid", "time", "banreason"], required: &["clid"] },
+	ArgRule { command: "clientkick", allowed: &["clid", "reasonid", "reasonmsg"], required: &["clid", "reasonid"] },
+	ArgRule { command: "servergroupadd", allowed: &["name", "type"], required: &["name"] },
+	ArgRule { command: "servergroupdel", allowed: &["sgid", "force"], required: &["sgid"] },
+	ArgRule { command: "servergroupaddclient", allowed: &["sgid", "cldbid"], required: &["sgid", "cldbid"] },
+	ArgRule { command: "servergroupdelclient", allowed: &["sgid", "cldbid"], required: &["sgid", "cldbid"] },
+	ArgRule { command: "servergroupclientlist", allowed: &["sgid", "names"], required: &["sgid"] },
+	ArgRule { command: "servergrouppermlist", allowed: &["sgid"], required: &["sgid"] },
+	ArgRule {
+		command: "servergroupaddperm",
+		allowed: &["sgid", "permsid", "permvalue", "permnegated", "permskip"],
+		required: &["sgid", "permsid", "permvalue"],
+	},
+	ArgRule { command: "servergroupdelperm", allowed: &["sgid", "permsid"], required: &["sgid", "permsid"] },
+];
+
+/// Checks a command's arguments against its rule: known names only, required ones present.
+fn validate_args(command: &str, args: &[(String, String)]) -> Result<()> {
+	let rule = ARG_RULES
+		.iter()
+		.find(|rule| rule.command == command)
+		.ok_or_else(|| anyhow!("this command is not allowed from the panel"))?;
+	for (name, value) in args {
+		if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+			bail!("invalid argument name");
+		}
+		if !rule.allowed.contains(&name.as_str()) {
+			bail!("argument {name} is not allowed for this command");
+		}
+		if value.contains('\0') {
+			bail!("invalid argument value");
+		}
+	}
+	for required in rule.required {
+		match args.iter().find(|(name, _)| name == required) {
+			Some((_, value)) if !value.is_empty() => {}
+			_ => bail!("missing argument {required}"),
+		}
+	}
+	if command == "banadd" {
+		let has_target = ["ip", "name", "uid"]
+			.iter()
+			.any(|key| args.iter().any(|(name, value)| name == key && !value.is_empty()));
+		if !has_target {
+			bail!("a ban needs an ip, name or uid");
+		}
+	}
+	Ok(())
+}
 
 /// Runs one command with its arguments (`(name, value)` pairs) on the given virtual server.
 pub async fn run(
@@ -124,11 +196,7 @@ pub async fn run(
 	if !ALLOWED.contains(&command) {
 		bail!("this command is not allowed from the panel");
 	}
-	for (name, _) in args {
-		if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-			bail!("invalid argument name");
-		}
-	}
+	validate_args(command, args)?;
 	let stream = tokio::time::timeout(TIMEOUT, TcpStream::connect((host, port)))
 		.await
 		.context("the ServerQuery port did not answer in time")?
@@ -227,5 +295,63 @@ mod tests {
 		let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
 		let result = rt.block_on(run("127.0.0.1", 1, "u", "p", 1, "serverstop", &[]));
 		assert!(result.is_err());
+	}
+
+	#[test]
+	fn every_allowed_command_has_an_argument_rule() {
+		for command in ALLOWED {
+			assert!(ARG_RULES.iter().any(|rule| rule.command == *command), "missing rule for {command}");
+		}
+		for rule in ARG_RULES {
+			assert!(ALLOWED.contains(&rule.command), "rule for a command that is not allowed: {}", rule.command);
+		}
+	}
+
+	#[test]
+	fn admin_commands_are_allowed() {
+		for command in [
+			"serverinfo",
+			"channellist",
+			"clientkick",
+			"banclient",
+			"banadd",
+			"bandelall",
+			"servergroupadd",
+			"servergroupdel",
+			"servergroupclientlist",
+		] {
+			assert!(ALLOWED.contains(&command), "{command} should be allowed");
+		}
+	}
+
+	#[test]
+	fn arguments_are_checked_against_the_rule() {
+		let args = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect::<Vec<_>>();
+		assert!(validate_args("clientkick", &args(&[("clid", "1"), ("reasonid", "5")])).is_ok());
+		assert!(validate_args("clientkick", &args(&[("clid", "1"), ("reasonid", "5"), ("reasonmsg", "bye")])).is_ok());
+		assert!(validate_args("clientkick", &args(&[("clid", "1")])).is_err());
+		assert!(validate_args("clientkick", &args(&[("clid", "1"), ("reasonid", "5"), ("evil", "1")])).is_err());
+		assert!(validate_args("clientkick", &args(&[("clid", ""), ("reasonid", "5")])).is_err());
+		assert!(validate_args("servergroupaddperm", &args(&[("sgid", "6"), ("permsid", "b_client_poke")])).is_err());
+		assert!(validate_args("servergroupaddperm", &args(&[("sgid", "6"), ("permsid", "b_client_poke"), ("permvalue", "1")])).is_ok());
+		assert!(validate_args("banadd", &args(&[("time", "0")])).is_err());
+		assert!(validate_args("banadd", &args(&[("name", "Troll"), ("time", "0")])).is_ok());
+		assert!(validate_args("banadd", &args(&[("uid", "abc"), ("banreason", "spam")])).is_ok());
+		assert!(validate_args("bandel", &args(&[("banid", "")])).is_err());
+		assert!(validate_args("serverinfo", &args(&[("foo", "bar")])).is_err());
+		assert!(validate_args("serverstop", &[]).is_err());
+	}
+
+	#[test]
+	fn bad_arguments_are_refused_before_connecting() {
+		let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+		let err = rt
+			.block_on(run("127.0.0.1", 1, "u", "p", 1, "clientkick", &[("clid".into(), "1".into())]))
+			.unwrap_err();
+		assert!(err.to_string().contains("missing argument reasonid"), "{err}");
+		let err = rt
+			.block_on(run("127.0.0.1", 1, "u", "p", 1, "servergroupadd", &[("name".into(), "x".into()), ("bad name".into(), "1".into())]))
+			.unwrap_err();
+		assert!(err.to_string().contains("invalid argument name"), "{err}");
 	}
 }

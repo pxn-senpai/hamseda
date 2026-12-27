@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSettings } from '../settings';
-import { IS_DESKTOP } from '../bridge';
+import { IS_DESKTOP, STATIC_DEMO } from '../bridge';
 import type { ConnectMode, ServerConfig } from '../types';
 import { Modal } from './Modal';
 import { loadDisplayName } from '../lib/profile';
@@ -113,7 +113,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
                         </button>
                       ))}
                     </div>
-                    <p className="hint">{t('queryDesktopOnly')}</p>
+                    <p className="hint">{STATIC_DEMO ? t('queryDemoAvailable') : t('queryDesktopOnly')}</p>
                   </>
                 )}
               </div>
@@ -238,7 +238,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
                 <option value="demo">{t('modeDemo')}</option>
               </select>
             </label>
-            <p className="hint">{t('demoHelp')} {t('queryDesktopOnly')}</p>
+            <p className="hint">{t('demoHelp')} {STATIC_DEMO ? t('queryDemoAvailable') : t('queryDesktopOnly')}</p>
           </>
         )}
         {IS_DESKTOP && <p className="hint">{t('teamspeakHelp')}</p>}
