@@ -478,6 +478,7 @@ export function QueryPanel({ server, onClose }: Props) {
     if (result !== null) {
       setNotice(t('queryGroupDeleted'));
       if (permGroup === sgid) setPermGroup('');
+      setMembers(null);
       const g = await run('servergrouplist');
       if (g) {
         setGroups(g);
