@@ -130,6 +130,16 @@ export function ChannelPane({
           <small dir="ltr">
             {server.config.address}:{server.config.port}
           </small>
+          {uiStyle === 'neo' && snap && (
+            <span className="pane-stats">
+              <span className="pane-stat on">
+                <i aria-hidden="true" />
+                {snap.clients.filter((c) => !c.isQuery).length} {t('memOnline')}
+              </span>
+              {/* "3.13.7 [Build: …]": only the number is useful; servers that do not say show nothing. */}
+              {snap.server.version && <span className="pane-stat" dir="ltr">TeamSpeak {snap.server.version.split(' ')[0]}</span>}
+            </span>
+          )}
         </div>
         <div className="menu-wrap">
           <button

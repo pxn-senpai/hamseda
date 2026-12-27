@@ -57,13 +57,44 @@ export function mentions(text: string, name: string): boolean {
 }
 
 /** Shows the text, with @name highlighted when it is you. */
+const LINK = /(https?:\/\/[^\s<>"]+)/g;
+
+/** A web address inside a message. A click copies it: the app cannot open a browser yet. */
+function LinkChip({ url }: { url: string }) {
+  const { t } = useSettings();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="msg-link"
+      dir="ltr"
+      title={t('copyLink')}
+      onClick={() =>
+        navigator.clipboard?.writeText(url).then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        }, () => {})
+      }
+    >
+      {copied ? t('copied') : url}
+    </button>
+  );
+}
+
+/** Plain text with its web addresses turned into link chips. */
+function linked(text: string, key: string): ReactNode {
+  return text.split(LINK).map((part, i) =>
+    i % 2 ? <LinkChip key={`${key}-${i}`} url={part} /> : <span key={`${key}-${i}`}>{part}</span>,
+  );
+}
+
 function Text({ text, name }: { text: string; name: string }) {
   const ranges = mentionRanges(text, name);
-  if (ranges.length === 0) return <p dir="auto">{text}</p>;
+  if (ranges.length === 0) return <p dir="auto">{linked(text, 'all')}</p>;
   const parts: ReactNode[] = [];
   let at = 0;
   for (const [start, end] of ranges) {
-    if (start > at) parts.push(<span key={`t${at}`}>{text.slice(at, start)}</span>);
+    if (start > at) parts.push(<span key={`t${at}`}>{linked(text.slice(at, start), `t${at}`)}</span>);
     parts.push(
       <mark key={`m${start}`} className="mention-tag">
         {text.slice(start, end)}
@@ -71,7 +102,7 @@ function Text({ text, name }: { text: string; name: string }) {
     );
     at = end;
   }
-  if (at < text.length) parts.push(<span key="tail">{text.slice(at)}</span>);
+  if (at < text.length) parts.push(<span key="tail">{linked(text.slice(at), 'tail')}</span>);
   return <p dir="auto">{parts}</p>;
 }
 
@@ -87,6 +118,8 @@ interface Props {
   /** Opens the member drawer (window widths where the list is not beside the chat). */
   onToggleMembers?: () => void;
   membersOpen?: boolean;
+  /** People in the room that is shown, for the header (new look). */
+  roomPeople?: { id: number; nickname: string }[];
   messages: ChatMessage[];
   selfId: number;
   /** Your own nickname, used to find @mentions. */
@@ -126,7 +159,7 @@ function narrowScreen(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 680px)').matches;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles, conversationKey, onToggleMembers, membersOpen }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles, conversationKey, onToggleMembers, membersOpen, roomPeople }: Props) {
   const { t, lang, uiStyle } = useSettings();
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -308,7 +341,30 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         </button>
       )}
       <header className="chat-head">
-        {privateWith ? (
+        {uiStyle === 'neo' ? (
+          <>
+            <span className="chat-tile" aria-hidden="true">
+              {privateWith ? <Avatar name={privateWith} size={40} /> : <Hash size={20} />}
+            </span>
+            <div className="chat-title">
+              <strong><bdi>{privateWith ?? channel?.name}</bdi></strong>
+              <small>
+                {privateWith ? (
+                  t('privateMessage')
+                ) : (
+                  <>
+                    {roomPeople && roomPeople.length > 0 && (
+                      <span className="title-count" title={roomPeople.map((c) => c.nickname).join('، ')}>
+                        {roomPeople.length} {t('inRoomCount')}
+                      </span>
+                    )}
+                    {channel?.topic && <bdi title={channel.topic}>{channel.topic}</bdi>}
+                  </>
+                )}
+              </small>
+            </div>
+          </>
+        ) : privateWith ? (
           <>
             <strong>{privateWith}</strong>
             <span className="topic">{t('privateMessage')}</span>
@@ -565,7 +621,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
               <b>
                 {t('replyTo')} {replyTo.from.nickname}
               </b>
-              <p>{replyTo.text}</p>
+              <p dir="auto">{replyTo.text}</p>
             </div>
             <button type="button" className="icon-btn" aria-label={t('replyCancel')} title={t('replyCancel')} onClick={() => setReplyTo(null)}>
               <X size={16} />

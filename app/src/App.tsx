@@ -873,6 +873,7 @@ export function App() {
                 conversationKey={`${active.config.id}:${pmWith !== null ? `pm:${pmWith}` : channelId}`}
                 onToggleMembers={snap ? () => setMembersOpen((o) => !o) : undefined}
                 membersOpen={membersOpen}
+                roomPeople={snap?.clients.filter((c) => c.channelId === channelId && !c.isQuery)}
                 selfName={self?.nickname ?? active.config.nickname}
                 privateWith={pmWith !== null ? personName(active, pmWith) : undefined}
                 messages={

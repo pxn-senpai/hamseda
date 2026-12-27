@@ -174,7 +174,6 @@
 }
 
 /* Chat bubbles in the new look. */
-:root[data-ui='neo'] article.msg.mine { background: var(--accent); color: #10130a; }
 :root[data-ui='neo'] .btn.primary,
 :root[data-ui='neo'] .srv-btn.primary { background: var(--accent); color: #10130a; }
 :root[data-ui='neo'] .srv-card { border-radius: 24px; }
@@ -698,3 +697,71 @@
   :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: calc(50% - var(--neo-chat) / 2); }
   :root[data-ui='neo'][dir='ltr'] .chat-fold svg { transform: scaleX(-1); }
 }
+
+/* ---- The conversation: header, bubbles and message box (new look) ---- */
+.msg-link { display: inline; padding: 0; border: 0; background: none; color: #59c3ff; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; text-align: start; }
+
+:root[data-ui='neo'] .chat-head { height: 66px; gap: 10px; padding: 0 14px; }
+:root[data-ui='neo'] .chat-tile { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: #1e1e24; overflow: hidden; }
+:root[data-ui='neo'] .chat-tile svg { color: #c8f542; }
+:root[data-ui='neo'] .chat-title { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.45; }
+:root[data-ui='neo'] .chat-title strong { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-ui='neo'] .chat-title small { display: flex; gap: 8px; min-width: 0; color: #8b8b96; font-size: 11.5px; white-space: nowrap; }
+:root[data-ui='neo'] .chat-title small bdi { overflow: hidden; text-overflow: ellipsis; }
+:root[data-ui='neo'] .title-count { flex: none; color: #c8f542; font-weight: 600; }
+:root[data-ui='neo'] .chat-head-tools { flex: none; margin-inline-start: 0; }
+
+:root[data-ui='neo'] .chat-scroll { display: flex; flex-direction: column; padding-bottom: 8px; }
+:root[data-ui='neo'] .chat-scroll > * { flex: none; }
+:root[data-ui='neo'] .chat-start { margin-top: auto; padding: 28px 16px 8px; background: none; gap: 4px; }
+:root[data-ui='neo'] .chat-start .cs-icon { width: 48px; height: 48px; border-radius: 16px; box-shadow: none; }
+:root[data-ui='neo'] .chat-start h3 { font-size: 18px; }
+:root[data-ui='neo'] .chat-start p { font-size: 12px; margin: 0; }
+:root[data-ui='neo'] .day-sep::before, :root[data-ui='neo'] .day-sep::after { display: none; }
+:root[data-ui='neo'] .day-sep { justify-content: center; margin: 14px 0 6px; }
+:root[data-ui='neo'] .day-sep span { padding: 3px 12px; border-radius: 99px; background: #1e1e24; font-size: 11px; color: #8b8b96; }
+
+:root[data-ui='neo'] article.msg { align-items: flex-end; gap: 8px; padding: 2px 14px; margin-top: 10px; background: none; animation: neo-msg .18s ease-out; }
+:root[data-ui='neo'] article.msg.grouped { margin-top: 0; }
+:root[data-ui='neo'] article.msg > .avatar { flex: none; margin-bottom: 2px; }
+:root[data-ui='neo'] article.msg .msg-main { flex: 0 1 auto; max-width: 82%; min-width: 0; padding: 8px 13px 7px; border-radius: 18px; background: #22222a; border: 1px solid #2a2a32; display: flex; flex-direction: column; gap: 2px; }
+:root[data-ui='neo'] article.msg:not(.grouped) .msg-main { border-end-start-radius: 6px; }
+:root[data-ui='neo'] article.msg .msg-main header { gap: 8px; }
+:root[data-ui='neo'] article.msg .msg-main header strong { font-size: 12.5px; font-weight: 800; color: #59c3ff; }
+:root[data-ui='neo'] article.msg .msg-main p { margin: 0; padding: 0; border: 0; background: none; line-height: 1.75; font-size: 14px; }
+:root[data-ui='neo'] article.msg .msg-time-side { width: 38px; font-size: 10px; align-self: center; }
+/* Your own messages: at the other side, in the accent colour, without your picture. */
+:root[data-ui='neo'] article.msg.mine { flex-direction: row-reverse; }
+:root[data-ui='neo'] article.msg.mine > .avatar, :root[data-ui='neo'] article.msg.mine > .msg-time-side, :root[data-ui='neo'] article.msg.mine .msg-main header strong { display: none; }
+:root[data-ui='neo'] article.msg.mine .msg-main { background: #c8f542; border-color: #c8f542; color: #10130a; border-radius: 18px; }
+:root[data-ui='neo'] article.msg.mine:not(.grouped) .msg-main { border-end-end-radius: 6px; }
+:root[data-ui='neo'] article.msg.mine .msg-main :is(time, .msg-edited) { color: rgb(16 19 10 / 0.6); }
+:root[data-ui='neo'] article.msg.mine .msg-main header { justify-content: flex-end; }
+:root[data-ui='neo'] article.msg.mine .msg-main > :is(p, .msg-edited, .msg-edit) { padding: 0; border: 0; border-radius: 0; background: none; }
+:root[data-ui='neo'] article.msg.mine .msg-link { color: #0b4f8a; }
+:root[data-ui='neo'] article.msg.mine .mention-tag { background: rgb(16 19 10 / 0.14); color: inherit; }
+:root[data-ui='neo'] article.msg.mention .msg-main { border-color: #ffb547; background: #2b2418; }
+:root[data-ui='neo'] article.msg .msg-actions { top: -12px; background: #1e1e24; border: 1px solid #2a2a32; border-radius: 99px; padding: 2px 4px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.4); color: #f4f3ee; }
+:root[data-ui='neo'] article.msg.mine .msg-actions { inset-inline: auto; inset-inline-start: 14px; }
+:root[data-ui='neo'] article.msg .reactions { margin-top: 4px; }
+
+/* Message box: the text on its own line, the tools under it. */
+:root[data-ui='neo'] .composer { flex-wrap: wrap; gap: 2px; padding: 8px 10px; border-radius: 22px; }
+:root[data-ui='neo'] .composer:focus-within { border-color: #c8f542; }
+:root[data-ui='neo'] .composer textarea { order: 1; flex: 1 0 100%; padding: 6px 8px; font-size: 14px; }
+:root[data-ui='neo'] .composer > :is(.icon-btn, .gif-btn) { order: 2; }
+:root[data-ui='neo'] .composer > :is(.reply-bar, .file-panel, .pad-panel) { order: 0; }
+:root[data-ui='neo'] .composer > .icon-btn.send { order: 3; margin-inline-start: auto; width: 40px; height: 40px; border-radius: 50%; }
+:root[data-ui='neo'] .composer > .icon-btn.send:disabled { background: #2a2a32; color: #8b8b96; opacity: 1; }
+
+@keyframes neo-msg { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { :root[data-ui='neo'] article.msg { animation: none; } }
+
+/* ---- Server line under the name ---- */
+.pane-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pane-stat { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 99px; border: 1px solid #2a2a32; background: #16161a; color: #8b8b96; font-size: 12px; font-weight: 600; }
+.pane-stat.on { color: #c8f542; }
+.pane-stat i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+:root[data-ui='neo'] article.msg.mine .reactions button { background: rgb(16 19 10 / 0.12); border-color: transparent; color: #10130a; }
+:root[data-ui='neo'] .composer > .icon-btn.send:not(:disabled) { background: #c8f542; color: #10130a; }
+:root[data-ui='neo'] article.msg.mine .reactions button * { color: #10130a; opacity: 1; }
