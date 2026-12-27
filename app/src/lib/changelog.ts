@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.116': {
+    fa: [
+      'اصلاحات کامل رابط کاربری و تجربه‌ی کاربری: هم‌ترازی پیام‌ها در چت راست‌به‌چپ، حباب‌های یکدست پیام و انتقال نوار اکشن به بالای پیام',
+      'تم‌های روشن، رنگی و AMOLED حالا در ظاهر جدید (neo) هم اعمال می‌شوند و کنتراست متن‌ها و رنگ نقش‌ها بهتر شد',
+      'ستون چت ظاهر جدید بازطراحی شد: حباب‌های پیام، هدر دوخطی، جعبه‌ی پیام کارتی، لینک‌های قابل کپی و نمایش اطلاعات سرور',
+      'تأیید قبل از حذف سرور، حالت خطای موبایل با دکمه‌ی اتصال دوباره، دکمه‌ی ورود به کانال و بستن پنل‌ها با Esc',
+      'داده‌ی نمونه‌ی دوزبانه، بنر خوش‌آمد باریک، اعداد فارسی، جستجو در ایموجی و پنل‌ها، و بهبودهای موبایل و تنظیمات',
+    ],
+    en: [
+      'Full UI/UX fixes: RTL chat alignment, consistent message bubbles, and message actions moved above the first line',
+      'Light, colorful and AMOLED themes now apply to the new look (neo) too, with better text and role contrast',
+      'Redesigned neo chat column: message bubbles, two-line header, card composer, copyable links, and server info',
+      'Confirm before deleting a server, mobile error state with reconnect, join-channel button, and panels closing on Esc',
+      'Bilingual demo data, slim welcome banner, Persian numbers, emoji and panel search, and mobile/settings improvements',
+    ],
+  },
   '0.2.115': {
     fa: [
       'نمایش رنک کاربران درست شد: فقط گروه‌هایی که آیکون رنک دارند به‌عنوان نشان نمایش داده می‌شوند و گروه‌های تزئینی بدون آیکون دیگر به‌جای رنک نشان داده نمی‌شوند',
