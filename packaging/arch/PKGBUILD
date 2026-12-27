@@ -8,7 +8,7 @@
 # The launcher (ava-launcher.sh) copies the AppImage to ~/.local/share/ava so the in-app updater can replace it.
 
 pkgname=ava
-pkgver=0.2.117
+pkgver=0.2.118
 pkgrel=1
 pkgdesc="ava - voice chat client for TeamSpeak servers"
 arch=('x86_64')
@@ -25,7 +25,7 @@ source=(
   "ava-launcher.sh"
 )
 sha256sums=(
-  'e1d673ee23369b6c494aea78119ed361fde95bed8b75bc56cddee7649fad60eb'
+  '49332b16534976ba9d6f3bd8fd4ec4203abec3f86272854b778ced78dd7fe877'
   'SKIP'
   'SKIP'
   'SKIP'
