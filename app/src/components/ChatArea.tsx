@@ -4,12 +4,13 @@ import { Hash, Search, SendHorizontal, SmilePlus, Trash2, X, CornerUpLeft, Copy,
 import { addPad, loadPads, removePad, type PadClip } from '../lib/soundpad';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { useSettings } from '../settings';
-import { formatDay, formatTime } from '../lib/util';
+import { formatDay, formatNumber, formatTime } from '../lib/util';
 import type { Channel, ChatMessage, FileEntry } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { Avatar } from './Avatar';
 import { EmojiPicker } from './EmojiPicker';
 import { GifPicker } from './GifPicker';
+import { ServerWelcome } from './ServerWelcome';
 import { appendedAfter, useStickToBottom } from '../lib/useStickToBottom';
 
 /** A message that is only a link to a GIF from Giphy is shown as the picture. */
@@ -56,7 +57,7 @@ export function mentions(text: string, name: string): boolean {
   return mentionRanges(text, name).length > 0;
 }
 
-/** Shows the text, with @name highlighted when it is you. */
+/** Shows the text, with @name highlighted when it is you and search matches marked. */
 const LINK = /(https?:\/\/[^\s<>"]+)/g;
 
 /** A web address inside a message. A click copies it: the app cannot open a browser yet. */
@@ -88,19 +89,34 @@ function linked(text: string, key: string): ReactNode {
   );
 }
 
-function Text({ text, name }: { text: string; name: string }) {
-  const ranges = mentionRanges(text, name);
-  if (ranges.length === 0) return <p dir="auto">{linked(text, 'all')}</p>;
+function Text({ text, name, highlight }: { text: string; name: string; highlight?: string }) {
+  const needle = highlight?.trim().toLowerCase() ?? '';
+  const marks: { start: number; end: number; kind: 'mention' | 'hit' }[] = mentionRanges(text, name).map(
+    ([start, end]) => ({ start, end, kind: 'mention' as const }),
+  );
+  if (needle) {
+    const lower = text.toLowerCase();
+    let at = 0;
+    let i = lower.indexOf(needle);
+    while (i !== -1) {
+      marks.push({ start: i, end: i + needle.length, kind: 'hit' });
+      at = i + needle.length;
+      i = lower.indexOf(needle, at);
+    }
+  }
+  if (marks.length === 0) return <p dir="auto">{linked(text, 'all')}</p>;
+  marks.sort((a, b) => a.start - b.start || b.end - a.end);
   const parts: ReactNode[] = [];
   let at = 0;
-  for (const [start, end] of ranges) {
-    if (start > at) parts.push(<span key={`t${at}`}>{linked(text.slice(at, start), `t${at}`)}</span>);
+  for (const mark of marks) {
+    if (mark.start < at) continue;
+    if (mark.start > at) parts.push(<span key={`t${at}`}>{linked(text.slice(at, mark.start), `t${at}`)}</span>);
     parts.push(
-      <mark key={`m${start}`} className="mention-tag">
-        {text.slice(start, end)}
+      <mark key={`${mark.kind}${mark.start}`} className={mark.kind === 'mention' ? 'mention-tag' : 'search-hit'}>
+        {text.slice(mark.start, mark.end)}
       </mark>,
     );
-    at = end;
+    at = mark.end;
   }
   if (at < text.length) parts.push(<span key="tail">{linked(text.slice(at), 'tail')}</span>);
   return <p dir="auto">{parts}</p>;
@@ -139,6 +155,15 @@ interface Props {
   /** The files in this channel's file area, and a request to refresh them. */
   files?: FileEntry[];
   onListFiles?: (path?: string) => void;
+  /** First-connection welcome banner, shown under the channel header. */
+  welcome?: { id: string; name: string };
+  onWelcomeDone?: () => void;
+  /** ServerQuery view: messages can be read but not sent. */
+  readOnly?: boolean;
+  /** Whether we are in this voice channel (false while only previewing it). */
+  inChannel?: boolean;
+  /** Joins the channel shown in the chat header. */
+  onJoinChannel?: () => void;
 }
 
 /** The folder above `folder` (for example /a/b/ gives /a/). */
@@ -159,7 +184,7 @@ function narrowScreen(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 680px)').matches;
 }
 
-export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles, conversationKey, onToggleMembers, membersOpen, roomPeople }: Props) {
+export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend, privateWith, onDeleteMessage, onSendFile, onFetchFile, onPlayPad, files, onListFiles, conversationKey, onToggleMembers, membersOpen, roomPeople, welcome, onWelcomeDone, readOnly, inChannel, onJoinChannel }: Props) {
   const { t, lang, uiStyle } = useSettings();
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -201,14 +226,35 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
   );
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
 
-  // A new room or person starts with a clean search.
+  // A new room or person starts with a clean search and no leftover file/sound-pad panel.
   useEffect(() => {
     setQuery('');
     setSearchOpen(false);
     setArmedMsg(null);
     setReplyTo(null);
     setMenu(null);
+    setPanel(null);
+    setFolder('/');
+    setFetchName('');
+    setPadMsg(null);
   }, [conversationKey]);
+
+  // File and sound-pad panels close with Escape or a click outside the composer.
+  useEffect(() => {
+    if (panel !== 'file' && panel !== 'pad') return;
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as Element | null)?.closest?.('.composer')) setPanel(null);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setPanel(null);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [panel]);
 
   // Follow new messages only while the reader is at the bottom.
   const scroll = useStickToBottom(conversationKey, messages, selfId);
@@ -404,6 +450,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                 autoFocus
                 onKeyDown={(e) => e.key === 'Escape' && (setSearchOpen(false), setQuery(''))}
               />
+              {q && <span className="search-count" aria-live="polite">{formatNumber(shown.length, lang)}</span>}
               <button
                 type="button"
                 className="icon-btn"
@@ -430,30 +477,25 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         </div>
       </header>
 
+      {welcome && onWelcomeDone && <ServerWelcome key={welcome.id} name={welcome.name} onDone={onWelcomeDone} />}
+
       <div className="chat-scroll" ref={scroll.ref} onScroll={scroll.onScroll} onLoad={scroll.onContentLoad}>
-        {privateWith ? (
+        {messages.length === 0 && (privateWith ? (
           <div className="chat-start private">
-            <Avatar name={privateWith} size={76} />
+            <Avatar name={privateWith} size={48} />
             <h3>{privateWith}</h3>
             <p>{t('privateBeginning')}</p>
           </div>
         ) : (
           <div className="chat-start">
             <div className="cs-icon">
-              <Hash size={28} />
+              <Hash size={22} />
             </div>
             <h3>{channel?.name}</h3>
             <p>{t('beginning')}</p>
           </div>
-        )}
+        ))}
 
-        {messages.length === 0 && !privateWith && (
-          <div className="chat-blank">
-            <span className="chat-blank-icon" aria-hidden="true"><MessageCircle size={22} /></span>
-            <strong>{t('noMessagesTitle')}</strong>
-            <small>{t('noMessagesHint')}</small>
-          </div>
-        )}
         {visible.length > 0 && shown.length === 0 && <p className="chat-none">{t('noSearchResults')}</p>}
 
         {shown.map((m, i) => {
@@ -508,7 +550,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   ) : gifUrl(m.text) ? (
                     <img className="msg-gif" src={gifUrl(m.text)!} alt="GIF" loading="lazy" />
                   ) : (
-                    <Text text={m.text} name={selfName} />
+                    <Text text={m.text} name={selfName} highlight={q} />
                   )}
                   {editedText[m.id] !== undefined && editing?.id !== m.id && (
                     <small className="msg-edited">{t('editedTag')}</small>
@@ -613,6 +655,15 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         </span>
       </div>
 
+      {!privateWith && channel && !readOnly && !inChannel && onJoinChannel && (
+        <div className="join-bar" role="status">
+          <span>{channel.password ? t('joinChannelLockedHint') : t('joinChannelHint')}</span>
+          <button type="button" className="btn small primary" onClick={onJoinChannel}>
+            {channel.password ? t('joinWithPassword') : t('joinChannel')}
+          </button>
+        </div>
+      )}
+
       <form className="composer" onSubmit={submit}>
         {replyTo && (
           <div className="reply-bar" role="status">
@@ -631,7 +682,13 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
         {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
         {panel === 'emoji' && <EmojiPicker onPick={(e) => insertText(e)} onClose={closePanel} />}
         {panel === 'file' && (
-          <div className="file-panel" role="group">
+          <div className="file-panel" role="group" aria-label={t('fileTitle')}>
+            <div className="panel-head">
+              <b>{t('fileTitle')}</b>
+              <button type="button" className="icon-btn" aria-label={t('closeLabel')} title={t('closeLabel')} onClick={closePanel}>
+                <X size={15} />
+              </button>
+            </div>
             <div className="file-crumb">
               {folder !== '/' && (
                 <button
@@ -648,7 +705,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   ↑
                 </button>
               )}
-              <span dir="ltr">{folder}</span>
+              <span dir={folder === '/' ? undefined : 'ltr'}>{folder === '/' ? t('fileRoot') : folder}</span>
             </div>
             {files && files.length > 0 ? (
               <ul className="file-list">
@@ -713,6 +770,9 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
               <b>{t('padTitle')}</b>
               <button type="button" className="pad-add" onClick={() => padInput.current?.click()}>
                 <Plus size={15} /> {t('padAdd')}
+              </button>
+              <button type="button" className="icon-btn pad-close" aria-label={t('closeLabel')} title={t('closeLabel')} onClick={closePanel}>
+                <X size={15} />
               </button>
               <input
                 ref={padInput}
@@ -863,8 +923,10 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                 : // On a phone the box is narrow: a short hint avoids a placeholder that wraps mid-word.
                   narrowScreen()
                   ? t('chatPlaceholder')
-                  : `${t('chatPlaceholder')} #${channel?.name}`
-              : t('chatReadOnly')
+                  : `${t('chatPlaceholder')} \u2066#${channel?.name}\u2069`
+              : readOnly
+                ? t('chatReadOnlyQuery')
+                : t('chatReadOnly')
           }
           disabled={!canSend}
           rows={1}

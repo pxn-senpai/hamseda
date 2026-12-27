@@ -1,13 +1,16 @@
-/* Welcome shown on the first connection to a server (components/ServerWelcome.tsx).
-   Resting the pointer on the card sets data-paused, which freezes the fade. */
+/* Welcome strip shown on the first connection to a server (components/ServerWelcome.tsx).
+   It sits above the chat, under the channel header, and fades by itself.
+   Resting the pointer on the strip sets data-paused, which freezes the fade. */
 .welcome {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  background: rgba(5, 6, 10, 0.35);
-  animation: welcome-fade 4.2s ease forwards;
+  flex: none;
+  position: relative;
+  display: block;
+  z-index: 5;
+  padding: 8px 16px 0;
+  text-align: start;
+  background: none;
+  animation: welcome-fade 2.6s ease forwards;
+  pointer-events: none;
 }
 .welcome[data-paused],
 .welcome[data-paused] * {
@@ -16,66 +19,74 @@
 .welcome-glass {
   position: relative;
   overflow: hidden;
-  width: min(340px, calc(100vw - 32px));
-  padding: 26px 24px 22px;
-  border-radius: 26px;
-  text-align: center;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 22%, var(--bg-panel)),
+    color-mix(in srgb, var(--accent) 8%, var(--bg-panel))
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 24px rgb(0 0 0 / 0.22);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  color: #eef1ff;
+  color: var(--text);
+  pointer-events: auto;
 }
 .welcome-badge {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
-  border-radius: 18px;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
-  font-size: 22px;
+  font-size: 14px;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(180deg, rgba(120, 150, 255, 0.95), rgba(79, 124, 255, 0.9));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 20px rgba(79, 124, 255, 0.35);
+  color: var(--accent-text);
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #000));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
 }
-.welcome-text {
+.welcome .welcome-text {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.6;
-  font-weight: 700;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+  max-width: none;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .welcome-name {
-  background: linear-gradient(90deg, #9db4ff, #c7a8ff);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  font-weight: 800;
 }
 .welcome-bar {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.12);
+  height: 2px;
+  background: rgb(255 255 255 / 0.12);
 }
 .welcome-bar i {
   display: block;
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #9db4ff, #c7a8ff);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   transform-origin: right center;
   animation: welcome-drain var(--welcome-ms, 3200ms) linear forwards;
 }
-/* Fade-out after the hold: the card lifts slightly while it disappears. */
+/* Fade-out after the hold: the strip lifts slightly while it disappears. */
 @keyframes welcome-fade {
-  0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+  0% { opacity: 0; transform: translateY(-6px); }
   7% { opacity: 1; transform: none; }
   76% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: scale(1.02); visibility: hidden; }
+  100% { opacity: 0; transform: translateY(-4px); visibility: hidden; }
 }
 @keyframes welcome-drain {
   from { transform: scaleX(1); }
@@ -92,7 +103,3 @@
   76% { opacity: 1; }
   100% { opacity: 0; visibility: hidden; }
 }
-
-/* The welcome only blocks its own card, so taps on the screen behind it still work while it fades. */
-.welcome { pointer-events: none; }
-.welcome-glass { pointer-events: auto; }

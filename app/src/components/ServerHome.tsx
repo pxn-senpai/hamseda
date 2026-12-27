@@ -10,7 +10,7 @@ import { WhatsNewDialog } from './WhatsNewDialog';
 import { NeoHome } from './NeoHome';
 const ProfilePage = lazy(() => import('./ProfilePage').then(m => ({ default: m.ProfilePage })));
 import { loadProfile } from '../lib/profile';
-import { initial } from '../lib/util';
+import { formatNumber, initial } from '../lib/util';
 
 type Filter = 'all' | 'online' | 'offline';
 
@@ -19,6 +19,7 @@ interface Props {
   onOpen: (id: string) => void;
   onConnect: (server: ServerState) => void;
   onAdd: () => void;
+  onTryDemo: () => void;
   onEdit: (config: ServerConfig) => void;
   onRemove: (id: string) => void;
   nickname: string;
@@ -117,6 +118,7 @@ export function ServerHome({
   onOpen,
   onConnect,
   onAdd,
+  onTryDemo,
   onEdit,
   onRemove,
   nickname,
@@ -126,7 +128,7 @@ export function ServerHome({
   pmUnread,
   onPictureChange,
 }: Props) {
-  const { t, uiStyle } = useSettings();
+  const { t, lang, uiStyle } = useSettings();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState<'home' | 'profile'>('home');
@@ -207,6 +209,7 @@ export function ServerHome({
           onOpen={onOpen}
           onConnect={onConnect}
           onAdd={onAdd}
+          onTryDemo={onTryDemo}
           onEdit={onEdit}
           onRemove={onRemove}
           onSettings={onSettings}
@@ -247,10 +250,11 @@ export function ServerHome({
             <div className="neo-heading">{t('srvMy')}</div>
             <div className="srv-eyebrow">{t('srvMy')}</div>
             <h1>
-              {servers.length} {t('srvServers')}
+              {formatNumber(servers.length, lang)}{' '}
+              {lang === 'en' && servers.length === 1 ? t('srvServerOne') : t('srvServers')}
             </h1>
             <div className="srv-sub">
-              {connectedCount} {t('srvConnectedCount')}
+              {formatNumber(connectedCount, lang)} {t('srvConnectedCount')}
             </div>
           </div>
           <div className="srv-title-actions">
@@ -275,9 +279,11 @@ export function ServerHome({
             <button type="button" className="srv-icon-btn" onClick={onSettings} aria-label={t('settings')} title={t('settings')}>
               <Settings size={17} />
             </button>
-            <button type="button" className="srv-add-btn" onClick={onAdd}>
-              <Plus size={16} /> {t('addServer')}
-            </button>
+            {servers.length > 0 && (
+              <button type="button" className="srv-add-btn" onClick={onAdd}>
+                <Plus size={16} /> {t('addServer')}
+              </button>
+            )}
           </div>
         </div>
 
@@ -445,9 +451,19 @@ export function ServerHome({
             </div>
             <h2>{t('srvEmptyTitle')}</h2>
             <p>{t('srvEmptyText')}</p>
-            <button type="button" className="srv-add-btn" onClick={onAdd}>
-              <Plus size={16} /> {t('addServer')}
-            </button>
+            <ol className="srv-steps">
+              <li>{t('stepAdd')}</li>
+              <li>{t('stepJoin')}</li>
+              <li>{t('stepTalk')}</li>
+            </ol>
+            <div className="srv-empty-actions">
+              <button type="button" className="srv-add-btn" onClick={onTryDemo}>
+                <Sparkles size={16} /> {t('tryDemo')}
+              </button>
+              <button type="button" className="srv-add-btn ghost" onClick={onAdd}>
+                <Plus size={16} /> {t('addServer')}
+              </button>
+            </div>
           </section>
         )}
 

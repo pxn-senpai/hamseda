@@ -140,7 +140,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
     setSpeakerLimiter,
     iconStyle, setIconStyle, uiStyle, setUiStyle, uiSize, setUiSize, trayStyle, setTrayStyle,
     glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
-    shareRelay, setShareRelay,
+    shareRelay, setShareRelay, bindings,
   } = useSettings();
   const [section, setSection] = useState<'app' | 'appearance' | 'input' | 'output' | 'keys' | 'notify' | 'logs' | 'security' | 'advanced'>('app');
   // Start with Windows and close-to-tray only make sense on Windows.
@@ -248,6 +248,14 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 </>
               )}
               {IS_DESKTOP && <OverlaySettings />}
+              <div className="field">
+                <span>{t('quickTips')}</span>
+                <ul className="st-tips">
+                  <li><kbd dir="ltr">Ctrl+K</kbd><span>{t('quickSwitch')}</span></li>
+                  <li><kbd dir="ltr">{bindingLabel(bindings.mute)}</kbd><span>{t('shortcutMute')}</span></li>
+                  <li><kbd dir="ltr">{bindingLabel(bindings.deafen)}</kbd><span>{t('shortcutDeafen')}</span></li>
+                </ul>
+              </div>
             </>
           )}
 
@@ -738,7 +746,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   <span>{t('privateData')}</span>
                   <button
                     type="button"
-                    className={`btn${clearArmed ? ' armed-danger' : ''}`}
+                    className={`btn${clearArmed ? ' danger' : ''}`}
                     onClick={() => {
                       if (clearArmed) {
                         setClearArmed(false);
@@ -758,7 +766,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                 <span>{t('resetSettings')}</span>
                 <button
                   type="button"
-                  className={`btn${resetArmed ? ' armed-danger' : ''}`}
+                  className={`btn${resetArmed ? ' danger' : ''}`}
                   onClick={() => {
                     if (resetArmed) {
                       setResetArmed(false);

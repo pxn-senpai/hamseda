@@ -1,8 +1,30 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Modal } from './Modal';
 import { useSettings } from '../settings';
 import type { ServerConfig } from '../types';
+import type { Key } from '../i18n';
+
+const COL_LABEL: Record<string, Key> = {
+  client_nickname: 'qcolNickname',
+  client_database_id: 'qcolCldbid',
+  client_channel_id: 'qcolChannel',
+  cid: 'qcolChannel',
+  client_servergroups: 'qcolGroups',
+  client_ip: 'qcolIp',
+  banid: 'qcolBanId',
+  name: 'qcolBanName',
+  uid: 'qcolBanUid',
+  created: 'qcolBanCreated',
+  duration: 'qcolBanDuration',
+  reason: 'qcolBanReason',
+  permsid: 'qcolPermId',
+  permvalue: 'qcolPermValue',
+  permnegated: 'qcolPermNeg',
+  permskip: 'qcolPermSkip',
+  sgid: 'qcolSgid',
+  type: 'qcolType',
+};
 
 type Row = Record<string, string>;
 type Tab = 'clients' | 'groups' | 'bans' | 'perms';
@@ -39,6 +61,18 @@ export function QueryPanel({ server, onClose }: Props) {
   const [permGroup, setPermGroup] = useState<string>('');
   const [newPerm, setNewPerm] = useState('');
   const [newValue, setNewValue] = useState('1');
+  const [filter, setFilter] = useState('');
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const colLabel = (key: string) => {
+    const mapped = COL_LABEL[key];
+    return mapped ? t(mapped) : key;
+  };
+  const shownRows = useMemo(() => {
+    if (!rows) return null;
+    const needle = filter.trim().toLowerCase();
+    if (!needle) return rows;
+    return rows.filter((r) => Object.values(r).some((v) => String(v ?? '').toLowerCase().includes(needle)));
+  }, [rows, filter]);
 
   const run = async (command: string, args: Record<string, string> = {}) => {
     setBusy(true);
@@ -197,7 +231,7 @@ export function QueryPanel({ server, onClose }: Props) {
                 aria-label={t('queryPermValue')}
                 style={{ width: 90 }}
               />
-              <button type="button" disabled={busy || !newPerm.trim()} onClick={() => void addPerm()}>
+              <button type="button" className="btn small primary" disabled={busy || !newPerm.trim()} onClick={() => void addPerm()}>
                 {t('queryPermAdd')}
               </button>
             </div>
@@ -205,35 +239,66 @@ export function QueryPanel({ server, onClose }: Props) {
         </div>
       )}
       {error && <p className="query-error" role="alert">{error}</p>}
-      {rows && rows.length === 0 && <p className="query-empty">{t('queryNone')}</p>}
       {rows && rows.length > 0 && (
+        <label className="query-search">
+          <input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={t('querySearch')}
+            aria-label={t('querySearch')}
+          />
+        </label>
+      )}
+      {rows && rows.length === 0 && <p className="query-empty">{t('queryNone')}</p>}
+      {shownRows && shownRows.length === 0 && rows && rows.length > 0 && <p className="query-empty">{t('queryNone')}</p>}
+      {shownRows && shownRows.length > 0 && (
         <div className="query-table-wrap">
           <table className="query-table">
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((k) => (
-                  <th key={k}>{k}</th>
+                {Object.keys(shownRows[0]).map((k) => (
+                  <th key={k}>{colLabel(k)}</th>
                 ))}
                 {(tab === 'bans' || tab === 'clients' || tab === 'perms') && <th />}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
+              {shownRows.map((r, i) => (
                 <tr key={i}>
-                  {Object.keys(rows[0]).map((k) => (
+                  {Object.keys(shownRows[0]).map((k) => (
                     <td key={k} dir="auto">{r[k] ?? ''}</td>
                   ))}
                   {tab === 'bans' && (
                     <td>
-                      <button type="button" disabled={busy} onClick={() => void unban(r.banid)}>
-                        {t('queryUnban')}
+                      <button
+                        type="button"
+                        className={`btn small ${confirm === `ban-${r.banid}` ? 'danger' : ''}`}
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm === `ban-${r.banid}`) {
+                            setConfirm(null);
+                            void unban(r.banid);
+                          } else setConfirm(`ban-${r.banid}`);
+                        }}
+                      >
+                        {confirm === `ban-${r.banid}` ? t('queryConfirmUnban') : t('queryUnban')}
                       </button>
                     </td>
                   )}
                   {tab === 'perms' && (
                     <td>
-                      <button type="button" disabled={busy} onClick={() => void removePerm(r.permsid)}>
-                        {t('queryPermRemove')}
+                      <button
+                        type="button"
+                        className={`btn small ${confirm === `perm-${r.permsid}` ? 'danger' : ''}`}
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm === `perm-${r.permsid}`) {
+                            setConfirm(null);
+                            void removePerm(r.permsid);
+                          } else setConfirm(`perm-${r.permsid}`);
+                        }}
+                      >
+                        {confirm === `perm-${r.permsid}` ? t('queryConfirmRemove') : t('queryPermRemove')}
                       </button>
                     </td>
                   )}
@@ -252,10 +317,10 @@ export function QueryPanel({ server, onClose }: Props) {
                               </option>
                             ))}
                           </select>
-                          <button type="button" disabled={busy} onClick={() => void changeGroup(r.client_database_id, true)}>
+                          <button type="button" className="btn small" disabled={busy} onClick={() => void changeGroup(r.client_database_id, true)}>
                             {t('queryGroupAdd')}
                           </button>
-                          <button type="button" disabled={busy} onClick={() => void changeGroup(r.client_database_id, false)}>
+                          <button type="button" className="btn small" disabled={busy} onClick={() => void changeGroup(r.client_database_id, false)}>
                             {t('queryGroupRemove')}
                           </button>
                         </span>

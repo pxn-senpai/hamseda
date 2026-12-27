@@ -39,7 +39,7 @@ export function JoinPasswordDialog({ channelName, onJoin, onClose }: Props) {
       <form id="join-password-form" className="form" onSubmit={submit}>
         <p className="hint">{t('joinPasswordHint')}</p>
         <label className="field">
-          <span>{t('password')}</span>
+          <span>{t('joinPasswordLabel')}</span>
           <input
             type="password"
             dir="ltr"

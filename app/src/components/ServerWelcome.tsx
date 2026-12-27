@@ -27,7 +27,7 @@ export function ServerWelcome({ name, onDone }: { name: string; onDone: () => vo
         <p className="welcome-text">
           {t('welcomeLead')} <span className="welcome-name">{name}</span> {t('welcomeEnd')}
         </p>
-        <div className="welcome-bar" style={{ '--welcome-ms': '3200ms' } as CSSProperties}>
+        <div className="welcome-bar" style={{ '--welcome-ms': '1800ms' } as CSSProperties}>
           <i />
         </div>
       </div>

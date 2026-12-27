@@ -17,7 +17,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
   const { t, uiStyle } = useSettings();
   // The desktop app only makes real connections, so there is no mode to choose there.
   const [mode, setMode] = useState<ConnectMode>(
-    initial?.mode ?? (IS_DESKTOP ? 'teamspeak' : defaultMode),
+    !IS_DESKTOP && initial?.mode === 'serverquery' ? 'demo' : initial?.mode ?? (IS_DESKTOP ? 'teamspeak' : defaultMode),
   );
   const [name, setName] = useState(initial?.name ?? '');
   const [address, setAddress] = useState(initial?.address ?? (defaultMode === 'demo' ? 'demo.local' : ''));
@@ -44,6 +44,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
     const portNum = Number(portText);
     const queryPortNum = Number(queryPort);
     if (!host) return setError('⚠ ' + t('address'));
+    if (mode === 'serverquery' && !queryUser.trim()) return setError('⚠ ' + t('queryUser'));
     if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535)
       return setError('⚠ ' + t('port') + ' (1–65535)');
     if (!Number.isInteger(queryPortNum) || queryPortNum < 1 || queryPortNum > 65535)
@@ -57,7 +58,7 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
       address: host,
       port: portNum,
       // Every server uses the one name from the profile page.
-      nickname: loadDisplayName() ?? initial?.nickname ?? 'Guest',
+      nickname: loadDisplayName() ?? initial?.nickname ?? t('guest'),
       password: password || undefined,
       rememberPassword: false,
       query: {
@@ -97,36 +98,43 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
                 {IS_DESKTOP ? (
                   <p className="hint">{t('teamspeakHelp')}</p>
                 ) : (
-                  <div className="cn-tiles" role="radiogroup" aria-label={t('mode')}>
-                    {(['demo', 'serverquery'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={mode === m}
-                        className={`cn-tile${mode === m ? ' sel' : ''}`}
-                        onClick={() => setMode(m)}
-                      >
-                        {m === 'demo' ? t('cnDemo') : t('cnQuery')}
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <div className="cn-tiles" role="radiogroup" aria-label={t('mode')}>
+                      {(['demo'] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          role="radio"
+                          aria-checked={mode === m}
+                          className={`cn-tile${mode === m ? ' sel' : ''}`}
+                          onClick={() => setMode(m)}
+                        >
+                          {t('cnDemo')}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="hint">{t('queryDesktopOnly')}</p>
+                  </>
                 )}
               </div>
             </div>
             <div className="cn-step">
               <b className="cn-num">2</b>
               <div className="cn-box">
-                <div className="cn-row">
-                  <label className="cn-f grow">
-                    <span className="cn-lab">{t('address')}</span>
-                    <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="ts.example.com" spellCheck={false} />
-                  </label>
-                  <label className="cn-f port">
-                    <span className="cn-lab">{t('port')}</span>
-                    <input dir="ltr" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
-                  </label>
-                </div>
+                {mode === 'demo' ? (
+                  <p className="hint">{t('demoLocalNote')}</p>
+                ) : (
+                  <div className="cn-row">
+                    <label className="cn-f grow">
+                      <span className="cn-lab">{t('address')}</span>
+                      <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="ts.example.com" spellCheck={false} />
+                    </label>
+                    <label className="cn-f port">
+                      <span className="cn-lab">{t('port')}</span>
+                      <input dir="ltr" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
+                    </label>
+                  </div>
+                )}
                 <label className="cn-f">
                   <span className="cn-lab">{t('name')}</span>
                   <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
@@ -228,10 +236,9 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
               <span>{t('mode')}</span>
               <select value={mode} onChange={(e) => setMode(e.target.value as ConnectMode)}>
                 <option value="demo">{t('modeDemo')}</option>
-                <option value="serverquery">{t('modeQuery')}</option>
               </select>
             </label>
-            <p className="hint">{mode === 'demo' ? t('demoHelp') : t('queryHelp')}</p>
+            <p className="hint">{t('demoHelp')} {t('queryDesktopOnly')}</p>
           </>
         )}
         {IS_DESKTOP && <p className="hint">{t('teamspeakHelp')}</p>}
@@ -241,22 +248,26 @@ export function ConnectDialog({ initial, defaultMode = 'demo', onSubmit, onClose
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         </label>
 
-        <div className="field-row">
-          <label className="field grow">
-            <span>{t('address')}</span>
-            <input
-              dir="ltr"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="ts.example.com"
-              spellCheck={false}
-            />
-          </label>
-          <label className="field narrow">
-            <span>{t('port')}</span>
-            <input dir="ltr" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
-          </label>
-        </div>
+        {mode === 'demo' ? (
+          <p className="hint">{t('demoLocalNote')}</p>
+        ) : (
+          <div className="field-row">
+            <label className="field grow">
+              <span>{t('address')}</span>
+              <input
+                dir="ltr"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="ts.example.com"
+                spellCheck={false}
+              />
+            </label>
+            <label className="field narrow">
+              <span>{t('port')}</span>
+              <input dir="ltr" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
+            </label>
+          </div>
+        )}
 
         <label className="field">
           <span>{t('password')}</span>

@@ -14,8 +14,8 @@ import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
-import type { Client, Group, ServerState } from '../types';
-import { roleColor, sortGroupsByRank, rankGroups, spacerAlign, spacerLabel, spacerRepeats, isArtLabel, rankInitial } from '../lib/util';
+import type { Channel, Client, Group, ServerState } from '../types';
+import { errorKey, formatNumber, roleColor, sortGroupsByRank, rankGroups, spacerAlign, spacerLabel, spacerRepeats, isArtLabel, rankInitial } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
@@ -24,6 +24,7 @@ import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
 import { ChannelDialog, type ChannelMode } from './ChannelDialog';
 import { QueryPanel } from './QueryPanel';
+import { Modal } from './Modal';
 import { IS_DESKTOP } from '../bridge';
 
 interface Props {
@@ -65,14 +66,15 @@ export function ChannelPane({
   onModerate,
   onChannelAdmin,
 }: Props) {
-  const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string } | null>(null);
+  const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string; topic?: string; password?: boolean } | null>(null);
   const [queryOpen, setQueryOpen] = useState(false);
   const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
-  const { t, uiStyle } = useSettings();
+  const { t, lang, uiStyle } = useSettings();
   const copyText = (value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
   };
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   // Per-person volume set in this session. The core keeps it per connection, so reset on disconnect.
   const [gains, setGains] = useState<Record<number, { volume: number; muted: boolean }>>({});
   const [volOpen, setVolOpen] = useState<{ clientId: number; anchor: DOMRect } | null>(null);
@@ -91,6 +93,7 @@ export function ChannelPane({
     onClientVolume?.(clientId, next.volume, next.muted);
   };
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [openUsers, setOpenUsers] = useState<Set<number>>(new Set());
   const snap = server.snapshot;
   const ownChannelId = snap?.clients.find((c) => c.isSelf)?.channelId;
 
@@ -119,8 +122,29 @@ export function ChannelPane({
       else next.add(key);
       return next;
     });
+  const toggleUsers = (id: number) =>
+    setOpenUsers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const channelMenu = (ch: Channel): MenuEntry[] => {
+    const items: MenuEntry[] = [{ label: t('channelTags'), icon: <Hash size={15} />, onSelect: () => setTagEdit(ch.name) }];
+    if (onChannelAdmin) {
+      items.push('sep');
+      items.push({ label: t('chSubCreate'), onSelect: () => setChDialog({ mode: 'create', channelId: ch.id, name: ch.name }) });
+      items.push({
+        label: t('chEdit'),
+        onSelect: () => setChDialog({ mode: 'edit', channelId: ch.id, name: ch.name, topic: ch.topic, password: ch.password }),
+      });
+      items.push({ label: t('chDelete'), danger: true, onSelect: () => setChDialog({ mode: 'delete', channelId: ch.id, name: ch.name }) });
+    }
+    return items;
+  };
 
-  const message = server.message === 'bridge-down' ? t('bridgeDown') : server.message;
+  const message = server.message ? t(errorKey(server.message)) : t('errConnectFailed');
+  const serverName = snap?.server.name ?? server.config.name;
 
   return (
     <section className="pane">
@@ -171,7 +195,7 @@ export function ChannelPane({
                 <li role="menuitem" onClick={onEdit}>
                   {t('edit')}
                 </li>
-                <li role="menuitem" className="danger" onClick={onRemove}>
+                <li role="menuitem" className="danger" onClick={() => setConfirmRemove(true)}>
                   {t('remove')}
                 </li>
               </ul>
@@ -193,6 +217,12 @@ export function ChannelPane({
             <AlertTriangle size={22} />
             <strong>{t('errorTitle')}</strong>
             <p dir="auto">{message}</p>
+            {server.message && (
+              <details className="err-detail">
+                <summary>{t('errDetails')}</summary>
+                <code dir="ltr">{server.message}</code>
+              </details>
+            )}
             <button className="btn small" onClick={onReconnect}>
               {t('reconnect')}
             </button>
@@ -246,8 +276,9 @@ export function ChannelPane({
               const crowded = uiStyle === 'neo' && !hasSelf && users.length > 5;
               const shown = crowded ? users.slice(0, 4) : users;
               const rest = crowded ? users.slice(4) : [];
+              const showUsers = uiStyle === 'neo' || openUsers.has(ch.id);
               return (
-                <li key={row.key}>
+                <li key={row.key} className="ch-item" data-depth={row.depth}>
                   <button
                     className={`channel${selectedChannelId === ch.id ? ' selected' : ''}${hasSelf ? ' joined' : ''}`}
                     style={{ paddingInlineStart: 10 + row.depth * 16 }}
@@ -255,16 +286,7 @@ export function ChannelPane({
                     onDoubleClick={() => onJoinChannel(ch.id)}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      const items: MenuEntry[] = [
-                        { label: t('channelTags'), icon: <Hash size={15} />, onSelect: () => setTagEdit(ch.name) },
-                      ];
-                      if (onChannelAdmin) {
-                        items.push('sep');
-                        items.push({ label: t('chSubCreate'), onSelect: () => setChDialog({ mode: 'create', channelId: ch.id, name: ch.name }) });
-                        items.push({ label: t('chEdit'), onSelect: () => setChDialog({ mode: 'edit', channelId: ch.id, name: ch.name }) });
-                        items.push({ label: t('chDelete'), danger: true, onSelect: () => setChDialog({ mode: 'delete', channelId: ch.id, name: ch.name }) });
-                      }
-                      setCtx({ x: e.clientX, y: e.clientY, items });
+                      setCtx({ x: e.clientX, y: e.clientY, items: channelMenu(ch) });
                     }}
                     title={ch.topic ? `${ch.topic} · ${t('joinHint')}` : t('joinHint')}
                   >
@@ -287,11 +309,41 @@ export function ChannelPane({
                     )}
                     {ch.maxClients ? (
                       <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
-                        {users.length}/{ch.maxClients}
+                        {formatNumber(users.length, lang)}/{formatNumber(ch.maxClients, lang)}
                       </small>
                     ) : null}
                   </button>
-                  {users.length > 0 && (
+                  <button
+                    type="button"
+                    className="ch-more"
+                    aria-label={t('chActions')}
+                    title={t('chActions')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setCtx({ x: rect.left, y: rect.bottom, items: channelMenu(ch) });
+                    }}
+                  >
+                    <MoreVertical size={15} />
+                  </button>
+                  {users.length > 0 && !showUsers && (
+                    <button
+                      type="button"
+                      className="channel-users-toggle"
+                      style={{ paddingInlineStart: 28 + row.depth * 16 }}
+                      aria-expanded={false}
+                      onClick={() => toggleUsers(ch.id)}
+                    >
+                      <span className="cu-avatars">
+                        {users.slice(0, 4).map((u) => (
+                          <ClientAvatar key={u.id} clientId={u.id} name={u.nickname} size={18} talking={u.talking} dim={u.away} />
+                        ))}
+                      </span>
+                      <span>{formatNumber(users.length, lang)} {t('users')}</span>
+                      <ChevronDown size={12} />
+                    </button>
+                  )}
+                  {users.length > 0 && showUsers && (
                     <ul className="channel-users" style={{ paddingInlineStart: 28 + row.depth * 16 }}>
                       {shown.map((u) => (
                         <li
@@ -417,7 +469,7 @@ export function ChannelPane({
                                 <ClientAvatar key={u.id} clientId={u.id} name={u.nickname} size={20} />
                               ))}
                             </span>
-                            <span dir="ltr">+{rest.length}</span> {t('moreUsers')}
+                            <span dir="ltr">+{formatNumber(rest.length, lang)}</span> {t('moreUsers')}
                           </button>
                           <div className="more-pop" role="menu">
                             {rest.map((u) => (
@@ -466,6 +518,8 @@ export function ChannelPane({
         <ChannelDialog
           mode={chDialog.mode}
           channelName={chDialog.name}
+          initialTopic={chDialog.topic}
+          hasPassword={chDialog.password}
           onClose={() => setChDialog(null)}
           onConfirm={({ name, topic, password }) => {
             if (!onChannelAdmin) return;
@@ -484,6 +538,31 @@ export function ChannelPane({
             }
           }}
         />
+      )}
+      {confirmRemove && (
+        <Modal
+          title={`${t('remove')} · ${serverName}`}
+          onClose={() => setConfirmRemove(false)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => setConfirmRemove(false)}>
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn danger"
+                onClick={() => {
+                  setConfirmRemove(false);
+                  onRemove();
+                }}
+              >
+                {t('remove')}
+              </button>
+            </>
+          }
+        >
+          <p>{t('removeConfirmText')}</p>
+        </Modal>
       )}
       {mod && (
         <ModerateDialog

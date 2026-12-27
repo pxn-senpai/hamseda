@@ -176,8 +176,22 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--good, var(--accent));
-  box-shadow: 0 0 10px var(--good, var(--accent));
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.toast.success::before {
+  background: var(--good);
+  box-shadow: 0 0 10px var(--good);
+}
+.toast.error {
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--bad) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg-modal) 86%, transparent);
+}
+.toast.error::before {
+  background: var(--bad);
+  box-shadow: 0 0 10px var(--bad);
 }
 @keyframes toast-in {
   from { opacity: 0; transform: translate(var(--toast-x), 14px) scale(0.96); }

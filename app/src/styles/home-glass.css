@@ -767,13 +767,13 @@ input[type='range'] {
 .rank-badges i {
   display: inline-grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  color: #fff;
+  color: var(--role-ink);
   line-height: 1;
 }
 .rank-badges i.more {
@@ -799,4 +799,4 @@ input[type='range'] {
   border-radius: 4px;
 }
 .rank-badges i:has(> img) { background: transparent !important; }
-.role-icon { width: 16px; height: 16px; object-fit: contain; flex: none; }
+.role-icon { width: 18px; height: 18px; object-fit: contain; flex: none; }

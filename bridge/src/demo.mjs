@@ -1,68 +1,134 @@
 // Demo mode: fake servers so you can try the UI without any TeamSpeak server.
 // Everything here is invented data. It also simulates people talking and chatting.
+// Each server has an English and a Persian copy; the UI passes its language when connecting.
 
 const DATASETS = [
   {
-    name: 'Night Owls (demo)',
-    welcome: 'Welcome to the demo server. Nothing here is real.',
-    groups: [
-      { id: 1, name: 'Admin', sortId: 1 },
-      { id: 2, name: 'Moderator', sortId: 2 },
-      { id: 3, name: 'Member', sortId: 3 },
-    ],
-    // order = position among siblings (0 is first). parentId 0 = top level.
-    channels: [
-      { id: 1, parentId: 0, order: 0, name: '[cspacer]Welcome', isSpacer: true },
-      { id: 2, parentId: 0, order: 1, name: 'Lobby', topic: 'Say hi and pick a room' },
-      { id: 3, parentId: 0, order: 2, name: 'Chill Zone', topic: 'Music and relaxed talk' },
-      { id: 4, parentId: 0, order: 3, name: '[cspacer]Games', isSpacer: true },
-      { id: 5, parentId: 0, order: 4, name: 'Strategy Room', maxClients: 6 },
-      { id: 6, parentId: 0, order: 5, name: 'Raid Hub', topic: 'Pick a raid room below' },
-      { id: 7, parentId: 6, order: 0, name: 'Raid 1' },
-      { id: 8, parentId: 6, order: 1, name: 'Raid 2', password: true },
-      { id: 9, parentId: 0, order: 6, name: '[cspacer]Away', isSpacer: true },
-      { id: 10, parentId: 0, order: 7, name: 'AFK' },
-    ],
-    clients: [
-      { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [1] },
-      { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [2] },
-      { id: 13, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [3] },
-      { id: 14, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [3], inputMuted: true },
-      { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [3] },
-      { id: 16, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [2], outputMuted: true },
-      { id: 17, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [3] },
-      { id: 18, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [3], away: true, awayMessage: 'brb' },
-    ],
-    chat: [
-      { channelId: 2, from: 'Mira', text: 'Welcome everyone! Grab a room whenever you like.' },
-      { channelId: 2, from: 'Kian', text: 'Raid starts at 21:00, voice in Raid 1.' },
-      { channelId: 3, from: 'Sara', text: 'سلام! امشب کسی بازی می‌کنه؟' },
-    ],
+    en: {
+      name: 'Night Owls (demo)',
+      welcome: 'Welcome to the demo server. Nothing here is real.',
+      groups: [
+        { id: 1, name: 'Admin', sortId: 1 },
+        { id: 2, name: 'Moderator', sortId: 2 },
+        { id: 3, name: 'Member', sortId: 3 },
+      ],
+      // order = position among siblings (0 is first). parentId 0 = top level.
+      channels: [
+        { id: 1, parentId: 0, order: 0, name: '[cspacer]Welcome', isSpacer: true },
+        { id: 2, parentId: 0, order: 1, name: 'Lobby', topic: 'Say hi and pick a room' },
+        { id: 3, parentId: 0, order: 2, name: 'Chill Zone', topic: 'Music and relaxed talk' },
+        { id: 4, parentId: 0, order: 3, name: '[cspacer]Games', isSpacer: true },
+        { id: 5, parentId: 0, order: 4, name: 'Strategy Room', maxClients: 6 },
+        { id: 6, parentId: 0, order: 5, name: 'Raid Hub', topic: 'Pick a raid room below' },
+        { id: 7, parentId: 6, order: 0, name: 'Raid 1' },
+        { id: 8, parentId: 6, order: 1, name: 'Raid 2', password: true },
+        { id: 9, parentId: 0, order: 6, name: '[cspacer]Away', isSpacer: true },
+        { id: 10, parentId: 0, order: 7, name: 'AFK' },
+      ],
+      clients: [
+        { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [1] },
+        { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [2] },
+        { id: 13, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [3] },
+        { id: 14, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [3], inputMuted: true },
+        { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [3] },
+        { id: 16, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [2], outputMuted: true },
+        { id: 17, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [3] },
+        { id: 18, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [3], away: true, awayMessage: 'brb' },
+      ],
+      chat: [
+        { channelId: 2, from: 'Mira', text: 'Welcome everyone! Grab a room whenever you like.' },
+        { channelId: 2, from: 'Kian', text: 'Raid starts at 21:00, voice in Raid 1.' },
+        { channelId: 3, from: 'Sara', text: 'سلام! امشب کسی بازی می‌کنه؟' },
+      ],
+    },
+    fa: {
+      name: 'جغدهای شب (دمو)',
+      welcome: 'به سرور دمو خوش آمدید. هیچ‌چیز اینجا واقعی نیست.',
+      groups: [
+        { id: 1, name: 'مدیر', sortId: 1 },
+        { id: 2, name: 'ناظر', sortId: 2 },
+        { id: 3, name: 'عضو', sortId: 3 },
+      ],
+      channels: [
+        { id: 1, parentId: 0, order: 0, name: '[cspacer]خوش‌آمد', isSpacer: true },
+        { id: 2, parentId: 0, order: 1, name: 'لابی', topic: 'سلام کن و یک اتاق انتخاب کن' },
+        { id: 3, parentId: 0, order: 2, name: 'گوشه‌ی آرام', topic: 'موسیقی و گپ راحت' },
+        { id: 4, parentId: 0, order: 3, name: '[cspacer]بازی‌ها', isSpacer: true },
+        { id: 5, parentId: 0, order: 4, name: 'اتاق استراتژی', maxClients: 6 },
+        { id: 6, parentId: 0, order: 5, name: 'پایگاه حمله', topic: 'یکی از اتاق‌های حمله را پایین انتخاب کن' },
+        { id: 7, parentId: 6, order: 0, name: 'حمله ۱' },
+        { id: 8, parentId: 6, order: 1, name: 'حمله ۲', password: true },
+        { id: 9, parentId: 0, order: 6, name: '[cspacer]دور', isSpacer: true },
+        { id: 10, parentId: 0, order: 7, name: 'غایب' },
+      ],
+      clients: [
+        { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [1] },
+        { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [2] },
+        { id: 13, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [3] },
+        { id: 14, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [3], inputMuted: true },
+        { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [3] },
+        { id: 16, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [2], outputMuted: true },
+        { id: 17, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [3] },
+        { id: 18, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [3], away: true, awayMessage: 'brb' },
+      ],
+      chat: [
+        { channelId: 2, from: 'Mira', text: 'خوش آمدید! هر وقت خواستید یک اتاق انتخاب کنید.' },
+        { channelId: 2, from: 'Kian', text: 'حمله ساعت ۲۱:۰۰ شروع می‌شود، صدا در حمله ۱.' },
+        { channelId: 3, from: 'Sara', text: 'سلام! امشب کسی بازی می‌کنه؟' },
+      ],
+    },
   },
   {
-    name: 'Study Group (demo)',
-    welcome: 'Quiet study rooms. Be kind.',
-    groups: [
-      { id: 1, name: 'Teacher', sortId: 1 },
-      { id: 2, name: 'Student', sortId: 2 },
-    ],
-    channels: [
-      { id: 1, parentId: 0, order: 0, name: 'Common Room', topic: 'Announcements and hellos' },
-      { id: 2, parentId: 0, order: 1, name: '[cspacer]Study Rooms', isSpacer: true },
-      { id: 3, parentId: 0, order: 2, name: 'Math' },
-      { id: 4, parentId: 0, order: 3, name: 'Programming' },
-      { id: 5, parentId: 0, order: 4, name: 'Languages', topic: 'English / فارسی / Deutsch' },
-    ],
-    clients: [
-      { id: 11, channelId: 1, nickname: 'Ms. Rad', avatarKey: 'demo-Ms. Rad', groupIds: [1] },
-      { id: 12, channelId: 4, nickname: 'Pouya', avatarKey: 'demo-Pouya', groupIds: [2] },
-      { id: 13, channelId: 4, nickname: 'Ali', avatarKey: 'demo-Ali', groupIds: [2] },
-      { id: 14, channelId: 5, nickname: 'Hana', avatarKey: 'demo-Hana', groupIds: [2], inputMuted: true },
-    ],
-    chat: [
-      { channelId: 1, from: 'Ms. Rad', text: 'Homework is due on Sunday.' },
-      { channelId: 4, from: 'Pouya', text: 'Does anyone know how to start with React?' },
-    ],
+    en: {
+      name: 'Study Group (demo)',
+      welcome: 'Quiet study rooms. Be kind.',
+      groups: [
+        { id: 1, name: 'Teacher', sortId: 1 },
+        { id: 2, name: 'Student', sortId: 2 },
+      ],
+      channels: [
+        { id: 1, parentId: 0, order: 0, name: 'Common Room', topic: 'Announcements and hellos' },
+        { id: 2, parentId: 0, order: 1, name: '[cspacer]Study Rooms', isSpacer: true },
+        { id: 3, parentId: 0, order: 2, name: 'Math' },
+        { id: 4, parentId: 0, order: 3, name: 'Programming' },
+        { id: 5, parentId: 0, order: 4, name: 'Languages', topic: 'English / فارسی / Deutsch' },
+      ],
+      clients: [
+        { id: 11, channelId: 1, nickname: 'Ms. Rad', avatarKey: 'demo-Ms. Rad', groupIds: [1] },
+        { id: 12, channelId: 4, nickname: 'Pouya', avatarKey: 'demo-Pouya', groupIds: [2] },
+        { id: 13, channelId: 4, nickname: 'Ali', avatarKey: 'demo-Ali', groupIds: [2] },
+        { id: 14, channelId: 5, nickname: 'Hana', avatarKey: 'demo-Hana', groupIds: [2], inputMuted: true },
+      ],
+      chat: [
+        { channelId: 1, from: 'Ms. Rad', text: 'Homework is due on Sunday.' },
+        { channelId: 4, from: 'Pouya', text: 'Does anyone know how to start with React?' },
+      ],
+    },
+    fa: {
+      name: 'گروه درس (دمو)',
+      welcome: 'اتاق‌های مطالعه‌ی آرام. مهربان باشید.',
+      groups: [
+        { id: 1, name: 'استاد', sortId: 1 },
+        { id: 2, name: 'دانشجو', sortId: 2 },
+      ],
+      channels: [
+        { id: 1, parentId: 0, order: 0, name: 'اتاق عمومی', topic: 'اطلاعیه‌ها و احوال‌پرسی' },
+        { id: 2, parentId: 0, order: 1, name: '[cspacer]اتاق‌های مطالعه', isSpacer: true },
+        { id: 3, parentId: 0, order: 2, name: 'ریاضی' },
+        { id: 4, parentId: 0, order: 3, name: 'برنامه‌نویسی' },
+        { id: 5, parentId: 0, order: 4, name: 'زبان‌ها', topic: 'انگلیسی / فارسی / آلمانی' },
+      ],
+      clients: [
+        { id: 11, channelId: 1, nickname: 'Ms. Rad', avatarKey: 'demo-Ms. Rad', groupIds: [1] },
+        { id: 12, channelId: 4, nickname: 'Pouya', avatarKey: 'demo-Pouya', groupIds: [2] },
+        { id: 13, channelId: 4, nickname: 'Ali', avatarKey: 'demo-Ali', groupIds: [2] },
+        { id: 14, channelId: 5, nickname: 'Hana', avatarKey: 'demo-Hana', groupIds: [2], inputMuted: true },
+      ],
+      chat: [
+        { channelId: 1, from: 'Ms. Rad', text: 'تکلیف تا یکشنبه تحویل داده شود.' },
+        { channelId: 4, from: 'Pouya', text: 'کسی می‌داند چطور با React شروع کند؟' },
+      ],
+    },
   },
 ];
 
@@ -70,7 +136,8 @@ const SELF_ID = 1;
 
 export function createDemoSession(opts, send) {
   const { connId } = opts;
-  const dataset = DATASETS[Math.abs(hash(opts.address)) % DATASETS.length];
+  const entry = DATASETS[Math.abs(hash(opts.address)) % DATASETS.length];
+  const dataset = entry[opts.lang === 'en' ? 'en' : 'fa'];
   const timers = new Set();
   let closed = false;
   let nextMessageId = 1;

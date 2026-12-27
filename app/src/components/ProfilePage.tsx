@@ -5,7 +5,7 @@ import type { UserStatus } from '../settings';
 import { Avatar } from './Avatar';
 import { loadProfile, saveProfile, readPicture, readBanner } from '../lib/profile';
 import { BANNER_PRESETS, bannerCss } from '../lib/banners';
-import { avatarColor } from '../lib/util';
+import { formatNumber } from '../lib/util';
 import type { Profile } from '../lib/profile';
 
 /** Full profile page: banner, picture, name, bio, user ID and status. */
@@ -22,7 +22,7 @@ export function ProfilePage({
   onBack: () => void;
   onSettings: () => void;
 }) {
-  const { t, status, setStatus } = useSettings();
+  const { t, lang, status, setStatus } = useSettings();
   const [profile, setProfile] = useState<Profile>(() => loadProfile());
   // The name shown on this page; a rename applies here at once (the servers use it on the next connect).
   const [displayName, setDisplayName] = useState(nickname);
@@ -33,7 +33,6 @@ export function ProfilePage({
   const [tab, setTab] = useState<'profile' | 'settings'>('profile');
   const fileRef = useRef<HTMLInputElement>(null);
   const bannerRef = useRef<HTMLInputElement>(null);
-  const bioLeft = 160 - profile.bio.length;
 
   // The saved name comes from the parent; keep the page in step with it.
   useEffect(() => {
@@ -105,7 +104,7 @@ export function ProfilePage({
     setTimeout(() => setCopied(false), 1500);
   };
   const bannerStyle =
-    bannerCss(profile.banner) ?? `linear-gradient(135deg, ${avatarColor(displayName)}, var(--accent))`;
+    bannerCss(profile.banner) ?? 'linear-gradient(135deg, var(--accent), var(--accent-2))';
 
   const statusPicker = (
     <div className="srv-status-picker" role="radiogroup" aria-label={t('status')}>
@@ -307,7 +306,7 @@ export function ProfilePage({
 
               <label className="srv-field">
                 <span>
-                  {t('profBio')} <small>{bioLeft}</small>
+                  {t('profBio')} <small dir="ltr">{formatNumber(profile.bio.length, lang)}/{formatNumber(160, lang)}</small>
                 </span>
                 <textarea
                   value={profile.bio}

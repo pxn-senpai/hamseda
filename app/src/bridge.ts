@@ -14,6 +14,15 @@ export const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === '1';
 const DESKTOP_EVENT = 'hamseda://event';
 const STORAGE_KEY = 'hamseda.servers';
 
+/** The interface language, so the demo server speaks the same one. */
+function readLang(): 'fa' | 'en' {
+  try {
+    return localStorage.getItem('hamseda.lang') === 'en' ? 'en' : 'fa';
+  } catch {
+    return 'fa';
+  }
+}
+
 type Servers = Record<string, ServerState>;
 
 type Action =
@@ -498,6 +507,7 @@ export function useBridge(onNotice: (message: string, code?: string) => void, on
         nickname: config.nickname,
         password: config.password,
         query: config.query,
+        lang: readLang(),
       });
       if (!ok) {
         dispatch({
