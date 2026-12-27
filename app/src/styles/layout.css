@@ -2996,6 +2996,13 @@ kbd {
   border-radius: 16px 16px 4px 16px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
+/* Everyone's messages are bubbles too, so own and other messages read the same. */
+.msg:not(.mine) .msg-main > p {
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 16px 4px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
 .msg.mine .reactions {
   justify-content: flex-start;
 }
