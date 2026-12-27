@@ -1592,8 +1592,9 @@ kbd {
 }
 .msg-actions {
   position: absolute;
-  top: 2px;
+  top: -14px;
   inset-inline-end: 8px;
+  z-index: 2;
   opacity: 0;
   transition: opacity 0.15s var(--ease);
 }
@@ -4077,19 +4078,25 @@ kbd {
 /* M3: tighter channel tree and member list, with a thin visible scrollbar. */
 .pane-scroll,
 .members,
-.mp-list {
+.mp-list,
+.st-body,
+.wn-list {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
 }
 .pane-scroll::-webkit-scrollbar,
 .members::-webkit-scrollbar,
-.mp-list::-webkit-scrollbar {
+.mp-list::-webkit-scrollbar,
+.st-body::-webkit-scrollbar,
+.wn-list::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 .pane-scroll::-webkit-scrollbar-thumb,
 .members::-webkit-scrollbar-thumb,
-.mp-list::-webkit-scrollbar-thumb {
+.mp-list::-webkit-scrollbar-thumb,
+.st-body::-webkit-scrollbar-thumb,
+.wn-list::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--text) 26%, transparent);
   border-radius: 99px;
 }
