@@ -146,35 +146,17 @@
   :root[data-ui='neo'] ul.channels .channel-users { padding-inline-start: 4px !important; margin: 0; }
   :root[data-ui='neo'] .cat { font-size: 12px; letter-spacing: 0.08em; margin-top: 14px; }
 
-  /* Voice controls docked to the bottom of the chat column. */
+  /* The user panel floats as a pill at the bottom of the rooms area, clear of the chat. */
   :root[data-ui='neo'] .left-col > .user-panel {
     position: fixed;
-    /* Sits inside the frame of the chat card: 16px margin plus its 1px border. */
-    bottom: 17px;
-    left: 17px;
-    right: auto;
-    transform: none;
+    bottom: 22px;
+    inset-inline: auto;
+    left: calc(50% + var(--neo-chat) / 2);
+    transform: translateX(-50%);
     z-index: 30;
     margin: 0;
     min-height: 0;
-    width: calc(var(--neo-chat) - 34px);
-    height: 60px;
-    padding: 10px 14px;
-    gap: 10px;
-    border: 0;
-    border-top: 1px solid var(--border);
-    border-radius: 0 0 21px 21px;
-    background: var(--bg-chat);
-    box-shadow: none;
-  }
-  :root[data-ui='neo'] .chat { padding-bottom: 60px; }
-  /* Chat folded: the strip is too narrow for the controls, so they float as a pill again. */
-  :root[data-ui='neo'][data-chat='closed'] .left-col > .user-panel {
-    left: calc(50% + 34px);
-    right: auto;
-    bottom: 22px;
     width: auto;
-    height: auto;
     padding: 8px 12px;
     gap: 18px;
     border: 1px solid color-mix(in srgb, var(--text) 16%, var(--bg-chat));
@@ -182,10 +164,8 @@
     background: var(--bg-panel);
     box-shadow: var(--shadow);
   }
-  :root[data-ui='neo'][dir='ltr'][data-chat='closed'] .left-col > .user-panel {
-    left: calc(50% - 34px);
-    right: auto;
-  }
+  /* Room under the last cards, so the panel never hides them. */
+  :root[data-ui='neo'] .left-col .pane-scroll { padding-bottom: 96px; }
 
   /* Chat becomes the side column. */
   :root[data-ui='neo'] .shell > .chat-with-share {
@@ -726,7 +706,7 @@
   /* Room for the members button at the end of the top bar. */
   :root[data-ui='neo'] .shell > .rail { padding-inline-end: 190px; }
   /* English: the chat is on the right, so the voice bar and the fold arrow mirror. */
-  :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: auto; right: 17px; }
+  :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: calc(50% - var(--neo-chat) / 2); }
   :root[data-ui='neo'][dir='ltr'] .chat-fold svg { transform: scaleX(-1); }
 }
 
@@ -1136,4 +1116,23 @@
   padding: 4px 9px;
   font-size: 11.5px;
   white-space: nowrap;
+}
+
+/* Small windows have no room for the floating user panel over the rooms: it moves under the chat,
+   as a card of its own. A folded chat is too narrow for it, so there it keeps floating. */
+@media (min-width: 681px) and (max-width: 1100px), (min-width: 681px) and (max-height: 700px) {
+  :root[data-ui='neo']:not([data-chat='closed']) .shell > .chat-with-share { margin-bottom: 92px; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel {
+    bottom: 16px;
+    left: 16px;
+    right: auto;
+    transform: none;
+    width: calc(var(--neo-chat) - 32px);
+    height: 64px;
+    border-color: var(--border);
+    border-radius: 22px;
+    background: var(--bg-chat);
+  }
+  :root[data-ui='neo'][dir='ltr']:not([data-chat='closed']) .left-col > .user-panel { left: auto; right: 16px; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col .pane-scroll { padding-bottom: 16px; }
 }
