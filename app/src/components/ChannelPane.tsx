@@ -273,9 +273,9 @@ export function ChannelPane({
               const ch = row.channel;
               const users = clientsByChannel.get(ch.id) ?? [];
               const hasSelf = users.some((u) => u.isSelf);
-              const crowded = uiStyle === 'neo' && !hasSelf && users.length > 3;
-              const shown = crowded ? users.slice(0, 2) : users;
-              const rest = crowded ? users.slice(2) : [];
+              const crowded = uiStyle === 'neo' && !hasSelf && users.length > 4;
+              const shown = crowded ? users.slice(0, 3) : users;
+              const rest = crowded ? users.slice(3) : [];
               const showUsers = uiStyle === 'neo' || openUsers.has(ch.id);
               return (
                 <li key={row.key} className="ch-item" data-depth={row.depth}>
@@ -343,6 +343,7 @@ export function ChannelPane({
                       <ChevronDown size={12} />
                     </button>
                   )}
+                  {uiStyle === 'neo' && users.length === 0 && !ch.isSpacer && <p className="ch-empty">{t('roomEmpty')}</p>}
                   {users.length > 0 && showUsers && (
                     <ul className="channel-users" style={{ paddingInlineStart: 28 + row.depth * 16 }}>
                       {shown.map((u) => (

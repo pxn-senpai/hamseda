@@ -419,13 +419,11 @@
 }
 :root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 14px;
-  max-height: 196px; overflow-y: auto; overscroll-behavior: contain;
+  max-height: 210px; overflow-y: auto; overscroll-behavior: contain;
 }
 :root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users > li.more-users { display: none; }
 /* Every room card is the same size in its row. */
 :root[data-ui='neo'] ul.channels { align-items: stretch; }
-/* One height for every room: a busy one shows two people and "+N" instead of growing. */
-@media (min-width: 681px) { :root[data-ui='neo'] ul.channels > li:has(> .channel:not(.joined)) { min-height: 224px; } }
 :root[data-ui='neo'] .more-users { position: relative; list-style: none; padding: 4px 0 2px; }
 :root[data-ui='neo'] .more-btn {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
@@ -1121,3 +1119,26 @@
   :root[data-ui='neo'][dir='ltr']:not([data-chat='closed']) .left-col > .user-panel { left: auto; right: 16px; }
   :root[data-ui='neo']:not([data-chat='closed']) .left-col .pane-scroll { padding-bottom: 16px; }
 }
+
+/* ---- People in a room: two columns of tiles, picture beside the name ---- */
+.ch-empty { margin: auto; padding: 8px; text-align: center; font-size: 12px; color: var(--text-muted); opacity: 0.8; }
+@media (min-width: 681px) { :root[data-ui='neo'] ul.channels > li:has(> .channel) { min-height: 234px; box-sizing: border-box; } }
+:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) { min-height: 0; }
+:root[data-ui='neo'] ul.channels > li > ul.channel-users { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > ul.channel-users { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+:root[data-ui='neo'] ul.channels .channel-users > li:not(.more-users) { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 62px; box-sizing: border-box; padding: 8px 10px; border-radius: 16px; background: var(--bg-panel); border: 1px solid var(--border); }
+:root[data-ui='neo'] ul.channels .channel-users > li .avatar { flex: none; width: 42px; height: 42px; }
+:root[data-ui='neo'] ul.channels .channel-users .u-main { display: flex; flex: 1; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 6px; min-width: 0; }
+:root[data-ui='neo'] ul.channels .channel-users .u-name { flex: 1 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+:root[data-ui='neo'] ul.channels .channel-users .rank-badges { margin-inline-start: 0; }
+/* Poke sits in the corner and shows on hover or keyboard focus, so it takes no room. */
+:root[data-ui='neo'] ul.channels .channel-users .member-poke { position: absolute; top: 4px; inset-inline-end: 4px; opacity: 0; }
+:root[data-ui='neo'] ul.channels .channel-users > li:hover .member-poke, :root[data-ui='neo'] ul.channels .channel-users .member-poke:focus-visible { opacity: 1; }
+:root[data-ui='neo'] ul.channels .channel-users > li.more-users { display: flex; padding: 0; }
+:root[data-ui='neo'] ul.channels .channel-users > li.more-users .more-btn { width: 100%; min-height: 62px; justify-content: center; border-radius: 16px; }
+:root[data-ui='neo'] ul.channels .channel-users > li.more-users .more-stack { display: none; }
+
+/* Server header: name, then address and facts on one line. */
+:root[data-ui='neo'] .pane-head .pane-title { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; }
+:root[data-ui='neo'] .pane-head .pane-title > strong { flex-basis: 100%; text-align: start; }
+:root[data-ui='neo'] .pane-head .pane-stats { margin-top: 0; }
