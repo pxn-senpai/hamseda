@@ -149,20 +149,21 @@
   /* Voice controls docked to the bottom of the chat column. */
   :root[data-ui='neo'] .left-col > .user-panel {
     position: fixed;
-    bottom: 0;
-    left: 0;
+    /* Sits inside the frame of the chat card: 16px margin plus its 1px border. */
+    bottom: 17px;
+    left: 17px;
     right: auto;
     transform: none;
     z-index: 30;
     margin: 0;
     min-height: 0;
-    width: var(--neo-chat);
+    width: calc(var(--neo-chat) - 34px);
     height: 60px;
     padding: 10px 14px;
     gap: 10px;
     border: 0;
     border-top: 1px solid var(--border);
-    border-radius: 0;
+    border-radius: 0 0 21px 21px;
     background: var(--bg-chat);
     box-shadow: none;
   }
@@ -171,6 +172,7 @@
   :root[data-ui='neo'][data-chat='closed'] .left-col > .user-panel {
     left: calc(50% + 34px);
     right: auto;
+    bottom: 22px;
     width: auto;
     height: auto;
     padding: 8px 12px;
@@ -182,6 +184,7 @@
   }
   :root[data-ui='neo'][dir='ltr'][data-chat='closed'] .left-col > .user-panel {
     left: calc(50% - 34px);
+    right: auto;
   }
 
   /* Chat becomes the side column. */
@@ -723,7 +726,7 @@
   /* Room for the members button at the end of the top bar. */
   :root[data-ui='neo'] .shell > .rail { padding-inline-end: 190px; }
   /* English: the chat is on the right, so the voice bar and the fold arrow mirror. */
-  :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: auto; right: 0; }
+  :root[data-ui='neo'][dir='ltr'] .left-col > .user-panel { left: auto; right: 17px; }
   :root[data-ui='neo'][dir='ltr'] .chat-fold svg { transform: scaleX(-1); }
 }
 

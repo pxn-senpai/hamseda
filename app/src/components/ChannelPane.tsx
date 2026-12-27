@@ -158,7 +158,7 @@ export function ChannelPane({
             <span className="pane-stats">
               <span className="pane-stat on">
                 <i aria-hidden="true" />
-                {snap.clients.filter((c) => !c.isQuery).length} {t('memOnline')}
+                {formatNumber(snap.clients.filter((c) => !c.isQuery).length, lang)} {t('memOnline')}
               </span>
               {/* "3.13.7 [Build: …]": only the number is useful; servers that do not say show nothing. */}
               {snap.server.version && <span className="pane-stat" dir="ltr">TeamSpeak {snap.server.version.split(' ')[0]}</span>}

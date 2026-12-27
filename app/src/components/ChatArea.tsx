@@ -401,7 +401,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                   <>
                     {roomPeople && roomPeople.length > 0 && (
                       <span className="title-count" title={roomPeople.map((c) => c.nickname).join('، ')}>
-                        {roomPeople.length} {t('inRoomCount')}
+                        {formatNumber(roomPeople.length, lang)} {t('inRoomCount')}
                       </span>
                     )}
                     {channel?.topic && <bdi title={channel.topic}>{channel.topic}</bdi>}
@@ -923,7 +923,7 @@ export function ChatArea({ channel, messages, selfId, selfName, canSend, onSend,
                 : // On a phone the box is narrow: a short hint avoids a placeholder that wraps mid-word.
                   narrowScreen()
                   ? t('chatPlaceholder')
-                  : `${t('chatPlaceholder')} \u2066#${channel?.name}\u2069`
+                  : `${t('chatPlaceholder')} \u2068#${channel?.name}\u2069`
               : readOnly
                 ? t('chatReadOnlyQuery')
                 : t('chatReadOnly')
