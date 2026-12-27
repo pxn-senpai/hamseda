@@ -273,9 +273,9 @@ export function ChannelPane({
               const ch = row.channel;
               const users = clientsByChannel.get(ch.id) ?? [];
               const hasSelf = users.some((u) => u.isSelf);
-              const crowded = uiStyle === 'neo' && !hasSelf && users.length > 5;
-              const shown = crowded ? users.slice(0, 4) : users;
-              const rest = crowded ? users.slice(4) : [];
+              const crowded = uiStyle === 'neo' && !hasSelf && users.length > 3;
+              const shown = crowded ? users.slice(0, 2) : users;
+              const rest = crowded ? users.slice(2) : [];
               const showUsers = uiStyle === 'neo' || openUsers.has(ch.id);
               return (
                 <li key={row.key} className="ch-item" data-depth={row.depth}>

@@ -419,11 +419,13 @@
 }
 :root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 14px;
-  max-height: 340px; overflow-y: auto; overscroll-behavior: contain;
+  max-height: 196px; overflow-y: auto; overscroll-behavior: contain;
 }
 :root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users > li.more-users { display: none; }
 /* Every room card is the same size in its row. */
 :root[data-ui='neo'] ul.channels { align-items: stretch; }
+/* One height for every room: a busy one shows two people and "+N" instead of growing. */
+@media (min-width: 681px) { :root[data-ui='neo'] ul.channels > li:has(> .channel:not(.joined)) { min-height: 224px; } }
 :root[data-ui='neo'] .more-users { position: relative; list-style: none; padding: 4px 0 2px; }
 :root[data-ui='neo'] .more-btn {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
