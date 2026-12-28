@@ -1,6 +1,22 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.119': {
+    fa: [
+      'سیستم رنک و رول کامل شد: همه‌ی گروه‌های سرور به‌عنوان نقش نمایش داده می‌شوند و آیکون اختیاری است',
+      'نشان گروه کانال، قدرت صحبت و مرتب‌سازی اختیاری کانال‌ها بر اساس قدرت صحبت اضافه شد',
+      'پنل ادمین حالا گروه‌های کانال، دسترسی‌ها و گروه‌های پیش‌فرض سرور را کامل مدیریت می‌کند',
+      'پشتیبانی از HTTP WebQuery پورت 10080 برای TeamSpeak 6 با تشخیص خودکار و مقاوم‌سازی TeaSpeak',
+      'دانلود تکراری آیکون و آواتار جلوگیری شد و فهرست گروه‌ها هر ۶۰ ثانیه تازه می‌شود',
+    ],
+    en: [
+      'The rank and role system is complete: every server group is shown as a role and icons are optional',
+      'Channel group badges, talk power, and optional channel sorting by talk power were added',
+      'The admin panel now fully manages channel groups, permissions, and server default groups',
+      'HTTP WebQuery on port 10080 for TeamSpeak 6 with automatic detection, plus TeaSpeak hardening',
+      'Duplicate icon and avatar downloads are prevented, and group lists refresh every 60 seconds',
+    ],
+  },
   '0.2.118': {
     fa: [
       'پنل ادمین کامل شد: شش تب اطلاعات سرور، کاربران، کانال‌ها، نقش‌های سرور، بن‌ها و دسترسی‌ها با برچسب‌های فارسی',
