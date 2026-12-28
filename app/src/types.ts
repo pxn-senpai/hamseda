@@ -13,6 +13,10 @@ export interface Channel {
   maxClients?: number;
   password?: boolean;
   isSpacer?: boolean; // TeamSpeak "[cspacer]Title" channels, shown as category headers
+  /** Talk power needed to speak in this channel (`channel_needed_talk_power`). */
+  neededTalkPower?: number;
+  /** The channel is muted for everyone (`channel_forced_silence`). */
+  forcedSilence?: boolean;
 }
 
 export interface FileEntry {
@@ -35,6 +39,21 @@ export interface Client {
   away?: boolean;
   awayMessage?: string;
   groupIds: number[];
+  /** Channel group in the current channel (`client_channel_group_id`). */
+  channelGroupId?: number;
+  /** The channel the channel group is inherited from (0 = set on this channel). */
+  channelGroupInheritedChannelId?: number;
+  /** TeamSpeak database id (`client_database_id`, cldbid). */
+  databaseId?: number;
+  /** Talk power (`client_talk_power`). */
+  talkPower?: number;
+  /** Allowed to talk in a moderated channel (`client_is_talker`). */
+  isTalker?: boolean;
+  /** Asked for talk power (`client_talk_request`). */
+  talkPowerRequest?: boolean;
+  talkPowerRequestMessage?: string;
+  /** Priority speaker (`client_is_priority_speaker`). */
+  isPrioritySpeaker?: boolean;
   isSelf?: boolean;
   /** ServerQuery client: always shown with the bots. */
   isQuery?: boolean;
@@ -47,12 +66,23 @@ export interface Group {
   color?: string;
   /** The server's icon for this group (0 = none). */
   iconId?: number;
+  /** Where the group name is shown in the channel tree: 0 none, 1 before, 2 after. */
+  namingMode?: number;
 }
 
 export interface Snapshot {
   selfId: number; // 0 when we are not a visible user (ServerQuery mode)
-  server: { name: string; welcome?: string; version?: string };
+  server: {
+    name: string;
+    welcome?: string;
+    version?: string;
+    defaultServerGroup?: number;
+    defaultChannelGroup?: number;
+    defaultChannelAdminGroup?: number;
+  };
   groups: Group[];
+  /** Channel groups (roles that only apply inside one channel). */
+  channelGroups?: Group[];
   channels: Channel[];
   clients: Client[];
 }

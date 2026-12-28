@@ -140,10 +140,20 @@ export function App() {
     (message: string, code?: string) => {
       // Only a microphone that actually stopped gets a sound; small device glitches stay silent.
       if (code === 'audio_stopped') playMicError();
+      if (code === 'action_failed' && /permission|insufficient|power|not allowed/i.test(message)) {
+        showToast(`${t('actionDenied')} (${message})`, 'error');
+        return;
+      }
       const prefix =
         code === 'file_sent' ? t('fileSent') : code === 'file_saved' ? t('fileSaved') : code === 'file_failed' ? t('fileFailed') : null;
       const kind = code === 'file_failed' || code === 'audio_stopped' ? 'error' : prefix ? 'success' : 'info';
-      showToast(prefix ? `${prefix} ${message}` : message, kind);
+      const text =
+        code === 'group_list_denied'
+          ? t('groupListDenied')
+          : code === 'channel_group_list_denied'
+            ? t('channelGroupListDenied')
+            : message;
+      showToast(prefix ? `${prefix} ${text}` : text, kind);
     },
     [showToast],
   );
@@ -798,6 +808,8 @@ export function App() {
               <ChannelPane
               server={active}
               groups={snap?.groups}
+              channelGroups={snap?.channelGroups}
+              serverId={active.config.id}
               groupIcons={active.groupIcons ?? {}}
               selectedChannelId={channelId}
               onSelectChannel={(id) => {
@@ -989,6 +1001,8 @@ export function App() {
                 onCloseDrawer={() => setMembersOpen(false)}
                 clients={snap.clients}
                 groups={snap.groups}
+                channelGroups={snap.channelGroups}
+                serverId={active.config.id}
                 groupIcons={active.groupIcons ?? {}}
                 channels={snap.channels}
                 privateMessages={active.privateMessages}

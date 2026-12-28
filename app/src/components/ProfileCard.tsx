@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bot, Headphones, Hash, MessageCircle, MicOff, MoonStar, Volume2, X } from 'lucide-react';
+import { Bot, Hand, Headphones, Hash, MessageCircle, Mic, MicOff, MoonStar, Star, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client, Group } from '../types';
-import { roleColor, sortGroupsByRank, rankGroups } from '../lib/util';
+import { formatNumber, rankInitial, roleColor, sortGroupsByRank, rankGroups } from '../lib/util';
+import { getRoleColorOverride } from '../lib/tags';
 import { ClientAvatar } from './ClientAvatar';
 import { loadProfile } from '../lib/profile';
 import { bannerCss } from '../lib/banners';
@@ -11,6 +12,10 @@ interface Props {
   client: Client;
   /** All server groups of this server (names and order). */
   groups: Group[];
+  /** Channel groups (roles inside one channel). */
+  channelGroups?: Group[];
+  /** Server id, used to keep local role colours per server. */
+  serverId?: string;
   /** Server group icons by icon id (data URLs). */
   groupIcons?: Record<number, string>;
   channelName: string;
@@ -50,6 +55,8 @@ const EDGE = 8;
 export function ProfileCard({
   client,
   groups,
+  channelGroups = [],
+  serverId = '',
   groupIcons = {},
   channelName,
   isBot,
@@ -61,7 +68,7 @@ export function ProfileCard({
   onToggleBot,
   onClose,
 }: Props) {
-  const { t } = useSettings();
+  const { t, lang } = useSettings();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
@@ -98,6 +105,9 @@ export function ProfileCard({
 
   const sortedGroups = sortGroupsByRank(groups);
   const roles = rankGroups(sortedGroups).filter((g) => client.groupIds.includes(g.id));
+  const sortedChannelGroups = sortGroupsByRank(channelGroups);
+  const channelRole = sortedChannelGroups.find((g) => g.id === client.channelGroupId);
+  const roleTint = (g: Group) => getRoleColorOverride(serverId, g.id, g.name) ?? roleColor(g, sortedGroups);
 
   return (
     <div
@@ -142,7 +152,7 @@ export function ProfileCard({
                 {g.iconId && groupIcons[g.iconId] ? (
                   <img className="role-icon" src={groupIcons[g.iconId]} alt="" />
                 ) : (
-                  <i style={{ background: roleColor(g, sortedGroups) }} />
+                  <i style={{ background: roleTint(g) }}>{rankInitial(g.name)}</i>
                 )}
                 {g.name}
               </span>
@@ -150,7 +160,21 @@ export function ProfileCard({
           </div>
         )}
 
-        {(client.inputMuted || client.outputMuted || client.away) && (
+        {channelRole && (
+          <div className="profile-roles profile-channel-role">
+            <small className="profile-roles-title">{t('channelRole')}</small>
+            <span className="role-chip">
+              {channelRole.iconId && groupIcons[channelRole.iconId] ? (
+                <img className="role-icon" src={groupIcons[channelRole.iconId]} alt="" />
+              ) : (
+                <i style={{ background: roleColor(channelRole, sortedChannelGroups) }}>{rankInitial(channelRole.name)}</i>
+              )}
+              {channelRole.name}
+            </span>
+          </div>
+        )}
+
+        {(client.inputMuted || client.outputMuted || client.away || client.isTalker || client.isPrioritySpeaker || client.talkPowerRequest) && (
           <div className="profile-chips">
             {client.inputMuted && (
               <span className="chip bad">
@@ -167,6 +191,21 @@ export function ProfileCard({
                 <MoonStar size={13} /> {t('away')}
               </span>
             )}
+            {client.isTalker && (
+              <span className="chip good">
+                <Mic size={13} /> {t('talker')}
+              </span>
+            )}
+            {client.isPrioritySpeaker && (
+              <span className="chip good">
+                <Star size={13} /> {t('prioritySpeaker')}
+              </span>
+            )}
+            {client.talkPowerRequest && (
+              <span className="chip warn" title={client.talkPowerRequestMessage}>
+                <Hand size={13} /> {t('talkRequested')}
+              </span>
+            )}
           </div>
         )}
 
@@ -181,8 +220,26 @@ export function ProfileCard({
               {sameChannel && !isSelf && <span className="chip good">{t('inYourChannel')}</span>}
             </span>
           </div>
+          {client.talkPower !== undefined && (
+            <div className="profile-field">
+              <span className="profile-label">{t('talkPower')}</span>
+              <span className="profile-value" dir="ltr">
+                <Mic size={14} />
+                <bdi>{formatNumber(client.talkPower, lang)}</bdi>
+              </span>
+            </div>
+          )}
+          {client.databaseId !== undefined && (
+            <div className="profile-field">
+              <span className="profile-label">{t('profileDbId')}</span>
+              <span className="profile-value" dir="ltr">
+                <Hash size={14} />
+                <bdi>{client.databaseId}</bdi>
+              </span>
+            </div>
+          )}
           <div className="profile-field">
-            <span className="profile-label">ID</span>
+            <span className="profile-label">{client.avatarKey ? t('profileUniqueId') : t('profileSessionId')}</span>
             <span className="profile-value" dir="ltr">
               <Hash size={14} />
               <bdi>{userNumber(client)}</bdi>

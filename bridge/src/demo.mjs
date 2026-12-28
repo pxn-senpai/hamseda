@@ -138,6 +138,25 @@ export function createDemoSession(opts, send) {
   const { connId } = opts;
   const entry = DATASETS[Math.abs(hash(opts.address)) % DATASETS.length];
   const dataset = entry[opts.lang === 'en' ? 'en' : 'fa'];
+  const en = opts.lang === 'en';
+  // Demo roles: the first group has a server icon, the others have none (like most real
+  // servers), and every member also has a channel role and talk power.
+  const GROUP_ICON_ID = 1001;
+  const GROUP_ICON_SVG =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f59e0b"/><path d="M5 17h14l-2-9-3.5 4L12 6l-1.5 6L7 8z" fill="#fff"/></svg>',
+    );
+  const groups = [
+    ...dataset.groups.map((g, i) => ({ ...g, iconId: i === 0 ? GROUP_ICON_ID : 0 })),
+    { id: 4, name: en ? 'VIP' : 'وی‌آی‌پی', sortId: 4, iconId: 0 },
+  ];
+  const channelGroups = [
+    { id: 5, name: en ? 'Channel Admin' : 'مدیر کانال', sortId: 0, iconId: 0 },
+    { id: 6, name: 'Operator', sortId: 1, iconId: 0 },
+    { id: 7, name: 'Voice', sortId: 2, iconId: 0 },
+    { id: 8, name: 'Guest', sortId: 3, iconId: 0 },
+  ];
   const timers = new Set();
   let closed = false;
   let nextMessageId = 1;
@@ -153,8 +172,23 @@ export function createDemoSession(opts, send) {
 
   // Deep copy so two connections to the same demo do not share state.
   const state = {
-    channels: dataset.channels.map((c) => ({ ...c })),
-    clients: dataset.clients.map((c) => ({ ...c, talking: false })),
+    channels: dataset.channels.map((c) => ({
+      ...c,
+      neededTalkPower: /Strategy|استراتژی/.test(c.name) ? 50 : 0,
+      forcedSilence: false,
+    })),
+    clients: dataset.clients.map((c, i) => ({
+      ...c,
+      talking: false,
+      groupIds: i === 0 ? [...c.groupIds, 4] : c.groupIds,
+      databaseId: 100 + i,
+      channelGroupId: i === 0 ? 5 : i === 1 ? 6 : 7,
+      talkPower: i === 0 ? 75 : i === 1 ? 60 : 50,
+      isTalker: i === 0,
+      isPrioritySpeaker: i === 0,
+      talkPowerRequest: i === 4,
+      talkPowerRequestMessage: i === 4 ? (en ? 'May I speak in the strategy room?' : 'برای صحبت در اتاق استراتژی اجازه می‌خواهم') : undefined,
+    })),
   };
   const firstRoom = state.channels.find((c) => !c.isSpacer && c.parentId === 0);
   const self = {
@@ -162,6 +196,12 @@ export function createDemoSession(opts, send) {
     channelId: firstRoom.id,
     nickname: opts.nickname,
     groupIds: [],
+    databaseId: 1000,
+    channelGroupId: 7,
+    talkPower: 50,
+    isTalker: false,
+    isPrioritySpeaker: false,
+    talkPowerRequest: false,
     isSelf: true,
     inputMuted: false,
     outputMuted: false,
@@ -171,16 +211,25 @@ export function createDemoSession(opts, send) {
 
   const status = (s, message) => send({ type: 'status', connId, state: s, message });
 
-  const sendSnapshot = () =>
+  const sendSnapshot = () => {
     send({
       type: 'snapshot',
       connId,
       selfId: SELF_ID,
-      server: { name: dataset.name, welcome: dataset.welcome },
-      groups: dataset.groups,
+      server: {
+        name: dataset.name,
+        welcome: dataset.welcome,
+        defaultServerGroup: 4,
+        defaultChannelGroup: 8,
+        defaultChannelAdminGroup: 5,
+      },
+      groups,
+      channelGroups,
       channels: state.channels,
       clients: state.clients,
     });
+    send({ type: 'groupIcon', connId, iconId: GROUP_ICON_ID, dataUrl: GROUP_ICON_SVG });
+  };
 
   const patch = (clientId, changes) => {
     const c = state.clients.find((x) => x.id === clientId);

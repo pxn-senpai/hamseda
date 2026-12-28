@@ -201,6 +201,9 @@ struct QueryRequest {
 	command: String,
 	#[serde(default)]
 	args: std::collections::HashMap<String, String>,
+	/// `auto` (default), `raw` (port 10011) or `http` (TeamSpeak 6 WebQuery, port 10080).
+	#[serde(default)]
+	protocol: Option<String>,
 }
 
 /// Runs one allowed ServerQuery command and returns its rows (the admin panel's read and unban calls).
@@ -208,9 +211,18 @@ struct QueryRequest {
 async fn query_run(req: QueryRequest) -> Result<Vec<hamseda_core::query::Row>, String> {
 	let mut args: Vec<(String, String)> = req.args.into_iter().collect();
 	args.sort();
-	hamseda_core::query::run(&req.host, req.port, &req.login, &req.password, req.server_id, &req.command, &args)
-		.await
-		.map_err(|e| format!("{e:#}"))
+	hamseda_core::query::run_with_protocol(
+		&req.host,
+		req.port,
+		&req.login,
+		&req.password,
+		req.server_id,
+		&req.command,
+		&args,
+		req.protocol.as_deref().unwrap_or("auto"),
+	)
+	.await
+	.map_err(|e| format!("{e:#}"))
 }
 
 /// Lists microphones and speakers for the settings screen.

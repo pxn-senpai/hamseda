@@ -58,7 +58,7 @@ const shot = async (page, name) => {
 	check('unencrypted warning is shown', (await page.locator('.query-warn').innerText()).includes('رمزنگاری ندارد'));
 	check('demo badge is shown', (await page.locator('.query-demo-badge').innerText()) === 'داده‌ی نمونه');
 	const tabs = await page.locator('.query-tabs button').allInnerTexts();
-	check('six Persian tabs', tabs.join('|') === 'اطلاعات سرور|کاربران|کانال‌ها|نقش‌های سرور|بن‌ها|دسترسی‌ها', tabs.join('|'));
+	check('seven Persian tabs', tabs.join('|') === 'اطلاعات سرور|کاربران|کانال‌ها|نقش‌های سرور|نقش‌های کانال|بن‌ها|دسترسی‌ها', tabs.join('|'));
 	const cards = await page.locator('.qp-card').allInnerTexts();
 	check('server info cards are Persian', cards.some((c) => c.includes('نام سرور') && c.includes('جغدهای شب')) && cards.some((c) => c.includes('کاربران آنلاین')));
 	const labels = await page.locator('.query-server-table th[scope="row"]').allInnerTexts();
@@ -200,21 +200,76 @@ const shot = async (page, name) => {
 	await page.waitForTimeout(300);
 	check('deleting a group works', (await page.locator('.query-table tbody tr', { hasText: 'پشتیبان' }).count()) === 0);
 
+	// ---- channel groups ----
+	await tab(page, 'نقش‌های کانال').click();
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(250);
+	const cgHeaders = await headers(page);
+	check('channel group columns are Persian', ['شناسه‌ی گروه کانال', 'نام', 'نوع', 'شناسه‌ی آیکون', 'ترتیب'].every((h) => cgHeaders.includes(h)), cgHeaders.join('|'));
+	check('channel groups are listed', (await page.locator('.query-table tbody tr', { hasText: 'Channel Admin' }).count()) === 1);
+	await shot(page, 'query-channelgroups-fa-dark');
+	await page.locator('.query-group-form input').fill('مهمان ویژه');
+	await page.getByRole('button', { name: 'ساخت گروه کانال', exact: true }).click();
+	await page.waitForTimeout(300);
+	check('creating a channel group works', (await page.locator('.query-table tbody tr', { hasText: 'مهمان ویژه' }).count()) === 1);
+	const newCg = page.locator('.query-table tbody tr', { hasText: 'مهمان ویژه' }).first();
+	await newCg.getByRole('button', { name: 'اعضا', exact: true }).click();
+	await page.waitForTimeout(250);
+	check('channel group members panel opens', (await page.locator('.query-members').innerText()).includes('اعضای گروه کانال'));
+	await page.locator('.query-members .icon-btn').click();
+	await newCg.getByRole('button', { name: 'ویرایش', exact: true }).click();
+	await page.locator('.query-group-dialog').waitFor();
+	await page.locator('.query-group-dialog input').nth(1).fill('7');
+	await page.getByRole('button', { name: 'ذخیره‌ی تغییرات', exact: true }).click();
+	await page.waitForTimeout(400);
+	check('editing a channel group updates it', (await page.locator('.query-notice').innerText()).includes('گروه کانال به‌روز شد'));
+	await newCg.getByRole('button', { name: 'حذف گروه کانال', exact: true }).click();
+	await newCg.getByRole('button', { name: 'برای حذف گروه کانال دوباره بزن', exact: true }).click();
+	await page.waitForTimeout(300);
+	check('deleting a channel group works', (await page.locator('.query-table tbody tr', { hasText: 'مهمان ویژه' }).count()) === 0);
+
+	// ---- group management: edit, copy, defaults, icon preview ----
+	await tab(page, 'نقش‌های سرور').click();
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(250);
+	check('group icon preview is shown', (await page.locator('.qp-icon-preview-wrap').count()) >= 1);
+	check('default groups panel is shown', (await page.locator('.query-defaults').innerText()).includes('گروه‌های پیش‌فرض سرور'));
+	const adminRow = page.locator('.query-table tbody tr', { hasText: 'مدیر' }).first();
+	await adminRow.getByRole('button', { name: 'ویرایش', exact: true }).click();
+	await page.locator('.query-group-dialog').waitFor();
+	await page.locator('.query-group-dialog input').nth(1).fill('5');
+	await page.getByRole('button', { name: 'ذخیره‌ی تغییرات', exact: true }).click();
+	await page.waitForTimeout(400);
+	check('editing a group updates it', (await page.locator('.query-notice').innerText()).includes('نقش به‌روز شد'));
+	const adminRow2 = page.locator('.query-table tbody tr', { hasText: 'مدیر' }).first();
+	await adminRow2.getByRole('button', { name: 'کپی', exact: true }).click();
+	await page.locator('.query-group-dialog input').first().fill('مدیر دوم');
+	await page.getByRole('button', { name: 'کپی', exact: true }).last().click();
+	await page.waitForTimeout(400);
+	check('copying a group works', (await page.locator('.query-table tbody tr', { hasText: 'مدیر دوم' }).count()) === 1);
+	check('copy group shows a Persian notice', (await page.locator('.query-notice').innerText()).includes('نقش کپی شد'));
+	await page.getByRole('button', { name: 'ذخیره‌ی گروه‌های پیش‌فرض', exact: true }).click();
+	await page.waitForTimeout(300);
+	check('saving default groups works', (await page.locator('.query-notice').innerText()).includes('گروه‌های پیش‌فرض ذخیره شد'));
+	await shot(page, 'query-groups-fa-dark');
+
 	// ---- permissions ----
 	await tab(page, 'دسترسی‌ها').click();
 	await page.locator('.query-perms select').first().waitFor();
 	await page.waitForTimeout(250);
-	await page.locator('.query-perms select').first().selectOption({ label: 'ناظر' });
+	check('permission scope selector is shown', (await page.locator('.query-perm-scope select').count()) === 2);
+	check('skip/negate/grant help is shown', (await page.locator('.query-perm-help').innerText()).includes('Skip') && (await page.locator('.query-perm-help').innerText()).includes('Grant'));
+	await page.locator('.query-perm-scope select').nth(1).selectOption({ label: 'ناظر' });
 	await page.locator('.query-table tbody tr').first().waitFor();
 	await page.waitForTimeout(250);
 	const permHeaders = await headers(page);
 	check('permission columns are Persian', ['شناسه‌ی دسترسی', 'دسترسی', 'مقدار', 'معکوس', 'نادیده‌گرفته'].every((h) => permHeaders.includes(h)), permHeaders.join('|'));
-	const pokeRow = page.locator('.query-table tbody tr', { hasText: 'b_client_poke' }).first();
-	check('common permissions have Persian names', (await pokeRow.innerText()).includes('تکان دادن (Poke) کاربر'));
+	const pokeRow = page.locator('.query-table tbody tr', { hasText: 'i_client_poke_power' }).first();
+	check('common permissions have Persian names', (await pokeRow.innerText()).includes('قدرت تکان دادن'));
 	await shot(page, 'query-perms-fa-dark');
 
 	// search permissions by Persian name
-	await page.locator('.query-search input').fill('تکان دادن');
+	await page.locator('.query-search input').fill('قدرت تکان دادن');
 	await page.waitForTimeout(150);
 	check('permission search matches Persian names', (await rowCount(page)) === 1, String(await rowCount(page)));
 	await page.locator('.query-clear').click();
@@ -222,6 +277,8 @@ const shot = async (page, name) => {
 
 	// add a custom permission
 	await page.locator('.query-perm-name input').fill('b_test_perm');
+	await page.waitForTimeout(100);
+	check('unknown permission names show a warning', (await page.locator('.query-perm-preview').innerText()).includes('دسترسی ناشناس'));
 	await page.getByRole('button', { name: 'افزودن دسترسی', exact: true }).click();
 	await page.waitForTimeout(300);
 	check('adding a permission works', (await page.locator('.query-table tbody tr', { hasText: 'b_test_perm' }).count()) === 1);
@@ -241,6 +298,30 @@ const shot = async (page, name) => {
 	await page.getByRole('button', { name: 'افزودن دسترسی', exact: true }).click();
 	await page.waitForTimeout(300);
 	check('common permission can be added', (await page.locator('.query-table tbody tr', { hasText: 'b_client_ban_delete' }).count()) === 1);
+
+	// channel group permissions scope
+	await page.locator('.query-perm-scope select').first().selectOption('channelgroup');
+	await page.waitForTimeout(150);
+	await page.locator('.query-perm-scope select').nth(1).selectOption({ label: 'Operator' });
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(250);
+	check('channel group permissions load', (await page.locator('.query-table tbody tr', { hasText: 'b_channel_modify_name' }).count()) === 1);
+
+	// channel permissions scope
+	await page.locator('.query-perm-scope select').first().selectOption('channel');
+	await page.waitForTimeout(150);
+	await page.locator('.query-perm-scope select').nth(1).selectOption({ label: 'اتاق استراتژی (#5)' });
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(250);
+	check('channel permissions load', (await page.locator('.query-table tbody tr', { hasText: 'b_channel_join_permanent' }).count()) === 1);
+
+	// client permissions scope
+	await page.locator('.query-perm-scope select').first().selectOption('client');
+	await page.waitForTimeout(150);
+	await page.locator('.query-perm-scope select').nth(1).selectOption({ label: 'Nika (#105)' });
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(250);
+	check('client permissions load', (await page.locator('.query-table tbody tr', { hasText: 'b_client_info_view' }).count()) === 1);
 
 	check('no page errors in the classic Persian run', page.errors.length === 0, page.errors.join(' | '));
 	await page.close();
@@ -273,7 +354,7 @@ const shot = async (page, name) => {
 	const page = await openPanel({ lang: 'en' });
 	check('English: title', (await page.locator('.modal-head h2').innerText()) === 'Admin panel');
 	const tabs = await page.locator('.query-tabs button').allInnerTexts();
-	check('English: tabs', tabs.join('|') === 'Server info|Clients|Channels|Server groups|Bans|Permissions', tabs.join('|'));
+	check('English: tabs', tabs.join('|') === 'Server info|Clients|Channels|Server groups|Channel groups|Bans|Permissions', tabs.join('|'));
 	check('English: warning', (await page.locator('.query-warn').innerText()).includes('not encrypted'));
 	await tab(page, 'Clients').click();
 	await page.locator('.query-table tbody tr').first().waitFor();

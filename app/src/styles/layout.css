@@ -2551,9 +2551,16 @@ kbd {
   font-weight: 600;
 }
 .role-chip i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--role-ink);
+  line-height: 1;
 }
 
 .srv-icon-btn {
@@ -4399,4 +4406,179 @@ kbd {
   padding: 12px 10px;
   color: var(--text-muted);
   font-size: 12.5px;
+}
+
+
+/* ---------- rank/role additions: channel roles, talk power, admin panel ---------- */
+.pane-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.icon-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.chg-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--role-ink);
+  line-height: 1;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.chg-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.tp-flag {
+  color: var(--text-muted);
+  flex: none;
+}
+.tp-flag.talker {
+  color: var(--good, #34d399);
+}
+.tp-flag.priority {
+  color: #fbbf24;
+}
+.tp-request {
+  display: inline-grid;
+  place-items: center;
+  color: #fbbf24;
+  flex: none;
+}
+.ch-talk-power {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.ch-silence {
+  color: var(--bad);
+  flex: none;
+}
+.profile-channel-role {
+  margin-top: 2px;
+}
+.mp-name b .rank-badges,
+.mp-name b .chg-badge {
+  margin-inline-start: 5px;
+  vertical-align: middle;
+}
+.mp-name b .rank-badges i {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.more-row .rank-badges,
+.more-row .chg-badge {
+  margin-inline-start: 4px;
+}
+.query-perm-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.query-perm-scope .field {
+  flex: 1 1 180px;
+}
+.query-perm-help {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-panel) 55%, transparent);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.query-perm-help ul {
+  margin: 0;
+  padding-inline-start: 16px;
+  display: grid;
+  gap: 2px;
+}
+.query-perm-help svg {
+  flex: none;
+  margin-top: 2px;
+}
+.query-defaults {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-panel) 55%, transparent);
+}
+.query-defaults > b {
+  font-size: 13px;
+}
+.query-defaults-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.query-defaults-grid .field {
+  flex: 1 1 160px;
+}
+.query-group-type {
+  flex: 0 1 130px !important;
+}
+.qp-icon-preview-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qp-icon-preview {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: contain;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--role-ink);
+  flex: none;
+}
+.qp-icon-none {
+  color: var(--text-muted);
+}
+.qp-group-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qp-perm-unknown {
+  color: var(--bad) !important;
+}
+.query-ts6-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.query-error > div {
+  flex: 1;
+  min-width: 0;
+}
+.query-group-dialog {
+  display: grid;
+  gap: 10px;
+}
+.query-group-dialog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
 }

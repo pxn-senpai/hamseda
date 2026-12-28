@@ -1,0 +1,171 @@
+// Rank/role model in the browser demo: roles without icons, channel roles, talk power,
+// profile card, channel tree, talk-power sorting, neo member panel and the admin panel.
+// Usage: start the demo UI (VITE_STATIC_DEMO=1 npx vite --port 5199), then `node e2e/rank-check.mjs`.
+import { createRequire } from 'module';
+import fs from 'fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:5199/';
+const SHOTS = process.env.SHOTS;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+let failed = 0;
+let total = 0;
+const check = (name, ok, detail = '') => {
+	total++;
+	console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : '  ' + detail}`);
+	if (!ok) failed++;
+};
+
+const browser = await chromium.launch();
+
+async function openDemo({ ui = 'classic', lang = 'fa', theme = 'dark', width = 1360, height = 900 } = {}) {
+	const context = await browser.newContext({ viewport: { width, height } });
+	const page = await context.newPage();
+	page.errors = [];
+	page.on('pageerror', (e) => page.errors.push(String(e)));
+	await page.addInitScript(([ui, lang, theme]) => {
+		localStorage.clear();
+		localStorage.setItem('hamseda.servers', JSON.stringify([{ id: 'd', mode: 'demo', name: 'Demo', address: 'demo.local', port: 9987, nickname: 'me' }]));
+		localStorage.setItem('hamseda.uiStyle', ui);
+		localStorage.setItem('hamseda.lang', lang);
+		localStorage.setItem('hamseda.theme', theme);
+	}, [ui, lang, theme]);
+	await page.goto(BASE);
+	await page.locator(ui === 'neo' ? '.nh-go' : '.srv-card .srv-btn').first().click();
+	await page.locator('.composer textarea').waitFor({ timeout: 20000 });
+	await page.waitForTimeout(1300);
+	return page;
+}
+
+const shot = async (page, name) => {
+	if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
+
+// ---- classic, Persian, dark ----
+{
+	const page = await openDemo();
+	const members = page.locator('.members');
+	await members.waitFor({ timeout: 10000 });
+
+	const miraRow = members.locator('.member-row', { hasText: 'Mira' }).first();
+	check('member list shows Mira', (await miraRow.count()) === 1);
+	const miraBadges = miraRow.locator('.rank-badges i');
+	check('Mira has both roles (Admin with icon + VIP without icon)', (await miraBadges.count()) === 2, String(await miraBadges.count()));
+	check('one role badge uses the downloaded icon', (await miraRow.locator('.rank-badges i img').count()) === 1);
+	const badgeTexts = await miraBadges.allInnerTexts();
+	check('a role without an icon falls back to its first letter', badgeTexts.some((t) => t.trim().length > 0), badgeTexts.join('|'));
+	check('channel role badge is shown next to the name', (await miraRow.locator('.chg-badge').count()) === 1);
+	check('priority speaker and talker flags are shown', (await miraRow.locator('.tp-flag.priority').count()) === 1 && (await miraRow.locator('.tp-flag.talker').count()) === 1);
+
+	const nikaRow = members.locator('.member-row', { hasText: 'Nika' }).first();
+	check('talk power request is shown to moderators', (await nikaRow.locator('.tp-request').count()) === 1);
+	const sectionTitles = await members.locator('h4 .mem-title').allInnerTexts();
+	check('sections include roles without icons', sectionTitles.includes('ناظر') && sectionTitles.includes('عضو'), sectionTitles.join('|'));
+	check('roles without icons are not hidden', (await members.locator('.rank-badges i').count()) >= 4);
+	await shot(page, 'rank-members-classic');
+
+	// profile card
+	await miraRow.click();
+	await page.locator('.profile-card').waitFor({ timeout: 5000 });
+	const card = page.locator('.profile-card');
+	const cardText = await card.innerText();
+	check('profile shows all roles including VIP', cardText.includes('مدیر') && cardText.includes('وی‌آی‌پی'));
+	check('profile shows the channel role', (await card.locator('.profile-channel-role').innerText()).includes('مدیر کانال'));
+	check('profile shows talk power', cardText.includes('قدرت صحبت') && cardText.includes('۷۵'));
+	check('profile shows talker and priority speaker chips', cardText.includes('گوینده‌ی ویژه') && cardText.includes('اجازه‌ی صحبت'));
+	check('profile shows the real database id (cldbid)', cardText.includes('شناسه‌ی دیتابیس') && cardText.includes('100'));
+	check('profile labels the derived number as unique id', cardText.includes('شناسه‌ی یکتا'));
+	await shot(page, 'rank-profile-classic');
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(200);
+
+	// channel tree: needed talk power and badges
+	const strategy = page.locator('.channel', { hasText: 'اتاق استراتژی' }).first();
+	check('channel row shows needed talk power', (await strategy.locator('.ch-talk-power').innerText()).includes('۵۰'));
+	const lobby = page.locator('.ch-item', { hasText: 'لابی' }).first();
+	await lobby.locator('.channel-users-toggle').click();
+	await page.waitForTimeout(250);
+	check('channel tree shows role badges', (await lobby.locator('.channel-users .rank-badges').count()) >= 2);
+	check('channel tree shows channel role badges', (await lobby.locator('.channel-users .chg-badge').count()) >= 2);
+	await shot(page, 'rank-channels-classic');
+
+	// optional talk-power sorting
+	const sortBtn = page.locator('button[aria-label="مرتب‌سازی بر اساس قدرت صحبت"]');
+	check('talk power sort button exists', (await sortBtn.count()) === 1);
+	await sortBtn.click();
+	await page.waitForTimeout(250);
+	check('talk power sort is pressed', (await sortBtn.getAttribute('aria-pressed')) === 'true');
+	check('talk power sort is remembered', (await page.evaluate(() => localStorage.getItem('hamseda.sortByTalkPower'))) === '1');
+	const firstUser = await lobby.locator('.channel-users > li .u-name').first().innerText();
+	check('highest talk power comes first', firstUser.includes('Mira'), firstUser);
+	await shot(page, 'rank-sort-talkpower');
+
+	// admin panel screenshots
+	await page.locator('.pane-head .icon-btn').first().click();
+	await page.locator('.menu [role="menuitem"]', { hasText: 'پنل ادمین' }).click();
+	await page.locator('.qp-card').first().waitFor({ timeout: 10000 });
+	await page.getByRole('tab', { name: 'نقش‌های سرور', exact: true }).click();
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(300);
+	check('admin panel shows the icon preview', (await page.locator('.qp-icon-preview-wrap').count()) >= 1);
+	check('admin panel shows default groups', (await page.locator('.query-defaults').count()) === 1);
+	await shot(page, 'rank-admin-groups');
+	await page.getByRole('tab', { name: 'نقش‌های کانال', exact: true }).click();
+	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.waitForTimeout(300);
+	check('admin panel lists channel groups', (await page.locator('.query-table tbody tr', { hasText: 'Channel Admin' }).count()) === 1);
+	await shot(page, 'rank-admin-channelgroups');
+	await page.getByRole('tab', { name: 'دسترسی‌ها', exact: true }).click();
+	await page.locator('.query-perm-help').waitFor({ timeout: 10000 });
+	await page.waitForTimeout(300);
+	check('admin panel explains Skip/Negate/Grant', (await page.locator('.query-perm-help').innerText()).includes('Skip'));
+	await shot(page, 'rank-admin-perms');
+	await page.locator('.modal-close, .modal-head .icon-btn').first().click().catch(() => {});
+	check('no page errors in classic run', page.errors.length === 0, page.errors.join(' | '));
+	await page.close();
+}
+
+// ---- neo, Persian, dark ----
+{
+	const page = await openDemo({ ui: 'neo' });
+	await page.locator('.mp-fab').click();
+	await page.locator('.mp').waitFor({ timeout: 10000 });
+	await page.waitForTimeout(300);
+	const mp = page.locator('.mp');
+	const miraRow = mp.locator('.mp-row', { hasText: 'Mira' }).first();
+	check('neo: Mira row is shown', (await miraRow.count()) === 1);
+	check('neo: role badges are shown', (await miraRow.locator('.rank-badges i').count()) === 2, String(await miraRow.locator('.rank-badges i').count()));
+	check('neo: role without icon shows its letter', (await miraRow.locator('.rank-badges i').allInnerTexts()).some((t) => t.trim().length > 0));
+	check('neo: channel role badge is shown', (await miraRow.locator('.chg-badge').count()) === 1);
+	check('neo: talk request is shown', (await mp.locator('.mp-row', { hasText: 'Nika' }).first().locator('.tp-request').count()) === 1);
+	check('neo: role badges appear for several members', (await mp.locator('.mp-row .rank-badges').count()) >= 4);
+	await shot(page, 'rank-members-neo');
+
+	await miraRow.locator('.mp-main').click();
+	await page.locator('.profile-card').waitFor({ timeout: 5000 });
+	const cardText = await page.locator('.profile-card').innerText();
+	check('neo: profile shows all roles', cardText.includes('مدیر') && cardText.includes('وی‌آی‌پی'));
+	check('neo: profile shows channel role and talk power', cardText.includes('مدیر کانال') && cardText.includes('قدرت صحبت'));
+	await shot(page, 'rank-profile-neo');
+	check('no page errors in neo run', page.errors.length === 0, page.errors.join(' | '));
+	await page.close();
+}
+
+// ---- English classic: labels ----
+{
+	const page = await openDemo({ lang: 'en' });
+	const miraRow = page.locator('.members .member-row', { hasText: 'Mira' }).first();
+	await miraRow.click();
+	await page.locator('.profile-card').waitFor({ timeout: 5000 });
+	const cardText = await page.locator('.profile-card').innerText();
+	check('English: profile shows channel role and talk power', cardText.toLowerCase().includes('channel role') && cardText.toLowerCase().includes('talk power'));
+	check('English: profile shows database id and unique id', cardText.toLowerCase().includes('database id (cldbid)') && cardText.toLowerCase().includes('unique id'));
+	check('no page errors in English run', page.errors.length === 0, page.errors.join(' | '));
+	await page.close();
+}
+
+await browser.close();
+console.log(failed === 0 ? `RESULT: PASS (${total} checks)` : `RESULT: ${failed} of ${total} FAILED`);
+process.exit(failed ? 1 : 0);

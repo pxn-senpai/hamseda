@@ -11,17 +11,30 @@ interface Props {
   /** Current values, so editing starts from what the channel already has. */
   initialTopic?: string;
   hasPassword?: boolean;
+  /** Current needed talk power (`channel_needed_talk_power`), for edit. */
+  initialNeededTalkPower?: number;
   onClose: () => void;
-  onConfirm: (values: { name: string; topic: string; password: string | null }) => void;
+  onConfirm: (values: { name: string; topic: string; password: string | null; neededTalkPower?: number }) => void;
 }
 
 /** Create, edit or delete a channel. The server decides if we are allowed to. */
-export function ChannelDialog({ mode, channelName, initialTopic = '', hasPassword = false, onClose, onConfirm }: Props) {
+export function ChannelDialog({
+  mode,
+  channelName,
+  initialTopic = '',
+  hasPassword = false,
+  initialNeededTalkPower,
+  onClose,
+  onConfirm,
+}: Props) {
   const { t } = useSettings();
   const [name, setName] = useState(mode === 'edit' ? channelName : '');
   const [topic, setTopic] = useState(mode === 'edit' ? initialTopic : '');
   const [password, setPassword] = useState('');
   const [clearPassword, setClearPassword] = useState(false);
+  const [neededTalkPower, setNeededTalkPower] = useState(
+    mode === 'edit' && initialNeededTalkPower !== undefined ? String(initialNeededTalkPower) : '',
+  );
 
   const title =
     mode === 'create' ? `${t('chSubCreate')} · ${channelName}` : mode === 'edit' ? `${t('chEdit')} · ${channelName}` : `${t('chDelete')} · ${channelName}`;
@@ -34,7 +47,9 @@ export function ChannelDialog({ mode, channelName, initialTopic = '', hasPasswor
       if (clearPassword) pw = '';
       else if (password) pw = password;
     }
-    onConfirm({ name: name.trim(), topic: topic.trim(), password: pw });
+    const powerText = neededTalkPower.trim();
+    const power = mode === 'edit' && /^-?\d+$/.test(powerText) ? Number(powerText) : undefined;
+    onConfirm({ name: name.trim(), topic: topic.trim(), password: pw, neededTalkPower: power });
     onClose();
   };
 
@@ -83,6 +98,18 @@ export function ChannelDialog({ mode, channelName, initialTopic = '', hasPasswor
             <label className="field">
               <input type="checkbox" checked={clearPassword} onChange={(e) => setClearPassword(e.target.checked)} />
               <span>{t('chClearPassword')}</span>
+            </label>
+          )}
+          {mode === 'edit' && (
+            <label className="field">
+              <span>{t('chNeededTalkPower')}</span>
+              <input
+                type="number"
+                value={neededTalkPower}
+                onChange={(e) => setNeededTalkPower(e.target.value)}
+                placeholder="0"
+                dir="ltr"
+              />
             </label>
           )}
         </>

@@ -98,6 +98,7 @@ export function createQuerySession(opts, send) {
     try {
       const [channelList, clientList] = await Promise.all([ts.channelList(), ts.clientList()]);
       const groupList = await ts.serverGroupList().catch(() => []);
+      const channelGroupList = await ts.channelGroupList().catch(() => []);
       const info = await ts.serverInfo().catch(() => null);
       if (closed) return;
 
@@ -111,7 +112,22 @@ export function createQuerySession(opts, send) {
         },
         groups: groupList
           .filter((g) => g.type === 1) // 1 = normal groups (not templates or query groups)
-          .map((g) => ({ id: Number(g.sgid), name: g.name, sortId: Number(g.sortid) })),
+          .map((g) => ({
+            id: Number(g.sgid),
+            name: g.name,
+            sortId: Number(g.sortid),
+            iconId: Number(g.iconid ?? 0) >>> 0,
+            namingMode: Number(g.namemode ?? 0),
+          })),
+        channelGroups: (channelGroupList ?? [])
+          .filter((g) => g.type === 1)
+          .map((g) => ({
+            id: Number(g.cgid),
+            name: g.name,
+            sortId: Number(g.sortid),
+            iconId: Number(g.iconid ?? 0) >>> 0,
+            namingMode: Number(g.namemode ?? 0),
+          })),
         channels: toChannels(channelList),
         clients: clientList.map((c) => ({
           id: Number(c.clid),
@@ -122,6 +138,12 @@ export function createQuerySession(opts, send) {
           inputMuted: Boolean(c.inputMuted),
           outputMuted: Boolean(c.outputMuted),
           groupIds: (c.servergroups ?? []).map(Number),
+          channelGroupId: Number(c.channelGroupId ?? 0),
+          channelGroupInheritedChannelId: Number(c.channelGroupInheritedChannelId ?? 0),
+          databaseId: Number(c.databaseId ?? 0),
+          talkPower: Number(c.talkPower ?? 0),
+          isTalker: Boolean(c.isTalker),
+          isPrioritySpeaker: Boolean(c.isPrioritySpeaker),
         })),
       });
       if (currentStatus !== 'connected') status('connected');
@@ -162,8 +184,9 @@ function toChannels(list) {
     after: Number(c.order),
     name: c.name,
     topic: c.topic || undefined,
-    maxClients: c.maxclients > 0 ? c.maxclients : undefined,
-    password: Boolean(c.flagPassword),
+    maxClients: c.channelMaxclients > 0 ? c.channelMaxclients : undefined,
+    password: Boolean(c.channelFlagPassword),
+    neededTalkPower: Number(c.channelNeededTalkPower ?? 0) || undefined,
     isSpacer: SPACER_RE.test(c.name),
   }));
 

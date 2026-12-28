@@ -9,16 +9,17 @@ import {
   MoonStar,
   MoreVertical,
   Volume2,
-  VolumeX, MessageCircle, Copy, Hash, Hand } from 'lucide-react';
+  VolumeX, MessageCircle, Copy, Hash, Hand, Mic, ArrowUpDown } from 'lucide-react';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Channel, Client, Group, ServerState } from '../types';
-import { errorKey, formatNumber, roleColor, sortGroupsByRank, rankGroups, spacerAlign, spacerLabel, spacerRepeats, isArtLabel, rankInitial } from '../lib/util';
+import { errorKey, formatNumber, roleColor, sortGroupsByRank, rankGroups, sortClientsByTalkPower, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
-import { getChannelTags, tagColor } from '../lib/tags';
+import { getChannelTags, getRoleColorOverride, tagColor } from '../lib/tags';
+import { ChannelGroupBadge, RankBadges, TalkPowerFlags } from './RankBadges';
 
 import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
@@ -31,6 +32,10 @@ interface Props {
   server: ServerState;
   /** Server groups, ranked highest first for the badges. */
   groups?: Group[];
+  /** Channel groups (roles inside one channel). */
+  channelGroups?: Group[];
+  /** Server id, used to keep local role colours per server. */
+  serverId?: string;
   /** Server group icons by icon id (data URLs). */
   groupIcons?: Record<number, string>;
   /** Sends this person's volume or mute to the core (desktop audio). */
@@ -53,6 +58,8 @@ interface Props {
 export function ChannelPane({
   server,
   groups = [],
+  channelGroups = [],
+  serverId = '',
   groupIcons = {},
   selectedChannelId,
   onSelectChannel,
@@ -66,7 +73,7 @@ export function ChannelPane({
   onModerate,
   onChannelAdmin,
 }: Props) {
-  const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string; topic?: string; password?: boolean } | null>(null);
+  const [chDialog, setChDialog] = useState<{ mode: ChannelMode; channelId: number; name: string; topic?: string; password?: boolean; neededTalkPower?: number } | null>(null);
   const [queryOpen, setQueryOpen] = useState(false);
   const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
   const { t, lang, uiStyle } = useSettings();
@@ -94,6 +101,23 @@ export function ChannelPane({
   };
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [openUsers, setOpenUsers] = useState<Set<number>>(new Set());
+  const [sortByTalkPower, setSortByTalkPower] = useState(() => {
+    try {
+      return localStorage.getItem('hamseda.sortByTalkPower') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleTalkPowerSort = () =>
+    setSortByTalkPower((on) => {
+      const next = !on;
+      try {
+        localStorage.setItem('hamseda.sortByTalkPower', next ? '1' : '0');
+      } catch {
+        /* storage blocked */
+      }
+      return next;
+    });
   const snap = server.snapshot;
   const ownChannelId = snap?.clients.find((c) => c.isSelf)?.channelId;
 
@@ -109,11 +133,20 @@ export function ChannelPane({
       list.push(c);
       map.set(c.channelId, list);
     }
-    for (const list of map.values()) list.sort((a, b) => a.nickname.localeCompare(b.nickname));
+    for (const [channelId, list] of map) {
+      map.set(channelId, sortByTalkPower ? sortClientsByTalkPower(list) : [...list].sort((a, b) => a.nickname.localeCompare(b.nickname)));
+    }
     return map;
-  }, [snap]);
+  }, [snap, sortByTalkPower]);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
   const badgeGroups = useMemo(() => rankGroups(sortedGroups), [sortedGroups]);
+  const sortedChannelGroups = useMemo(() => sortGroupsByRank(channelGroups), [channelGroups]);
+  const channelGroupOf = (c: Client) => sortedChannelGroups.find((g) => g.id === c.channelGroupId);
+  const bestRoleOf = (c: Client) => badgeGroups.find((g) => c.groupIds.includes(g.id));
+  const roleTint = (c: Client) => {
+    const g = bestRoleOf(c);
+    return g ? getRoleColorOverride(serverId, g.id, g.name) ?? roleColor(g, sortedGroups) : undefined;
+  };
 
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -136,7 +169,15 @@ export function ChannelPane({
       items.push({ label: t('chSubCreate'), onSelect: () => setChDialog({ mode: 'create', channelId: ch.id, name: ch.name }) });
       items.push({
         label: t('chEdit'),
-        onSelect: () => setChDialog({ mode: 'edit', channelId: ch.id, name: ch.name, topic: ch.topic, password: ch.password }),
+        onSelect: () =>
+          setChDialog({
+            mode: 'edit',
+            channelId: ch.id,
+            name: ch.name,
+            topic: ch.topic,
+            password: ch.password,
+            neededTalkPower: ch.neededTalkPower,
+          }),
       });
       items.push({ label: t('chDelete'), danger: true, onSelect: () => setChDialog({ mode: 'delete', channelId: ch.id, name: ch.name }) });
     }
@@ -165,7 +206,8 @@ export function ChannelPane({
             </span>
           )}
         </div>
-        <div className="menu-wrap">
+        <div className="pane-tools">
+          <div className="menu-wrap">
           <button
             className="icon-btn"
             onClick={() => setMenuOpen((o) => !o)}
@@ -201,6 +243,17 @@ export function ChannelPane({
               </ul>
             </>
           )}
+          </div>
+          <button
+            type="button"
+            className={`icon-btn${sortByTalkPower ? ' on' : ''}`}
+            onClick={toggleTalkPowerSort}
+            aria-label={t('sortByTalkPower')}
+            aria-pressed={sortByTalkPower}
+            title={t('sortByTalkPower')}
+          >
+            <ArrowUpDown size={16} />
+          </button>
         </div>
       </header>
 
@@ -307,6 +360,12 @@ export function ChannelPane({
                         ))}
                       </span>
                     )}
+                    {ch.neededTalkPower !== undefined && ch.neededTalkPower > 0 && (
+                      <small className="ch-talk-power" title={`${t('talkPowerNeeded')}: ${formatNumber(ch.neededTalkPower, lang)}`}>
+                        <Mic size={11} aria-hidden="true" /> {formatNumber(ch.neededTalkPower, lang)}
+                      </small>
+                    )}
+                    {ch.forcedSilence && <VolumeX size={13} className="ch-silence" aria-label={t('forcedSilence')} />}
                     {ch.maxClients ? (
                       <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
                         {formatNumber(users.length, lang)}/{formatNumber(ch.maxClients, lang)}
@@ -410,25 +469,12 @@ export function ChannelPane({
                         >
                           <ClientAvatar clientId={u.id} name={u.nickname} size={uiStyle === 'neo' ? 30 : 22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
-                            <span className="u-name">{u.nickname}</span>
-                            {(() => {
-                              const roles = badgeGroups.filter((g) => u.groupIds.includes(g.id));
-                              if (roles.length === 0) return null;
-                              return (
-                                <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
-                                  {roles.slice(0, 3).map((g) => (
-                                    <i key={g.id} style={{ background: roleColor(g, sortedGroups) }}>
-                                      {g.iconId && groupIcons[g.iconId] ? (
-                                        <img src={groupIcons[g.iconId]} alt={g.name} />
-                                      ) : (
-                                        rankInitial(g.name)
-                                      )}
-                                    </i>
-                                  ))}
-                                  {roles.length > 3 && <i className="more">+{roles.length - 3}</i>}
-                                </span>
-                              );
-                            })()}
+                            <span className="u-name" style={!u.talking && roleTint(u) ? { color: roleTint(u) } : undefined}>
+                              {u.nickname}
+                            </span>
+                            <RankBadges groups={badgeGroups} groupIds={u.groupIds} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+                            <ChannelGroupBadge group={channelGroupOf(u)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
+                            <TalkPowerFlags client={u} />
                             {u.talking && (
                               <span className="wave" aria-hidden="true">
                                 <i />
@@ -514,15 +560,18 @@ export function ChannelPane({
           />
         );
       })()}
-      {(IS_DESKTOP || STATIC_DEMO) && queryOpen && <QueryPanel server={server.config} onClose={() => setQueryOpen(false)} />}
+      {(IS_DESKTOP || STATIC_DEMO) && queryOpen && (
+        <QueryPanel server={server.config} groupIcons={groupIcons} onClose={() => setQueryOpen(false)} />
+      )}
       {chDialog && (
         <ChannelDialog
           mode={chDialog.mode}
           channelName={chDialog.name}
           initialTopic={chDialog.topic}
           hasPassword={chDialog.password}
+          initialNeededTalkPower={chDialog.neededTalkPower}
           onClose={() => setChDialog(null)}
-          onConfirm={({ name, topic, password }) => {
+          onConfirm={({ name, topic, password, neededTalkPower }) => {
             if (!onChannelAdmin) return;
             if (chDialog.mode === 'create') {
               onChannelAdmin({ type: 'createChannel', parentId: chDialog.channelId, name, topic, password: password ?? undefined });
@@ -533,6 +582,7 @@ export function ChannelPane({
                 name: name || undefined,
                 topic: topic || undefined,
                 password: password ?? undefined,
+                neededTalkPower,
               });
             } else {
               onChannelAdmin({ type: 'deleteChannel', channelId: chDialog.channelId });

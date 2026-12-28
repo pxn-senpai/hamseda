@@ -5,6 +5,9 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  Copy,
+  Edit3,
+  Info,
   Loader2,
   Lock,
   RefreshCw,
@@ -17,7 +20,7 @@ import { STATIC_DEMO } from '../bridge';
 import { dictionaries } from '../i18n';
 import type { Key } from '../i18n';
 import { demoQuery, type QueryRow } from '../lib/queryDemo';
-import { formatNumber } from '../lib/util';
+import { formatNumber, hash, rankInitial } from '../lib/util';
 import type { ServerConfig } from '../types';
 
 /** Column names that already had a hand-written label before the qcol_* keys. */
@@ -105,6 +108,7 @@ const DURATION_COLS = new Set(['virtualserver_uptime', 'client_idle_time', 'chan
 const NUMBER_COLS = new Set([
   'client_totalconnections',
   'client_talk_power',
+  'client_talk_request',
   'virtualserver_clientsonline',
   'virtualserver_maxclients',
   'virtualserver_channelsonline',
@@ -113,7 +117,9 @@ const NUMBER_COLS = new Set([
   'total_clients_family',
   'channel_maxclients',
   'channel_order',
+  'channel_needed_talk_power',
   'sortid',
+  'iconid',
   'permvalue',
   'channel_codec_quality',
   'enforcements',
@@ -129,15 +135,16 @@ const CODECS: Record<string, string> = {
   '6': 'Opus Music',
 };
 
-type Tab = 'server' | 'clients' | 'channels' | 'groups' | 'bans' | 'perms';
+type Tab = 'server' | 'clients' | 'channels' | 'groups' | 'channelgroups' | 'bans' | 'perms';
 
-const TABS: Tab[] = ['server', 'clients', 'channels', 'groups', 'bans', 'perms'];
+const TABS: Tab[] = ['server', 'clients', 'channels', 'groups', 'channelgroups', 'bans', 'perms'];
 
 const TAB_COMMAND: Record<Exclude<Tab, 'perms'>, string> = {
   server: 'serverinfo',
   clients: 'clientlist',
   channels: 'channellist',
   groups: 'servergrouplist',
+  channelgroups: 'channelgrouplist',
   bans: 'banlist',
 };
 
@@ -146,6 +153,7 @@ const TAB_LABEL: Record<Tab, Key> = {
   clients: 'queryClients',
   channels: 'queryChannels',
   groups: 'queryGroups',
+  channelgroups: 'queryChannelGroups',
   bans: 'queryBans',
   perms: 'queryPerms',
 };
@@ -158,8 +166,14 @@ const COLUMN_ORDER: Record<Tab, string[]> = {
     'client_type',
     'client_unique_identifier',
     'client_servergroups',
+    'client_channel_group_id',
     'cid',
     'client_channel_id',
+    'client_talk_power',
+    'client_is_talker',
+    'client_talk_request',
+    'client_talk_request_msg',
+    'client_is_priority_speaker',
     'client_ip',
     'client_version',
     'client_platform',
@@ -179,6 +193,8 @@ const COLUMN_ORDER: Record<Tab, string[]> = {
     'channel_topic',
     'total_clients',
     'channel_maxclients',
+    'channel_needed_talk_power',
+    'channel_forced_silence',
     'channel_codec',
     'channel_codec_quality',
     'channel_flag_default',
@@ -188,6 +204,7 @@ const COLUMN_ORDER: Record<Tab, string[]> = {
     'channel_flag_temporary',
   ],
   groups: ['name', 'sgid', 'type', 'iconid', 'savedb', 'sortid', 'namemode', 'n_member_addp', 'n_member_removep', 'n_modifyp'],
+  channelgroups: ['name', 'cgid', 'type', 'iconid', 'savedb', 'sortid', 'namemode', 'n_member_addp', 'n_member_removep', 'n_modifyp'],
   bans: ['banid', 'name', 'uid', 'ip', 'duration', 'reason', 'created', 'invokername', 'invokerid', 'invokeruid', 'enforcements'],
   perms: ['permsid', 'permvalue', 'permnegated', 'permskip', 'permid'],
 };
@@ -213,12 +230,16 @@ const SERVER_CARDS: { key: string; label: Key; wide?: boolean }[] = [
 
 const ERROR_MAP: [string, Key][] = [
   ['invalid loginname or password', 'queryErrLogin'],
-  ['could not connect to the ServerQuery port', 'queryErrConnect'],
-  ['the ServerQuery port did not answer in time', 'queryErrTimeout'],
+  ['could not connect to the serverquery port', 'queryErrConnect'],
+  ['could not connect to the webquery port', 'queryErrConnect'],
+  ['the serverquery port did not answer in time', 'queryErrTimeout'],
+  ['the webquery port did not answer in time', 'queryErrTimeout'],
   ['database empty result set', 'queryErrNotFound'],
   ['this command is not allowed from the panel', 'queryErrNotAllowed'],
   ['missing argument', 'queryErrBadArgs'],
   ['invalid argument', 'queryErrBadArgs'],
+  ['is not allowed for this command', 'queryErrBadArgs'],
+  ['takes no value', 'queryErrBadArgs'],
   ['invalid serverID', 'queryErrBadArgs'],
   ['client is already in the group', 'queryErrAlreadyMember'],
   ['client is not in the group', 'queryErrNotMember'],
@@ -241,26 +262,82 @@ function errorText(e: unknown, t: (key: Key) => string): string {
   return `${t('queryErrorPrefix')} ${raw}`;
 }
 
+type PermScope = 'server' | 'channelgroup' | 'channel' | 'client';
+
+const PERM_SCOPE: Record<PermScope, { list: string; add: string; del: string; idKey: string }> = {
+  server: { list: 'servergrouppermlist', add: 'servergroupaddperm', del: 'servergroupdelperm', idKey: 'sgid' },
+  channelgroup: { list: 'channelgrouppermlist', add: 'channelgroupaddperm', del: 'channelgroupdelperm', idKey: 'cgid' },
+  channel: { list: 'channelpermlist', add: 'channeladdperm', del: 'channeldelperm', idKey: 'cid' },
+  client: { list: 'clientpermlist', add: 'clientaddperm', del: 'clientdelperm', idKey: 'cldbid' },
+};
+
+const PERM_SCOPES: PermScope[] = ['server', 'channelgroup', 'channel', 'client'];
+
+const PERM_SCOPE_LABEL: Record<PermScope, Key> = {
+  server: 'queryPermScopeServerGroup',
+  channelgroup: 'queryPermScopeChannelGroup',
+  channel: 'queryPermScopeChannel',
+  client: 'queryPermScopeClient',
+};
+
 interface Props {
   server: ServerConfig;
+  /** Server group icons by icon id (data URLs), used for the icon preview. */
+  groupIcons?: Record<number, string>;
   onClose: () => void;
 }
 
+interface GroupDialogState {
+  kind: 'edit' | 'copy';
+  channel: boolean;
+  group: QueryRow;
+}
+
+/** Small preview of a group icon: the downloaded picture when we have it, otherwise the
+ *  group's first letter on a stable colour. Negative TeaSpeak icon ids are shown unsigned. */
+function GroupIconPreview({ iconId, name, groupIcons }: { iconId?: string; name: string; groupIcons: Record<number, string> }) {
+  const { t } = useSettings();
+  const raw = Number(iconId ?? 0);
+  const id = Number.isFinite(raw) ? raw >>> 0 : 0;
+  if (!id) return <span className="qp-icon-none">—</span>;
+  const src = groupIcons[id];
+  return (
+    <span className="qp-icon-preview-wrap" title={`${t('queryGroupIconPreview')}: ${id}`}>
+      {src ? (
+        <img className="qp-icon-preview" src={src} alt="" />
+      ) : (
+        <span className="qp-icon-preview fallback" style={{ background: `hsl(${hash(name) % 360} 55% 38%)` }}>
+          {rankInitial(name)}
+        </span>
+      )}
+      <small dir="ltr">{id}</small>
+    </span>
+  );
+}
+
 /**
- * Admin panel over ServerQuery: server info, clients, channels, server groups, bans and
- * group permissions. ServerQuery is not encrypted; the login goes over the network as plain text.
+ * Admin panel over ServerQuery: server info, clients, channels, server groups, channel groups,
+ * bans and permissions (server group, channel group, channel and client). ServerQuery is not
+ * encrypted; the login goes over the network as plain text. TeamSpeak 6 servers use WebQuery
+ * over HTTP (port 10080), which the panel detects automatically or can be chosen explicitly.
  * In the browser demo (VITE_STATIC_DEMO) the same panel runs against in-memory sample data.
  */
-export function QueryPanel({ server, onClose }: Props) {
+export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
   const { t, uiStyle, lang } = useSettings();
   const [host, setHost] = useState(server.address);
   const [port, setPort] = useState(server.query?.port ?? 10011);
+  const [protocol, setProtocol] = useState<'auto' | 'raw' | 'http'>('auto');
   const [login, setLogin] = useState(STATIC_DEMO ? 'admin' : '');
   const [password, setPassword] = useState(STATIC_DEMO ? 'demo' : '');
   const [serverId, setServerId] = useState(1);
   const [tab, setTab] = useState<Tab>('server');
   const [rows, setRows] = useState<QueryRow[] | null>(null);
   const [groups, setGroups] = useState<QueryRow[]>([]);
+  const [channelGroups, setChannelGroups] = useState<QueryRow[]>([]);
+  const [channels, setChannels] = useState<QueryRow[]>([]);
+  const [clients, setClients] = useState<QueryRow[]>([]);
+  const [serverInfo, setServerInfo] = useState<QueryRow | null>(null);
+  const [serverPerms, setServerPerms] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -269,12 +346,17 @@ export function QueryPanel({ server, onClose }: Props) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [pickedGroup, setPickedGroup] = useState<Record<string, string>>({});
-  const [permGroup, setPermGroup] = useState('');
+  const [pickedChannelGroup, setPickedChannelGroup] = useState<Record<string, string>>({});
+  const [permScope, setPermScope] = useState<PermScope>('server');
+  const [permTarget, setPermTarget] = useState('');
   const [newPerm, setNewPerm] = useState('');
   const [newValue, setNewValue] = useState('1');
   const [newNegated, setNewNegated] = useState(false);
   const [newSkip, setNewSkip] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupType, setNewGroupType] = useState('1');
+  const [newChannelGroupName, setNewChannelGroupName] = useState('');
+  const [newChannelGroupType, setNewChannelGroupType] = useState('1');
   const [newBan, setNewBan] = useState<{ targetType: 'name' | 'uid' | 'ip'; target: string; time: string; reason: string }>({
     targetType: 'name',
     target: '',
@@ -283,38 +365,67 @@ export function QueryPanel({ server, onClose }: Props) {
   });
   const [kickReason, setKickReason] = useState('');
   const [banTime, setBanTime] = useState('0');
-  const [members, setMembers] = useState<{ sgid: string; rows: QueryRow[] } | null>(null);
+  const [members, setMembers] = useState<{ kind: 'server' | 'channel'; id: string; rows: QueryRow[] } | null>(null);
+  const [groupDialog, setGroupDialog] = useState<GroupDialogState | null>(null);
+  const [defaults, setDefaults] = useState({ server: '', channel: '', admin: '' });
 
-  const run = async (command: string, args: Record<string, string> = {}) => {
-    setBusy(true);
-    setError(null);
+  const run = async (command: string, args: Record<string, string> = {}, quiet = false) => {
+    if (!quiet) {
+      setBusy(true);
+      setError(null);
+    }
     try {
       const result = STATIC_DEMO
-        ? await demoQuery({ host, port, login, password, serverId, command, args })
-        : await invoke<QueryRow[]>('query_run', { req: { host, port, login, password, serverId, command, args } });
+        ? await demoQuery({ host, port, login, password, serverId, command, args, protocol })
+        : await invoke<QueryRow[]>('query_run', { req: { host, port, login, password, serverId, command, args, protocol } });
       return result;
     } catch (e) {
-      setError(errorText(e, t));
+      if (!quiet) setError(errorText(e, t));
       return null;
     } finally {
-      setBusy(false);
+      if (!quiet) setBusy(false);
     }
   };
 
-  const loadPerms = async (sgid: string) => {
-    setPermGroup(sgid);
+  const loadPerms = async (scope: PermScope, target: string) => {
+    setPermScope(scope);
+    setPermTarget(target);
     setMembers(null);
     setFilter('');
     setSort(null);
     setConfirm(null);
-    if (!sgid) {
+    if (!target) {
       setRows(null);
       return;
     }
     setLoading(true);
-    const result = await run('servergrouppermlist', { sgid });
+    const cfg = PERM_SCOPE[scope];
+    const result = await run(cfg.list, { [cfg.idKey]: target, '-permsid': '' });
     setLoading(false);
     if (result) setRows(result);
+  };
+
+  const loadServerPerms = async () => {
+    const list = await run('permissionlist', {}, true);
+    if (list) {
+      const map: Record<string, string> = {};
+      for (const row of list) {
+        if (row.permsid) map[row.permsid] = row.permdesc ?? '';
+      }
+      setServerPerms(map);
+    }
+  };
+
+  const loadDefaults = async () => {
+    const info = await run('serverinfo');
+    if (info?.[0]) {
+      setServerInfo(info[0]);
+      setDefaults({
+        server: info[0].virtualserver_default_server_group ?? '',
+        channel: info[0].virtualserver_default_channel_group ?? '',
+        admin: info[0].virtualserver_default_channel_admin_group ?? '',
+      });
+    }
   };
 
   const loadTab = async (next: Tab) => {
@@ -328,15 +439,29 @@ export function QueryPanel({ server, onClose }: Props) {
     if (next === 'perms') {
       setRows(null);
       setLoading(true);
-      const g = await run('servergrouplist');
+      const [g, cg, ch, cl] = await Promise.all([
+        run('servergrouplist'),
+        run('channelgrouplist'),
+        run('channellist'),
+        run('clientlist'),
+      ]);
+      if (g) setGroups(g);
+      if (cg) setChannelGroups(cg);
+      if (ch) setChannels(ch);
+      if (cl) setClients(cl);
+      if (Object.keys(serverPerms).length === 0) await loadServerPerms();
       setLoading(false);
-      if (g) {
-        setGroups(g);
-        if (permGroup && g.some((row) => row.sgid === permGroup)) {
-          await loadPerms(permGroup);
-        } else {
-          setPermGroup('');
-        }
+      if (permTarget) {
+        const stillThere =
+          permScope === 'server'
+            ? g?.some((row) => row.sgid === permTarget)
+            : permScope === 'channelgroup'
+              ? cg?.some((row) => row.cgid === permTarget)
+              : permScope === 'channel'
+                ? ch?.some((row) => row.cid === permTarget)
+                : cl?.some((row) => row.client_database_id === permTarget);
+        if (stillThere) await loadPerms(permScope, permTarget);
+        else setPermTarget('');
       }
       return;
     }
@@ -344,7 +469,21 @@ export function QueryPanel({ server, onClose }: Props) {
     const result = await run(TAB_COMMAND[next]);
     if (next === 'groups') {
       if (result) setGroups(result);
-    } else if (next === 'clients' || next === 'server') {
+      await loadDefaults();
+      const cg = await run('channelgrouplist');
+      if (cg) setChannelGroups(cg);
+    } else if (next === 'channelgroups') {
+      if (result) setChannelGroups(result);
+      await loadDefaults();
+    } else if (next === 'clients') {
+      if (result) setClients(result);
+      const [g, cg] = await Promise.all([run('servergrouplist'), run('channelgrouplist')]);
+      if (g) setGroups(g);
+      if (cg) setChannelGroups(cg);
+    } else if (next === 'channels') {
+      if (result) setChannels(result);
+    } else if (next === 'server') {
+      if (result?.[0]) setServerInfo(result[0]);
       const g = await run('servergrouplist');
       if (g) setGroups(g);
     }
@@ -355,7 +494,7 @@ export function QueryPanel({ server, onClose }: Props) {
 
   const refresh = () => {
     if (tab === 'perms') {
-      if (permGroup) void loadPerms(permGroup);
+      if (permTarget) void loadPerms(permScope, permTarget);
       else void loadTab('perms');
     } else {
       void loadTab(tab);
@@ -389,14 +528,46 @@ export function QueryPanel({ server, onClose }: Props) {
     }
   };
 
+  const reloadGroups = async (channel: boolean) => {
+    const list = await run(channel ? 'channelgrouplist' : 'servergrouplist');
+    if (list) {
+      if (channel) setChannelGroups(list);
+      else setGroups(list);
+      if (tab === (channel ? 'channelgroups' : 'groups')) setRows(list);
+    }
+  };
+
   const changeGroup = async (cldbid: string, add: boolean) => {
     const sgid = pickedGroup[cldbid] ?? groups[0]?.sgid;
     if (!sgid) return;
     const result = await run(add ? 'servergroupaddclient' : 'servergroupdelclient', { sgid, cldbid });
     if (result !== null) {
       setNotice(t(add ? 'queryGroupAdded' : 'queryGroupRemoved'));
-      const clients = await run('clientlist');
-      if (clients) setRows(clients);
+      const list = await run('clientlist');
+      if (list) {
+        setClients(list);
+        setRows(list);
+      }
+    }
+  };
+
+  const setChannelGroup = async (row: QueryRow) => {
+    const cldbid = row.client_database_id;
+    const cid = row.cid ?? row.client_channel_id;
+    const cgid = pickedChannelGroup[cldbid] ?? channelGroups[0]?.cgid;
+    if (!cldbid || !cid) return;
+    if (!cgid) {
+      setError(t('queryChannelGroupSetNeedsGroup'));
+      return;
+    }
+    const result = await run('setclientchannelgroup', { cgid, cid, cldbid });
+    if (result !== null) {
+      setNotice(t('queryChannelGroupSet'));
+      const list = await run('clientlist');
+      if (list) {
+        setClients(list);
+        setRows(list);
+      }
     }
   };
 
@@ -405,8 +576,11 @@ export function QueryPanel({ server, onClose }: Props) {
     const result = await run('clientkick', { clid, reasonid: '5', ...(reason ? { reasonmsg: reason } : {}) });
     if (result !== null) {
       setNotice(t('queryKicked'));
-      const clients = await run('clientlist');
-      if (clients) setRows(clients);
+      const list = await run('clientlist');
+      if (list) {
+        setClients(list);
+        setRows(list);
+      }
     }
   };
 
@@ -415,8 +589,11 @@ export function QueryPanel({ server, onClose }: Props) {
     const result = await run('banclient', { clid, time: banTime, ...(reason ? { banreason: reason } : {}) });
     if (result !== null) {
       setNotice(t('queryBanned'));
-      const clients = await run('clientlist');
-      if (clients) setRows(clients);
+      const list = await run('clientlist');
+      if (list) {
+        setClients(list);
+        setRows(list);
+      }
     }
   };
 
@@ -461,7 +638,7 @@ export function QueryPanel({ server, onClose }: Props) {
       setError(t('queryErrEmptyName'));
       return;
     }
-    const result = await run('servergroupadd', { name, type: '1' });
+    const result = await run('servergroupadd', { name, type: newGroupType });
     if (result !== null) {
       setNotice(t('queryGroupCreated'));
       setNewGroupName('');
@@ -473,15 +650,47 @@ export function QueryPanel({ server, onClose }: Props) {
     }
   };
 
+  const createChannelGroup = async () => {
+    const name = newChannelGroupName.trim();
+    if (!name) {
+      setError(t('queryErrEmptyName'));
+      return;
+    }
+    const result = await run('channelgroupadd', { name, type: newChannelGroupType });
+    if (result !== null) {
+      setNotice(t('queryChannelGroupCreated'));
+      setNewChannelGroupName('');
+      const g = await run('channelgrouplist');
+      if (g) {
+        setChannelGroups(g);
+        setRows(g);
+      }
+    }
+  };
+
   const deleteGroup = async (sgid: string) => {
     const result = await run('servergroupdel', { sgid, force: '1' });
     if (result !== null) {
       setNotice(t('queryGroupDeleted'));
-      if (permGroup === sgid) setPermGroup('');
+      if (permScope === 'server' && permTarget === sgid) setPermTarget('');
       setMembers(null);
       const g = await run('servergrouplist');
       if (g) {
         setGroups(g);
+        setRows(g);
+      }
+    }
+  };
+
+  const deleteChannelGroup = async (cgid: string) => {
+    const result = await run('channelgroupdel', { cgid, force: '1' });
+    if (result !== null) {
+      setNotice(t('queryChannelGroupDeleted'));
+      if (permScope === 'channelgroup' && permTarget === cgid) setPermTarget('');
+      setMembers(null);
+      const g = await run('channelgrouplist');
+      if (g) {
+        setChannelGroups(g);
         setRows(g);
       }
     }
@@ -495,26 +704,60 @@ export function QueryPanel({ server, onClose }: Props) {
     setNotice(null);
     setMembers(null);
     if (groups.length === 0 && rows) setGroups(rows);
-    await loadPerms(sgid);
+    await loadPerms('server', sgid);
+  };
+
+  const openChannelGroupPerms = async (cgid: string) => {
+    setTab('perms');
+    setFilter('');
+    setSort(null);
+    setConfirm(null);
+    setNotice(null);
+    setMembers(null);
+    if (channelGroups.length === 0 && rows) setChannelGroups(rows);
+    await loadPerms('channelgroup', cgid);
   };
 
   const loadMembers = async (sgid: string) => {
-    const result = await run('servergroupclientlist', { sgid, names: '1' });
-    if (result) setMembers({ sgid, rows: result });
+    const result = await run('servergroupclientlist', { sgid, '-names': '' });
+    if (result) setMembers({ kind: 'server', id: sgid, rows: result });
+  };
+
+  const loadChannelGroupMembers = async (cgid: string) => {
+    const result = await run('channelgroupclientlist', { cgid });
+    if (result) setMembers({ kind: 'channel', id: cgid, rows: result });
   };
 
   const removeMember = async (sgid: string, cldbid: string) => {
     const result = await run('servergroupdelclient', { sgid, cldbid });
     if (result !== null) {
       setNotice(t('queryMemberRemoved'));
-      const list = await run('servergroupclientlist', { sgid, names: '1' });
-      if (list) setMembers({ sgid, rows: list });
+      const list = await run('servergroupclientlist', { sgid, '-names': '' });
+      if (list) setMembers({ kind: 'server', id: sgid, rows: list });
+    }
+  };
+
+  const removeChannelGroupMember = async (row: QueryRow) => {
+    const cldbid = row.cldbid;
+    const cid = row.cid;
+    const defaultGroup = serverInfo?.virtualserver_default_channel_group ?? defaults.channel;
+    if (!cldbid || !cid || !defaultGroup) {
+      setError(t('queryChannelGroupSetError'));
+      return;
+    }
+    const result = await run('setclientchannelgroup', { cgid: defaultGroup, cid, cldbid });
+    if (result !== null) {
+      setNotice(t('queryChannelGroupMemberRemoved'));
+      if (members) {
+        const list = await run('channelgroupclientlist', { cgid: members.id });
+        if (list) setMembers({ ...members, rows: list });
+      }
     }
   };
 
   const addPerm = async () => {
     const permsid = newPerm.trim();
-    if (!permGroup) return;
+    if (!permTarget) return;
     if (!permsid) {
       setError(t('queryErrEmptyPerm'));
       return;
@@ -524,8 +767,9 @@ export function QueryPanel({ server, onClose }: Props) {
       setError(t('queryErrBadValue'));
       return;
     }
-    const result = await run('servergroupaddperm', {
-      sgid: permGroup,
+    const cfg = PERM_SCOPE[permScope];
+    const result = await run(cfg.add, {
+      [cfg.idKey]: permTarget,
       permsid,
       permvalue: value,
       permnegated: newNegated ? '1' : '0',
@@ -537,17 +781,90 @@ export function QueryPanel({ server, onClose }: Props) {
       setNewValue('1');
       setNewNegated(false);
       setNewSkip(false);
-      const perms = await run('servergrouppermlist', { sgid: permGroup });
+      const perms = await run(cfg.list, { [cfg.idKey]: permTarget, '-permsid': '' });
       if (perms) setRows(perms);
     }
   };
 
   const removePerm = async (permsid: string) => {
-    const result = await run('servergroupdelperm', { sgid: permGroup, permsid });
+    const cfg = PERM_SCOPE[permScope];
+    const result = await run(cfg.del, { [cfg.idKey]: permTarget, permsid });
     if (result !== null) {
       setNotice(t('queryPermRemoved'));
-      const perms = await run('servergrouppermlist', { sgid: permGroup });
+      const perms = await run(cfg.list, { [cfg.idKey]: permTarget, '-permsid': '' });
       if (perms) setRows(perms);
+    }
+  };
+
+  const saveGroupEdit = async (values: Record<string, string>) => {
+    if (!groupDialog || groupDialog.kind !== 'edit') return;
+    const { group, channel } = groupDialog;
+    const idKey = channel ? 'cgid' : 'sgid';
+    const id = group[idKey];
+    const renameCmd = channel ? 'channelgrouprename' : 'servergrouprename';
+    const addPermCmd = channel ? 'channelgroupaddperm' : 'servergroupaddperm';
+    let changed = false;
+    const name = values.name.trim();
+    if (name && name !== group.name) {
+      const r = await run(renameCmd, { [idKey]: id, name });
+      if (r === null) return;
+      changed = true;
+    }
+    const props: [string, string][] = [
+      ['i_group_sort_id', 'sortid'],
+      ['i_icon_id', 'iconid'],
+      ['i_group_show_name_in_tree', 'namemode'],
+      ['i_group_needed_modify_power', 'n_modifyp'],
+      ['i_group_needed_member_add_power', 'n_member_addp'],
+      ['i_group_needed_member_remove_power', 'n_member_removep'],
+    ];
+    for (const [permsid, field] of props) {
+      const raw = (values[field] ?? '').trim();
+      if (raw === '' || raw === (group[field] ?? '')) continue;
+      if (!/^-?\d+$/.test(raw)) {
+        setError(t('queryErrBadValue'));
+        return;
+      }
+      const r = await run(addPermCmd, { [idKey]: id, permsid, permvalue: raw, permnegated: '0', permskip: '0' });
+      if (r === null) return;
+      changed = true;
+    }
+    if (changed) {
+      setNotice(t(channel ? 'queryChannelGroupUpdated' : 'queryGroupUpdated'));
+      await reloadGroups(channel);
+    }
+    setGroupDialog(null);
+  };
+
+  const saveGroupCopy = async (values: Record<string, string>) => {
+    if (!groupDialog || groupDialog.kind !== 'copy') return;
+    const { group, channel } = groupDialog;
+    const name = values.name.trim();
+    if (!name) {
+      setError(t('queryErrEmptyName'));
+      return;
+    }
+    const type = values.type || '1';
+    const result = channel
+      ? await run('channelgroupcopy', { scgid: group.cgid, tcgid: '0', name, type })
+      : await run('servergroupcopy', { ssgid: group.sgid, tsgid: '0', name, type });
+    if (result !== null) {
+      setNotice(t(channel ? 'queryChannelGroupCopied' : 'queryGroupCopied'));
+      await reloadGroups(channel);
+      setGroupDialog(null);
+    }
+  };
+
+  const saveDefaults = async () => {
+    const args: Record<string, string> = {};
+    if (defaults.server) args.virtualserver_default_server_group = defaults.server;
+    if (defaults.channel) args.virtualserver_default_channel_group = defaults.channel;
+    if (defaults.admin) args.virtualserver_default_channel_admin_group = defaults.admin;
+    if (Object.keys(args).length === 0) return;
+    const result = await run('serveredit', args);
+    if (result !== null) {
+      setNotice(t('queryDefaultsSaved'));
+      await loadDefaults();
     }
   };
 
@@ -557,11 +874,24 @@ export function QueryPanel({ server, onClose }: Props) {
   };
 
   const permLabel = (raw: string) => {
+    if (raw.startsWith('i_needed_modify_power_')) {
+      const base = raw.slice('i_needed_modify_power_'.length);
+      const mapped = permKey(base);
+      return `${t('queryPermGrantPrefix')} ${mapped ? t(mapped) : base}`;
+    }
     const mapped = permKey(raw);
-    return mapped ? t(mapped) : raw;
+    if (mapped) return t(mapped);
+    return serverPerms[raw] || raw;
+  };
+
+  const isKnownPerm = (raw: string) => {
+    if (raw.startsWith('i_needed_modify_power_')) return true;
+    return Boolean(permKey(raw)) || raw in serverPerms;
   };
 
   const groupName = (sgid: string) => groups.find((g) => g.sgid === sgid)?.name ?? sgid;
+  const channelGroupName = (cgid: string) => channelGroups.find((g) => g.cgid === cgid)?.name ?? cgid;
+  const channelName = (cid: string) => channels.find((c) => c.cid === cid)?.channel_name ?? cid;
 
   const groupNames = (value: string) => {
     const ids = value.split(',').filter(Boolean);
@@ -599,13 +929,22 @@ export function QueryPanel({ server, onClose }: Props) {
     if (value === '') return '—';
     if (BOOL_COLS.has(key)) return value === '1' ? t('queryYes') : value === '0' ? t('queryNo') : value;
     if (key === 'client_type') return value === '1' ? t('queryClientQuery') : value === '0' ? t('queryClientVoice') : value;
-    if (key === 'type' && tab === 'groups') {
+    if (key === 'type' && (tab === 'groups' || tab === 'channelgroups')) {
       return value === '0'
         ? t('queryGroupTypeTemplate')
         : value === '1'
           ? t('queryGroupTypeRegular')
           : value === '2'
             ? t('queryGroupTypeQuery')
+            : value;
+    }
+    if (key === 'namemode') {
+      return value === '0'
+        ? t('queryGroupNameModeNone')
+        : value === '1'
+          ? t('queryGroupNameModeBefore')
+          : value === '2'
+            ? t('queryGroupNameModeAfter')
             : value;
     }
     if (key === 'channel_codec') return CODECS[value] ?? value;
@@ -655,7 +994,7 @@ export function QueryPanel({ server, onClose }: Props) {
     );
     // colLabel/permLabel only depend on t and the static dictionaries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, filter, t]);
+  }, [rows, filter, t, serverPerms]);
 
   const sortedRows = useMemo(() => {
     if (!filteredRows) return null;
@@ -680,8 +1019,23 @@ export function QueryPanel({ server, onClose }: Props) {
     });
   };
 
-  const showToolbar = (rows && rows.length > 0) || tab === 'clients' || tab === 'bans' || tab === 'groups';
-  const hasActions = tab === 'bans' || tab === 'clients' || tab === 'perms' || tab === 'groups';
+  const showToolbar = (rows && rows.length > 0) || tab === 'clients' || tab === 'bans' || tab === 'groups' || tab === 'channelgroups';
+  const hasActions = tab === 'bans' || tab === 'clients' || tab === 'perms' || tab === 'groups' || tab === 'channelgroups';
+  const ts6Hint = error && /team\s*speak\s*6|webquery/i.test(error);
+
+  const permTargetOptions = () => {
+    if (permScope === 'server') return groups.map((g) => ({ value: g.sgid, label: g.name }));
+    if (permScope === 'channelgroup') return channelGroups.map((g) => ({ value: g.cgid, label: g.name }));
+    if (permScope === 'channel') return channels.map((c) => ({ value: c.cid, label: `${c.channel_name} (#${c.cid})` }));
+    return clients.map((c) => ({ value: c.client_database_id, label: `${c.client_nickname} (#${c.client_database_id})` }));
+  };
+
+  const permTargetLabel = (): Key => {
+    if (permScope === 'server') return 'queryGroupPick';
+    if (permScope === 'channelgroup') return 'queryPermPickChannelGroup';
+    if (permScope === 'channel') return 'queryPermPickChannel';
+    return 'queryPermPickClient';
+  };
 
   return (
     <Modal title={t('queryTitle')} onClose={onClose} wide glass={uiStyle === 'neo'}>
@@ -702,6 +1056,23 @@ export function QueryPanel({ server, onClose }: Props) {
           <label className="field">
             <span>{t('queryHost')}</span>
             <input value={host} onChange={(e) => setHost(e.target.value)} dir="ltr" />
+          </label>
+          <label className="field">
+            <span>{t('queryProtocol')}</span>
+            <select
+              value={protocol}
+              onChange={(e) => {
+                const next = e.target.value as 'auto' | 'raw' | 'http';
+                setProtocol(next);
+                if (next === 'http' && port === 10011) setPort(10080);
+                if (next === 'raw' && port === 10080) setPort(10011);
+              }}
+              aria-label={t('queryProtocol')}
+            >
+              <option value="auto">{t('queryProtoAuto')}</option>
+              <option value="raw">{t('queryProtoRaw')}</option>
+              <option value="http">{t('queryProtoHttp')}</option>
+            </select>
           </label>
           <label className="field">
             <span>{t('queryPort')}</span>
@@ -748,6 +1119,10 @@ export function QueryPanel({ server, onClose }: Props) {
               <small>{t('queryGroups')}</small>
               <b>{groups.length ? formatNumber(groups.length, lang) : '—'}</b>
             </div>
+            <div className="qp-k">
+              <small>{t('queryChannelGroups')}</small>
+              <b>{channelGroups.length ? formatNumber(channelGroups.length, lang) : '—'}</b>
+            </div>
           </div>
         )}
         <div className="query-tabs" role="tablist" aria-label={t('queryTitle')}>
@@ -767,18 +1142,53 @@ export function QueryPanel({ server, onClose }: Props) {
         </div>
         {tab === 'perms' && (
           <div className="query-perms">
-            <label className="field">
-              <span>{t('queryGroupPick')}</span>
-              <select value={permGroup} onChange={(e) => void loadPerms(e.target.value)} disabled={busy || !groups.length}>
-                <option value="">—</option>
-                {groups.map((g) => (
-                  <option key={g.sgid} value={g.sgid}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {permGroup && (
+            <div className="query-perm-scope">
+              <label className="field">
+                <span>{t('queryPermScope')}</span>
+                <select
+                  value={permScope}
+                  onChange={(e) => {
+                    const scope = e.target.value as PermScope;
+                    setPermScope(scope);
+                    setPermTarget('');
+                    setRows(null);
+                  }}
+                  disabled={busy}
+                  aria-label={t('queryPermScope')}
+                >
+                  {PERM_SCOPES.map((s) => (
+                    <option key={s} value={s}>
+                      {t(PERM_SCOPE_LABEL[s])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>{t(permTargetLabel())}</span>
+                <select
+                  value={permTarget}
+                  onChange={(e) => void loadPerms(permScope, e.target.value)}
+                  disabled={busy || permTargetOptions().length === 0}
+                  aria-label={t(permTargetLabel())}
+                >
+                  <option value="">—</option>
+                  {permTargetOptions().map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="query-perm-help" role="note">
+              <Info size={14} aria-hidden="true" />
+              <ul>
+                <li>{t('queryPermSkipExplain')}</li>
+                <li>{t('queryPermNegateExplain')}</li>
+                <li>{t('queryPermGrantExplain')}</li>
+              </ul>
+            </div>
+            {permTarget && (
               <div className="query-perm-form">
                 <label className="field query-perm-common">
                   <span>{t('queryPermCommon')}</span>
@@ -812,7 +1222,12 @@ export function QueryPanel({ server, onClose }: Props) {
                       <option key={raw} value={raw} label={permLabel(raw)} />
                     ))}
                   </datalist>
-                  {newPerm.trim() && <small className="query-perm-preview">{permLabel(newPerm.trim())}</small>}
+                  {newPerm.trim() && (
+                    <small className="query-perm-preview">
+                      {permLabel(newPerm.trim())}
+                      {!isKnownPerm(newPerm.trim()) && ` — ${t('queryPermUnknown')}`}
+                    </small>
+                  )}
                 </label>
                 <label className="field query-perm-value">
                   <span>{t('queryPermValue')}</span>
@@ -916,51 +1331,147 @@ export function QueryPanel({ server, onClose }: Props) {
           </div>
         )}
         {tab === 'groups' && (
+          <>
+            <div className="query-group-form">
+              <label className="field">
+                <span>{t('queryGroupName')}</span>
+                <input
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder={t('queryGroupName')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newGroupName.trim()) void createGroup();
+                  }}
+                />
+              </label>
+              <label className="field query-group-type">
+                <span>{t('queryGroupType')}</span>
+                <select value={newGroupType} onChange={(e) => setNewGroupType(e.target.value)} aria-label={t('queryGroupType')}>
+                  <option value="1">{t('queryGroupTypeRegular')}</option>
+                  <option value="2">{t('queryGroupTypeQuery')}</option>
+                  <option value="0">{t('queryGroupTypeTemplate')}</option>
+                </select>
+              </label>
+              <button type="button" className="btn small primary" disabled={busy || !newGroupName.trim()} onClick={() => void createGroup()}>
+                {t('queryGroupCreate')}
+              </button>
+            </div>
+            <div className="query-defaults">
+              <b>{t('queryGroupDefaultTitle')}</b>
+              <div className="query-defaults-grid">
+                <label className="field">
+                  <span>{t('queryDefaultServerGroup')}</span>
+                  <select value={defaults.server} onChange={(e) => setDefaults((d) => ({ ...d, server: e.target.value }))}>
+                    <option value="">—</option>
+                    {groups.map((g) => (
+                      <option key={g.sgid} value={g.sgid}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{t('queryDefaultChannelGroup')}</span>
+                  <select value={defaults.channel} onChange={(e) => setDefaults((d) => ({ ...d, channel: e.target.value }))}>
+                    <option value="">—</option>
+                    {channelGroups.map((g) => (
+                      <option key={g.cgid} value={g.cgid}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{t('queryDefaultChannelAdminGroup')}</span>
+                  <select value={defaults.admin} onChange={(e) => setDefaults((d) => ({ ...d, admin: e.target.value }))}>
+                    <option value="">—</option>
+                    {channelGroups.map((g) => (
+                      <option key={g.cgid} value={g.cgid}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="btn small" disabled={busy} onClick={() => void saveDefaults()}>
+                  {t('queryDefaultsSave')}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+        {tab === 'channelgroups' && (
           <div className="query-group-form">
             <label className="field">
               <span>{t('queryGroupName')}</span>
               <input
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
+                value={newChannelGroupName}
+                onChange={(e) => setNewChannelGroupName(e.target.value)}
                 placeholder={t('queryGroupName')}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && newGroupName.trim()) void createGroup();
+                  if (e.key === 'Enter' && newChannelGroupName.trim()) void createChannelGroup();
                 }}
               />
             </label>
-            <button type="button" className="btn small primary" disabled={busy || !newGroupName.trim()} onClick={() => void createGroup()}>
-              {t('queryGroupCreate')}
+            <label className="field query-group-type">
+              <span>{t('queryGroupType')}</span>
+              <select value={newChannelGroupType} onChange={(e) => setNewChannelGroupType(e.target.value)} aria-label={t('queryGroupType')}>
+                <option value="1">{t('queryGroupTypeRegular')}</option>
+                <option value="2">{t('queryGroupTypeQuery')}</option>
+                <option value="0">{t('queryGroupTypeTemplate')}</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="btn small primary"
+              disabled={busy || !newChannelGroupName.trim()}
+              onClick={() => void createChannelGroup()}
+            >
+              {t('queryChannelGroupCreate')}
             </button>
           </div>
         )}
-        {tab === 'groups' && members && (
+        {members && (
           <div className="query-members">
             <div className="query-members-head">
               <b>
-                {t('queryGroupMembersTitle')} {groupName(members.sgid)}
+                {t(members.kind === 'channel' ? 'queryChannelGroupMembersTitle' : 'queryGroupMembersTitle')}{' '}
+                {members.kind === 'channel' ? channelGroupName(members.id) : groupName(members.id)}
               </b>
               <button type="button" className="icon-btn" onClick={() => setMembers(null)} aria-label={t('queryGroupCloseMembers')}>
                 <X size={16} />
               </button>
             </div>
             {members.rows.length === 0 ? (
-              <p className="query-empty">{t('queryGroupNoMembers')}</p>
+              <p className="query-empty">{t(members.kind === 'channel' ? 'queryChannelGroupNoMembers' : 'queryGroupNoMembers')}</p>
             ) : (
               <ul className="query-member-list">
-                {members.rows.map((m) => (
-                  <li key={m.cldbid}>
-                    <span>{m.client_nickname || m.cldbid}</span>
-                    <small dir="ltr">#{m.cldbid}</small>
-                    <button
-                      type="button"
-                      className={`btn small ${confirm === `member-${members.sgid}-${m.cldbid}` ? 'danger' : ''}`}
-                      disabled={busy}
-                      onClick={() => askConfirm(`member-${members.sgid}-${m.cldbid}`, () => void removeMember(members.sgid, m.cldbid))}
-                    >
-                      {confirm === `member-${members.sgid}-${m.cldbid}` ? t('queryConfirmMemberRemove') : t('queryGroupMemberRemove')}
-                    </button>
-                  </li>
-                ))}
+                {members.rows.map((m) => {
+                  const id = members.kind === 'channel' ? m.cldbid : m.cldbid;
+                  const confirmKey = `member-${members.kind}-${members.id}-${id}`;
+                  return (
+                    <li key={`${id}-${m.cid ?? ''}`}>
+                      <span>{m.client_nickname || m.cldbid}</span>
+                      <small dir="ltr">
+                        #{m.cldbid}
+                        {members.kind === 'channel' && m.cid ? ` · ${channelName(m.cid)}` : ''}
+                      </small>
+                      <button
+                        type="button"
+                        className={`btn small ${confirm === confirmKey ? 'danger' : ''}`}
+                        disabled={busy}
+                        onClick={() =>
+                          askConfirm(confirmKey, () =>
+                            members.kind === 'channel' ? void removeChannelGroupMember(m) : void removeMember(members.id, m.cldbid),
+                          )
+                        }
+                      >
+                        {confirm === confirmKey
+                          ? t(members.kind === 'channel' ? 'queryConfirmChannelGroupMemberRemove' : 'queryConfirmMemberRemove')
+                          : t(members.kind === 'channel' ? 'queryChannelGroupMemberRemove' : 'queryGroupMemberRemove')}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
@@ -996,7 +1507,10 @@ export function QueryPanel({ server, onClose }: Props) {
         {error && (
           <div className="query-error" role="alert">
             <AlertTriangle size={16} aria-hidden="true" />
-            <span>{error}</span>
+            <div>
+              <span>{error}</span>
+              {ts6Hint && <p className="query-ts6-hint">{t('queryTs6Hint')}</p>}
+            </div>
             <button type="button" className="btn small" onClick={refresh}>
               {t('queryRetry')}
             </button>
@@ -1013,7 +1527,7 @@ export function QueryPanel({ server, onClose }: Props) {
           </div>
         )}
         {!loading && !error && !rows && (
-          <p className="query-empty">{tab === 'perms' && !permGroup ? t('queryNoGroupSelected') : t('queryPickTab')}</p>
+          <p className="query-empty">{tab === 'perms' && !permTarget ? t('queryNoGroupSelected') : t('queryPickTab')}</p>
         )}
         {!loading && rows && rows.length === 0 && (
           <p className="query-empty">{tab === 'perms' ? t('queryPermNone') : t('queryNone')}</p>
@@ -1083,16 +1597,37 @@ export function QueryPanel({ server, onClose }: Props) {
               </thead>
               <tbody>
                 {sortedRows.map((r, i) => (
-                  <tr key={`${r.clid ?? r.banid ?? r.sgid ?? r.permsid ?? i}-${i}`}>
+                  <tr key={`${r.clid ?? r.banid ?? r.sgid ?? r.cgid ?? r.permsid ?? i}-${i}`}>
                     {columns.map((k) => (
                       <td key={k} dir="auto">
                         {k === 'permsid' ? (
                           <span className="qp-perm-cell">
                             <span dir="ltr">{r[k]}</span>
-                            {permKey(r[k] ?? '') && <small>{permLabel(r[k] ?? '')}</small>}
+                            {permLabel(r[k] ?? '') !== (r[k] ?? '') && <small>{permLabel(r[k] ?? '')}</small>}
+                            {!isKnownPerm(r[k] ?? '') && (
+                              <small className="qp-perm-unknown" title={t('queryPermUnknownHint')}>
+                                {t('queryPermUnknown')}
+                              </small>
+                            )}
                           </span>
                         ) : k === 'client_servergroups' ? (
                           <span title={r[k]}>{groupNames(r[k] ?? '')}</span>
+                        ) : k === 'client_channel_group_id' ? (
+                          <span title={r[k]}>{channelGroupName(r[k] ?? '')}</span>
+                        ) : k === 'iconid' && (tab === 'groups' || tab === 'channelgroups') ? (
+                          <GroupIconPreview iconId={r[k]} name={r.name ?? ''} groupIcons={groupIcons} />
+                        ) : k === 'name' && (tab === 'groups' || tab === 'channelgroups') ? (
+                          <span className="qp-group-name">
+                            {r[k]}
+                            {tab === 'groups' && r.sgid === (serverInfo?.virtualserver_default_server_group ?? defaults.server) && (
+                              <span className="chip good">{t('queryDefaultBadge')}</span>
+                            )}
+                            {tab === 'channelgroups' &&
+                              (r.cgid === (serverInfo?.virtualserver_default_channel_group ?? defaults.channel) ||
+                                r.cgid === (serverInfo?.virtualserver_default_channel_admin_group ?? defaults.admin)) && (
+                                <span className="chip good">{t('queryDefaultBadge')}</span>
+                              )}
+                          </span>
                         ) : (
                           formatCell(k, r[k] ?? '')
                         )}
@@ -1133,11 +1668,63 @@ export function QueryPanel({ server, onClose }: Props) {
                           </button>
                           <button
                             type="button"
+                            className="btn small"
+                            disabled={busy}
+                            onClick={() => setGroupDialog({ kind: 'edit', channel: false, group: r })}
+                          >
+                            <Edit3 size={12} aria-hidden="true" /> {t('queryGroupEdit')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn small"
+                            disabled={busy}
+                            onClick={() => setGroupDialog({ kind: 'copy', channel: false, group: r })}
+                          >
+                            <Copy size={12} aria-hidden="true" /> {t('queryGroupCopy')}
+                          </button>
+                          <button
+                            type="button"
                             className={`btn small ${confirm === `group-${r.sgid}` ? 'danger' : ''}`}
                             disabled={busy}
                             onClick={() => askConfirm(`group-${r.sgid}`, () => void deleteGroup(r.sgid))}
                           >
                             {confirm === `group-${r.sgid}` ? t('queryConfirmGroupDelete') : t('queryGroupDelete')}
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                    {tab === 'channelgroups' && (
+                      <td className="qp-actions-col">
+                        <div className="query-actions">
+                          <button type="button" className="btn small" disabled={busy} onClick={() => void openChannelGroupPerms(r.cgid)}>
+                            {t('queryChannelGroupViewPerms')}
+                          </button>
+                          <button type="button" className="btn small" disabled={busy} onClick={() => void loadChannelGroupMembers(r.cgid)}>
+                            {t('queryChannelGroupMembers')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn small"
+                            disabled={busy}
+                            onClick={() => setGroupDialog({ kind: 'edit', channel: true, group: r })}
+                          >
+                            <Edit3 size={12} aria-hidden="true" /> {t('queryGroupEdit')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn small"
+                            disabled={busy}
+                            onClick={() => setGroupDialog({ kind: 'copy', channel: true, group: r })}
+                          >
+                            <Copy size={12} aria-hidden="true" /> {t('queryGroupCopy')}
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn small ${confirm === `cg-${r.cgid}` ? 'danger' : ''}`}
+                            disabled={busy}
+                            onClick={() => askConfirm(`cg-${r.cgid}`, () => void deleteChannelGroup(r.cgid))}
+                          >
+                            {confirm === `cg-${r.cgid}` ? t('queryConfirmChannelGroupDelete') : t('queryChannelGroupDelete')}
                           </button>
                         </div>
                       </td>
@@ -1180,6 +1767,31 @@ export function QueryPanel({ server, onClose }: Props) {
                               </button>
                             </span>
                           )}
+                          {channelGroups.length > 0 && r.client_database_id && (r.cid || r.client_channel_id) && (
+                            <span className="query-group-tools">
+                              <select
+                                aria-label={t('queryChannelGroupPick')}
+                                value={pickedChannelGroup[r.client_database_id] ?? channelGroups[0].cgid}
+                                onChange={(e) => setPickedChannelGroup((p) => ({ ...p, [r.client_database_id]: e.target.value }))}
+                              >
+                                {channelGroups.map((g) => (
+                                  <option key={g.cgid} value={g.cgid}>
+                                    {g.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="btn small"
+                                disabled={busy}
+                                title={t('querySetChannelGroup')}
+                                aria-label={t('querySetChannelGroup')}
+                                onClick={() => void setChannelGroup(r)}
+                              >
+                                {t('queryChannelGroupApply')}
+                              </button>
+                            </span>
+                          )}
                           <button
                             type="button"
                             className={`btn small ${confirm === `kick-${r.clid}` ? 'danger' : ''}`}
@@ -1204,6 +1816,116 @@ export function QueryPanel({ server, onClose }: Props) {
               </tbody>
             </table>
           </div>
+        )}
+      </div>
+      {groupDialog && (
+        <GroupDialog
+          state={groupDialog}
+          onClose={() => setGroupDialog(null)}
+          onSaveEdit={(values) => void saveGroupEdit(values)}
+          onSaveCopy={(values) => void saveGroupCopy(values)}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function GroupDialog({
+  state,
+  onClose,
+  onSaveEdit,
+  onSaveCopy,
+}: {
+  state: GroupDialogState;
+  onClose: () => void;
+  onSaveEdit: (values: Record<string, string>) => void;
+  onSaveCopy: (values: Record<string, string>) => void;
+}) {
+  const { t } = useSettings();
+  const { group, kind } = state;
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    name: kind === 'edit' ? (group.name ?? '') : '',
+    type: group.type ?? '1',
+    sortid: group.sortid ?? '0',
+    iconid: group.iconid ?? '0',
+    namemode: group.namemode ?? '0',
+    n_modifyp: group.n_modifyp ?? '0',
+    n_member_addp: group.n_member_addp ?? '0',
+    n_member_removep: group.n_member_removep ?? '0',
+  }));
+  const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }));
+  const title = kind === 'edit' ? `${t('queryGroupEditTitle')} · ${group.name}` : `${t('queryGroupCopyTitle')} · ${group.name}`;
+  const save = () => {
+    if (kind === 'edit') onSaveEdit(values);
+    else onSaveCopy(values);
+  };
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            {t('cancel')}
+          </button>
+          <button type="button" className="btn primary" disabled={!values.name.trim()} onClick={save}>
+            {kind === 'edit' ? t('queryGroupSave') : t('queryGroupCopy')}
+          </button>
+        </>
+      }
+    >
+      <div className="query-group-dialog">
+        <label className="field">
+          <span>{kind === 'edit' ? t('queryGroupNewName') : t('queryGroupName')}</span>
+          <input value={values.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+        </label>
+        {kind === 'copy' ? (
+          <label className="field">
+            <span>{t('queryGroupType')}</span>
+            <select value={values.type} onChange={(e) => set('type', e.target.value)}>
+              <option value="1">{t('queryGroupTypeRegular')}</option>
+              <option value="2">{t('queryGroupTypeQuery')}</option>
+              <option value="0">{t('queryGroupTypeTemplate')}</option>
+            </select>
+          </label>
+        ) : (
+          <>
+            <div className="query-group-dialog-grid">
+              <label className="field">
+                <span>{t('queryGroupSortId')}</span>
+                <input type="number" value={values.sortid} onChange={(e) => set('sortid', e.target.value)} dir="ltr" />
+              </label>
+              <label className="field">
+                <span>{t('queryGroupIconId')}</span>
+                <input type="number" value={values.iconid} onChange={(e) => set('iconid', e.target.value)} dir="ltr" />
+              </label>
+              <label className="field">
+                <span>{t('queryGroupNameMode')}</span>
+                <select value={values.namemode} onChange={(e) => set('namemode', e.target.value)}>
+                  <option value="0">{t('queryGroupNameModeNone')}</option>
+                  <option value="1">{t('queryGroupNameModeBefore')}</option>
+                  <option value="2">{t('queryGroupNameModeAfter')}</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>{t('queryGroupNeededModify')}</span>
+                <input type="number" value={values.n_modifyp} onChange={(e) => set('n_modifyp', e.target.value)} dir="ltr" />
+              </label>
+              <label className="field">
+                <span>{t('queryGroupNeededAdd')}</span>
+                <input type="number" value={values.n_member_addp} onChange={(e) => set('n_member_addp', e.target.value)} dir="ltr" />
+              </label>
+              <label className="field">
+                <span>{t('queryGroupNeededRemove')}</span>
+                <input
+                  type="number"
+                  value={values.n_member_removep}
+                  onChange={(e) => set('n_member_removep', e.target.value)}
+                  dir="ltr"
+                />
+              </label>
+            </div>
+          </>
         )}
       </div>
     </Modal>
