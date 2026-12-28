@@ -113,6 +113,12 @@ pub fn single_value_deserializer(field: &Field, rust_type: &str) -> String {
 			"{}::from_u32(val.parse().unwrap_or_default()).unwrap_or({}::None)",
 			rust_type, rust_type
 		),
+		// TeaSpeak and other TS3-compatible servers may send a group type outside 0/1/2.
+		// Treat it as a regular group instead of dropping the whole group list.
+		"GroupType" => format!(
+			"{}::from_u32(val.parse().unwrap_or_default()).unwrap_or({}::Regular)",
+			rust_type, rust_type
+		),
 		"TextMessageTargetMode"
 		| "HostMessageMode"
 		| "HostBannerMode"
@@ -121,7 +127,6 @@ pub fn single_value_deserializer(field: &Field, rust_type: &str) -> String {
 		| "Codec"
 		| "CodecEncryptionMode"
 		| "Reason"
-		| "GroupType"
 		| "Permission"
 		| "PermissionType"
 		| "TokenType"

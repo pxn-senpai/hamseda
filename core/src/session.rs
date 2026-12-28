@@ -12,7 +12,7 @@ use base64::Engine as _;
 use tsclientlib::prelude::{M2BChannelEditExt, M2BClientMoveExt, M2BClientUpdateExt};
 use tsclientlib::messages::c2s::{OutBanClientPart, OutClientEditPart, OutClientKickPart, OutClientMovePart, OutClientPokeRequestPart, OutFileListRequestPart, OutPrivilegeKeyUsePart, OutChannelCreatePart, OutChannelDeletePart};
 use tsclientlib::events::Event as BookEvent;
-use tsclientlib::{ChannelId, ClientId, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
+use tsclientlib::{ChannelId, ClientId, CommandError, Connection, Reason, DisconnectOptions, FileDownloadResult, FiletransferHandle, Identity, InMessage, MessageHandle, MessageTarget, OutCommandExt, StreamItem, TextMessageTargetMode};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -37,7 +37,8 @@ const SPEAK_TICK: std::time::Duration = std::time::Duration::from_millis(150);
 /// File transfer requests go out one at a time. A burst makes the server refuse most of
 /// them, so avatars and rank icons would never arrive.
 const FETCH_TICK: std::time::Duration = std::time::Duration::from_millis(250);
-/// How often the server group list may be asked for again when a new group id shows up.
+/// How often the server and channel group lists are refreshed (and how often a new group id
+/// may trigger an extra request).
 const GROUP_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Tracks who is sending voice, for the speaking indicator.
@@ -267,9 +268,14 @@ async fn run(
 	let mut icon_downloads: HashMap<FiletransferHandle, u32> = HashMap::new();
 	let icon_done: Arc<Mutex<HashSet<u32>>> = Arc::new(Mutex::new(HashSet::new()));
 	let mut fetch_tick = tokio::time::interval(FETCH_TICK);
-	// The server group list is asked for once per connection, and again when the book shows
-	// a rank id we do not know yet (a group made after we connected).
+	// The group lists are asked for once per connection, refreshed every minute, and asked
+	// again when the book shows a rank id we do not know yet (a group made after we connected).
 	let mut groups_asked_at: Option<std::time::Instant> = None;
+	let mut group_list_handles: HashSet<MessageHandle> = HashSet::new();
+	let mut channel_group_list_handles: HashSet<MessageHandle> = HashSet::new();
+	let mut group_list_denied = false;
+	let mut channel_group_list_denied = false;
+	let mut group_tick = tokio::time::interval(GROUP_REFRESH);
 	let mut speakers = Speakers::default();
 	let mut speak_tick = tokio::time::interval(SPEAK_TICK);
 	// File list entries arriving for the folder we asked about; sent to the UI at the end.
@@ -287,7 +293,7 @@ async fn run(
 					Some(Ok(StreamItem::BookEvents(events))) => Step::Book(events),
 					Some(Ok(StreamItem::MessageEvent(msg))) => Step::Message(msg),
 					Some(Ok(StreamItem::RawCommand(name, args))) => Step::StreamCommand(name, args),
-					Some(Ok(StreamItem::MessageResult(_, Err(err)))) => Step::CommandError(err.to_string()),
+					Some(Ok(StreamItem::MessageResult(handle, result))) => Step::MessageResult(handle, result),
 					Some(Ok(StreamItem::Audio(packet))) => Step::Audio(packet),
 					Some(Ok(StreamItem::FileDownload(handle, result))) => Step::Download(handle, result),
 					Some(Ok(StreamItem::FileUpload(handle, result))) => Step::Upload(handle, result),
@@ -303,6 +309,7 @@ async fn run(
 			_ = &mut connect_deadline, if !connected => Step::TimedOut,
 			_ = speak_tick.tick() => Step::SpeakTick,
 			_ = fetch_tick.tick() => Step::FetchTick,
+			_ = group_tick.tick() => Step::GroupTick,
 		};
 
 		match step {
@@ -310,7 +317,7 @@ async fn run(
 				if groups_asked_at.is_none() {
 					// The library does not ask for the group list on its own on every server. Without
 					// it the book has no group names, rank order or icon ids, so no ranks show.
-					request_group_list(&mut con);
+					request_group_lists(&mut con, &mut group_list_handles, &mut channel_group_list_handles);
 					groups_asked_at = Some(std::time::Instant::now());
 				}
 				if !connected {
@@ -336,22 +343,26 @@ async fn run(
 				// Full snapshot after each book update. Simple and always correct;
 				// finer-grained patches can come later if the UI needs them.
 				let snap = build_snapshot(con.get_state()?);
-				// A rank we cannot name yet: ask for the group list again, at most once a minute.
+				// A rank we cannot name yet: ask for the group lists again, at most once a minute.
 				let known: HashSet<u64> = snap.groups.iter().map(|g| g.id).collect();
-				let unknown = snap
-					.clients
-					.iter()
-					.any(|c| !c.is_query && c.group_ids.iter().any(|g| !known.contains(g)));
+				let known_channel: HashSet<u64> = snap.channel_groups.iter().map(|g| g.id).collect();
+				let unknown = snap.clients.iter().any(|c| {
+					!c.is_query
+						&& (c.group_ids.iter().any(|g| !known.contains(g))
+							|| (c.channel_group_id != 0 && !known_channel.contains(&c.channel_group_id)))
+				});
 				if unknown && groups_asked_at.is_some_and(|t| t.elapsed() >= GROUP_REFRESH) {
-					request_group_list(&mut con);
+					request_group_lists(&mut con, &mut group_list_handles, &mut channel_group_list_handles);
 					groups_asked_at = Some(std::time::Instant::now());
 				}
 				let _ = events.send(Event::Snapshot {
 					conn_id: conn_id.to_owned(),
 					snapshot: snap,
 				});
-				queue_avatars(&mut con, &mut avatar_queue, &mut avatar_tries, &avatar_done);
-				queue_group_icons(&mut con, &mut icon_queue, &mut icon_tries, &icon_done);
+				let avatar_in_flight: HashSet<(u16, String)> = avatar_handles.values().cloned().collect();
+				let icon_in_flight: HashSet<u32> = icon_downloads.values().copied().collect();
+				queue_avatars(&mut con, &mut avatar_queue, &mut avatar_tries, &avatar_done, &avatar_in_flight);
+				queue_group_icons(&mut con, &mut icon_queue, &mut icon_tries, &icon_done, &icon_in_flight);
 			}
 			Step::Message(msg) => {
 				match &msg {
@@ -414,7 +425,51 @@ async fn run(
 					arguments,
 				});
 			}
-			Step::CommandError(message) => send_notice(events, conn_id, "server_command", message),
+			Step::MessageResult(handle, result) => {
+				let is_group = group_list_handles.remove(&handle);
+				let is_channel_group = channel_group_list_handles.remove(&handle);
+				match result {
+					Ok(()) => {
+						if is_group {
+							group_list_denied = false;
+						}
+						if is_channel_group {
+							channel_group_list_denied = false;
+						}
+					}
+					Err(err) => {
+						if is_group {
+							if !group_list_denied {
+								group_list_denied = true;
+								send_notice(
+									events,
+									conn_id,
+									"group_list_denied",
+									"The server refused the server group list. Showing ranks needs the server group list permission.".into(),
+								);
+							}
+						} else if is_channel_group {
+							if !channel_group_list_denied {
+								channel_group_list_denied = true;
+								send_notice(
+									events,
+									conn_id,
+									"channel_group_list_denied",
+									"The server refused the channel group list. Showing channel roles needs the channel group list permission.".into(),
+								);
+							}
+						} else {
+							send_notice(events, conn_id, "server_command", err.to_string());
+						}
+					}
+				}
+			}
+			Step::GroupTick => {
+				if connected {
+					request_group_lists(&mut con, &mut group_list_handles, &mut channel_group_list_handles);
+					groups_asked_at = Some(std::time::Instant::now());
+				}
+			}
 			Step::Audio(packet) => {
 				// Remember who is sending voice, for the speaking indicator.
 				if let AudioData::S2C { from, .. } | AudioData::S2CWhisper { from, .. } = packet.data().data() {
@@ -586,21 +641,28 @@ async fn run(
     				fetch_icon_turn = !fetch_icon_turn;
     				if prefer_icon {
     					if let Some(icon_id) = icon_queue.pop_front() {
-    						if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
-    							icon_downloads.insert(handle, icon_id);
+    						let in_flight = icon_downloads.values().any(|&id| id == icon_id);
+    						if !in_flight {
+    							if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
+    								icon_downloads.insert(handle, icon_id);
+    							}
     						}
     					}
     				} else if let Some((client_id, avatar)) = avatar_queue.pop_front() {
     					let done = avatar_done.lock().map(|d| d.contains(&client_id)).unwrap_or(true);
-    					if !done {
+    					let in_flight = avatar_handles.values().any(|(id, _)| *id == client_id);
+    					if !done && !in_flight {
     						if let Ok(handle) = con.download_file(ChannelId(0), &format!("/avatar_{avatar}"), None, None) {
     							downloads.insert(handle, client_id);
     							avatar_handles.insert(handle, (client_id, avatar));
     						}
     					}
     				} else if let Some(icon_id) = icon_queue.pop_front() {
-    					if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
-    						icon_downloads.insert(handle, icon_id);
+    					let in_flight = icon_downloads.values().any(|&id| id == icon_id);
+    					if !in_flight {
+    						if let Ok(handle) = con.download_file(ChannelId(0), &format!("/icon_{icon_id}"), None, None) {
+    							icon_downloads.insert(handle, icon_id);
+    						}
     					}
     				}
     			}
@@ -688,7 +750,8 @@ enum Step {
 	Upload(FiletransferHandle, tsclientlib::FileUploadResult),
 	TransferFailed(FiletransferHandle, bool),
 	StreamCommand(String, Vec<(String, String)>),
-	CommandError(String),
+	MessageResult(MessageHandle, std::result::Result<(), CommandError>),
+	GroupTick,
 }
 
 /// Turns chat messages carried by book events into UI events.
@@ -916,7 +979,7 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			}
 			.send(con)?;
 		}
-		Action::EditChannel { channel_id, name, topic, password } => {
+		Action::EditChannel { channel_id, name, topic, password, needed_talk_power } => {
 			let state = con.get_state()?;
 			let channel = state
 				.channels
@@ -935,6 +998,9 @@ fn apply(con: &mut Connection, audio: &mut AudioState, action: Action) -> Result
 			if let Some(p) = password.as_deref() {
 				let p = (!p.is_empty()).then_some(p);
 				part = part.set_password(p);
+			}
+			if let Some(power) = needed_talk_power {
+				part = part.set_needed_talk_power(power);
 			}
 			part.send(con)?;
 		}
@@ -1029,6 +1095,7 @@ fn queue_avatars(
 	queue: &mut std::collections::VecDeque<(u16, String)>,
 	tries: &mut HashMap<(u16, String), u8>,
 	done: &Arc<Mutex<HashSet<u16>>>,
+	in_flight: &HashSet<(u16, String)>,
 ) {
 	let have = done.lock().map(|d| d.clone()).unwrap_or_default();
 	let queued: HashSet<(u16, String)> = queue.iter().cloned().collect();
@@ -1045,7 +1112,7 @@ fn queue_avatars(
 		Err(_) => return,
 	};
 	for key in wanted {
-		if queued.contains(&key) {
+		if queued.contains(&key) || in_flight.contains(&key) {
 			continue;
 		}
 		if tries.get(&key).copied().unwrap_or(0) >= 2 {
@@ -1055,11 +1122,21 @@ fn queue_avatars(
 	}
 }
 
-/// Asks the server for its full server group list, so the book gets the name, rank order
-/// and icon id of every group. A refusal needs no message: the screen then has no ranks.
-fn request_group_list(con: &mut Connection) {
+/// Asks the server for its full server and channel group lists, so the book gets the name,
+/// rank order and icon id of every group. Refusals are reported by the caller.
+fn request_group_lists(
+	con: &mut Connection,
+	group_handles: &mut HashSet<MessageHandle>,
+	channel_group_handles: &mut HashSet<MessageHandle>,
+) {
 	let packet = OutCommand::new(Direction::C2S, Flags::empty(), PacketType::Command, "servergrouplist");
-	let _ = packet.send_with_result(con);
+	if let Ok(handle) = packet.send_with_result(con) {
+		group_handles.insert(handle);
+	}
+	let packet = OutCommand::new(Direction::C2S, Flags::empty(), PacketType::Command, "channelgrouplist");
+	if let Ok(handle) = packet.send_with_result(con) {
+		channel_group_handles.insert(handle);
+	}
 }
 
 /// Fills the queue with the picture of every visible group that has one.
@@ -1068,6 +1145,7 @@ fn queue_group_icons(
 	queue: &mut std::collections::VecDeque<u32>,
 	tries: &mut HashMap<u32, u8>,
 	done: &Arc<Mutex<HashSet<u32>>>,
+	in_flight: &HashSet<u32>,
 ) {
 	let have = done.lock().map(|d| d.clone()).unwrap_or_default();
 	let queued: HashSet<u32> = queue.iter().copied().collect();
@@ -1076,21 +1154,38 @@ fn queue_group_icons(
 			let used: HashSet<u64> = state
 				.clients
 				.values()
-				.flat_map(|c| c.server_groups.iter().map(|g| g.0))
+				.flat_map(|c| {
+					c.server_groups
+						.iter()
+						.map(|g| g.0)
+						.chain(std::iter::once(c.channel_group.0))
+				})
 				.collect();
-			let mut groups: Vec<_> = state
+			let mut groups: Vec<(u64, i32, u32)> = state
 				.server_groups
 				.values()
 				.filter(|g| crate::snapshot::is_normal_group(g) && g.icon.0 != 0)
+				.map(|g| (g.id.0, g.sort_id, g.icon.0))
+				.chain(
+					state
+						.channel_groups
+						.values()
+						.filter(|g| crate::snapshot::is_normal_channel_group(g) && g.icon.0 != 0)
+						.map(|g| (g.id.0, g.sort_id, g.icon.0)),
+				)
 				.collect();
 			// Icons of ranks people are actually wearing come first, then by rank order.
-			groups.sort_by_key(|g| (!used.contains(&g.id.0), g.sort_id, g.id.0));
-			groups.into_iter().map(|g| g.icon.0).collect()
+			groups.sort_by_key(|&(id, sort_id, _)| (!used.contains(&id), sort_id, id));
+			groups.into_iter().map(|(_, _, icon)| icon).collect()
 		}
 		Err(_) => return,
 	};
 	for icon_id in wanted {
-		if have.contains(&icon_id) || queued.contains(&icon_id) || tries.get(&icon_id).copied().unwrap_or(0) >= 2 {
+		if have.contains(&icon_id)
+			|| queued.contains(&icon_id)
+			|| in_flight.contains(&icon_id)
+			|| tries.get(&icon_id).copied().unwrap_or(0) >= 2
+		{
 			continue;
 		}
 		queue.push_back(icon_id);

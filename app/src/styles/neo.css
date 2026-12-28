@@ -1142,3 +1142,11 @@
 :root[data-ui='neo'] .pane-head .pane-title { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; }
 :root[data-ui='neo'] .pane-head .pane-title > strong { flex-basis: 100%; text-align: start; }
 :root[data-ui='neo'] .pane-head .pane-stats { margin-top: 0; }
+
+
+/* Rank/role additions in the neo look */
+:root[data-ui='neo'] .mp-name b .rank-badges i { width: 17px; height: 17px; border-radius: 6px; }
+:root[data-ui='neo'] .mp-name b .chg-badge { width: 17px; height: 17px; border-radius: 6px; }
+:root[data-ui='neo'] .pane-tools .icon-btn.on { background: var(--accent-soft); color: var(--accent); }
+:root[data-ui='neo'] .query-perm-help,
+:root[data-ui='neo'] .query-defaults { background: var(--bg-chat); border-color: var(--border); border-radius: 18px; }

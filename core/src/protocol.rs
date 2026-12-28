@@ -26,6 +26,11 @@ pub struct Channel {
 	pub max_clients: Option<u16>,
 	pub password: bool,
 	pub is_spacer: bool,
+	/// Talk power needed to speak in this channel (`channel_needed_talk_power`).
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub needed_talk_power: Option<i32>,
+	/// The channel is muted for everyone (`channel_forced_silence`).
+	pub forced_silence: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -40,6 +45,22 @@ pub struct Client {
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub away_message: Option<String>,
 	pub group_ids: Vec<u64>,
+	/// Channel group in the current channel (`client_channel_group_id`).
+	pub channel_group_id: u64,
+	/// The channel the channel group is inherited from (0 = set on this channel).
+	pub channel_group_inherited_channel_id: u64,
+	/// TeamSpeak database id (`client_database_id`, cldbid).
+	pub database_id: u64,
+	/// Talk power (`client_talk_power`).
+	pub talk_power: i32,
+	/// Allowed to talk in a moderated channel (`client_is_talker`).
+	pub is_talker: bool,
+	/// Asked for talk power (`client_talk_request`).
+	pub talk_power_request: bool,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub talk_power_request_message: Option<String>,
+	/// Priority speaker (`client_is_priority_speaker`).
+	pub is_priority_speaker: bool,
 	pub is_self: bool,
 	/// ServerQuery client (a bot by definition).
 	pub is_query: bool,
@@ -56,6 +77,8 @@ pub struct Group {
 	pub sort_id: i32,
 	/// The server's icon for this group (0 = none). The picture comes as a `GroupIcon` event.
 	pub icon_id: u32,
+	/// Where the group name is shown in the channel tree: 0 none, 1 before, 2 after.
+	pub naming_mode: u8,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -64,6 +87,12 @@ pub struct ServerInfo {
 	pub name: String,
 	pub welcome: String,
 	pub version: String,
+	/// Default server group for new clients (`virtualserver_default_server_group`).
+	pub default_server_group: u64,
+	/// Default channel group (`virtualserver_default_channel_group`).
+	pub default_channel_group: u64,
+	/// Channel admin group (`virtualserver_default_channel_admin_group`).
+	pub default_channel_admin_group: u64,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -72,6 +101,8 @@ pub struct Snapshot {
 	pub self_id: u16,
 	pub server: ServerInfo,
 	pub groups: Vec<Group>,
+	/// Channel groups (roles that only apply inside one channel).
+	pub channel_groups: Vec<Group>,
 	pub channels: Vec<Channel>,
 	pub clients: Vec<Client>,
 }
@@ -291,6 +322,9 @@ pub enum Action {
 		topic: Option<String>,
 		#[serde(default)]
 		password: Option<String>,
+		/// Talk power needed to speak in this channel. `None` leaves it as it is.
+		#[serde(default)]
+		needed_talk_power: Option<i32>,
 	},
 	/// Deletes an empty channel. The server refuses when people are inside.
 	DeleteChannel {
@@ -428,8 +462,16 @@ mod tests {
 			conn_id: "a".into(),
 			snapshot: Snapshot {
 				self_id: 3,
-				server: ServerInfo { name: "s".into(), welcome: String::new(), version: String::new() },
+				server: ServerInfo {
+					name: "s".into(),
+					welcome: String::new(),
+					version: String::new(),
+					default_server_group: 0,
+					default_channel_group: 0,
+					default_channel_admin_group: 0,
+				},
 				groups: vec![],
+				channel_groups: vec![],
 				channels: vec![],
 				clients: vec![],
 			},

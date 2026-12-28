@@ -144,6 +144,23 @@ impl Connection {
 					handled = true;
 				}
 			}
+			// A full group list replaces the book: groups deleted on the server must disappear
+			// from the UI too. A single-row message is a notify about one changed group, so it
+			// only updates that group and never prunes the rest.
+			InMessage::ServerGroupList(msg) => {
+				let ids: HashSet<ServerGroupId> = msg.iter().map(|m| m.server_group_id).collect();
+				if ids.len() > 1 {
+					self.server_groups.retain(|id, _| ids.contains(id));
+				}
+				handled = true;
+			}
+			InMessage::ChannelGroupList(msg) => {
+				let ids: HashSet<ChannelGroupId> = msg.iter().map(|m| m.channel_group).collect();
+				if ids.len() > 1 {
+					self.channel_groups.retain(|id, _| ids.contains(id));
+				}
+				handled = true;
+			}
 			InMessage::CommandError(_) => handled = true,
 			_ => {}
 		}

@@ -19,7 +19,7 @@
 | `type` | فیلدها | معنی |
 | --- | --- | --- |
 | `status` | `connId`, `state` (`connecting`، `connected`، `disconnected`، `error`), `message?`, `code?` | وضعیت اتصال. |
-| `snapshot` | `connId`, `selfId`, `server`, `groups`, `channels`, `clients` | کل وضعیت سرور؛ بعد از اتصال و بعد از هر تغییر مهم فرستاده می‌شود. |
+| `snapshot` | `connId`, `selfId`, `server`, `groups`, `channelGroups`, `channels`, `clients` | کل وضعیت سرور؛ بعد از اتصال و بعد از هر تغییر مهم فرستاده می‌شود. |
 | `clientPatch` | `connId`, `clientId`, `changes` | فقط تغییرات یک کاربر (مثلاً صحبت می‌کند یا میکروفونش قطع شد). |
 | `message` | `connId`, `channelId`, `message` | یک پیام چت جدید. |
 | `notice` | `connId`, `code`, `message` | پیام کوتاه برای کاربر (مثلاً «فقط مشاهده»). |
@@ -28,11 +28,22 @@
 ## شکل داده‌ها
 
 ```text
-channel: { id, parentId (0 = بالاترین سطح), order (از 0), name, topic?, maxClients?, password?, isSpacer? }
-client:  { id, channelId, nickname, talking?, inputMuted?, outputMuted?, away?, awayMessage?, groupIds[], isSelf? }
-group:   { id, name, sortId (کمتر = مهم‌تر) }
+channel: { id, parentId (0 = بالاترین سطح), order (از 0), name, topic?, maxClients?, password?, isSpacer?,
+           neededTalkPower?, forcedSilence? }
+client:  { id, channelId, nickname, talking?, inputMuted?, outputMuted?, away?, awayMessage?,
+           groupIds[], channelGroupId?, channelGroupInheritedChannelId?, databaseId? (cldbid),
+           talkPower?, isTalker?, talkPowerRequest?, talkPowerRequestMessage?, isPrioritySpeaker?,
+           isSelf?, isQuery?, avatarKey? }
+group:   { id, name, sortId (کمتر = مهم‌تر), iconId (0 = بدون آیکون), namingMode (0 هیچ، 1 قبل از نام، 2 بعد از نام) }
+server:  { name, welcome?, version?, defaultServerGroup?, defaultChannelGroup?, defaultChannelAdminGroup? }
 message: { id, from: { id, nickname }, text, ts (میلی‌ثانیه) }
 ```
+
+- `groups` گروه‌های سرور و `channelGroups` گروه‌های کانال هستند. **همه‌ی گروه‌های عادی نقش‌اند**؛ آیکون اختیاری است و گروه بدون آیکون با حرف اول نامش نمایش داده می‌شود.
+- `iconId` شناسه‌ی فایل `/icon_<id>` روی سرور است؛ تصویر از طریق رویداد `groupIcon` می‌آید. آیکون گروه‌های کانال هم با همان رویداد فرستاده می‌شود.
+- `channelGroupId` نقشی است که کاربر فقط داخل کانال فعلی دارد؛ `channelGroupInheritedChannelId` کانالی است که این نقش از آن به ارث رسیده (۰ یعنی روی همین کانال تنظیم شده).
+- `talkPower` قدرت صحبت کاربر است؛ در کانالی که `neededTalkPower` دارد، کاربر بدون `isTalker` نمی‌تواند صحبت کند و می‌تواند با `talkPowerRequest` درخواست بدهد.
+- `databaseId` همان `client_database_id` (cldbid) واقعی TeamSpeak است که در ServerQuery هم دیده می‌شود.
 
 ## قوانین
 
@@ -55,6 +66,10 @@ message: { id, from: { id, nickname }, text, ts (میلی‌ثانیه) }
 - `joinChannel` به `{ type: 'join', channelId, password? }` تبدیل می‌شود.
 - `setSelfState` به `{ type: 'setMuted', inputMuted?, outputMuted? }` تبدیل می‌شود.
 - `sendMessage` به `{ type: 'chat', target: { kind: 'channel' }, text }` و `sendPrivate` به `{ type: 'chat', target: { kind: 'client', clientId }, text }` تبدیل می‌شود.
-- کنش‌های دیگر (`ptt`, `setAudioDevices`, `setTransmit`, `setMicGain`, `setNoiseSuppression`, `setAutoGain`, `setEchoCancel`, `setMicHighPass`, `setNoiseAmount`, `setSpeakerVolume`, `setSpeakerLimiter`, `setClientVolume`, `setAvatar`, `playSound`, `poke`, `kick`, `ban`, `moveClient`, `setAway`, `requestTalkPower`, `grantTalkPower`, `usePrivilegeKey`, `listFiles`, `whisperToggle`, `whisperClear`, `createChannel`, `editChannel`, `deleteChannel`, `sendFile`, `fetchFile`, `streamRequest`, `disconnect`) با همان نام و فیلدها فرستاده می‌شوند.
+- کنش‌های دیگر (`ptt`, `setAudioDevices`, `setTransmit`, `setMicGain`, `setNoiseSuppression`, `setAutoGain`, `setEchoCancel`, `setMicHighPass`, `setNoiseAmount`, `setSpeakerVolume`, `setSpeakerLimiter`, `setClientVolume`, `setAvatar`, `playSound`, `poke`, `kick`, `ban`, `moveClient`, `setAway`, `requestTalkPower`, `grantTalkPower`, `usePrivilegeKey`, `listFiles`, `whisperToggle`, `whisperClear`, `createChannel`, `editChannel` (با فیلد اختیاری `neededTalkPower`), `deleteChannel`, `sendFile`, `fetchFile`, `streamRequest`, `disconnect`) با همان نام و فیلدها فرستاده می‌شوند.
 
 هسته رویدادها را با همان شکل «از پل به رابط» برمی‌گرداند (`status`, `snapshot`, `notice`, `message`). چند رویداد فقط در هسته‌ی دسکتاپ وجود دارد: `talking` (فهرست شناسه‌ی کسانی که الان صحبت می‌کنند)، `groupIcon` و `avatar` (تصویر به‌صورت `data:` URL)، `fileList` (فهرست فایل‌های یک پوشه) و `whisperTargets` (هدف‌های ویسپر).
+
+### پنل ادمین (ServerQuery / WebQuery)
+
+پنل ادمین یک دستور مجاز را با آرگومان‌های `name=value` و گزینه‌های خط‌تیره (مثل `-permsid` و `-names`) اجرا می‌کند. درخواست `query_run` فیلد اختیاری `protocol` دارد: `auto` (پیش‌فرض؛ اول پورت خام 10011 و اگر جواب نداد WebQuery روی 10080)، `raw` یا `http`. پاسخ WebQuery به‌صورت JSON (`{"body":[...],"status":{"code":0,"message":"ok"}}`) خوانده و به همان ردیف‌های `name=value` تبدیل می‌شود. اگر سرور `servergrouplist` یا `channelgrouplist` را رد کند، هسته یک `notice` با کد `group_list_denied` یا `channel_group_list_denied` می‌فرستد.

@@ -5,10 +5,11 @@ import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Palette, Search, Users, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import { useDialogFocus } from '../lib/useDialogFocus';
-import { formatNumber, roleColor, sortGroupsByRank, rankGroups, rankInitial } from '../lib/util';
+import { formatNumber, roleColor, sortGroupsByRank, rankGroups } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { ProfileCard } from './ProfileCard';
+import { ChannelGroupBadge, RankBadges, TalkPowerFlags } from './RankBadges';
 
 interface Props {
   /** Extra class, used by the phone drawer. */
@@ -17,6 +18,10 @@ interface Props {
   onCloseDrawer?: () => void;
   clients: Client[];
   groups: Group[];
+  /** Channel groups (roles inside one channel). */
+  channelGroups?: Group[];
+  /** Server id, used to keep local role colours per server. */
+  serverId?: string;
   /** Server group icons by icon id (data URLs). */
   groupIcons: Record<number, string>;
   channels: Channel[];
@@ -39,7 +44,7 @@ function isBot(c: Client, botNames: string[]): boolean {
   return botNames.some((n) => n.trim().toLowerCase() === nick);
 }
 
-export function MemberList({ className, onCloseDrawer, clients, groups, groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
+export function MemberList({ className, onCloseDrawer, clients, groups, channelGroups = [], serverId = '', groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
   const { t, lang, botNames, setBotNames, uiStyle } = useSettings();
 
   // New look on desktop: members live in a floating panel that can be opened and closed.
@@ -101,10 +106,22 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
   };
   const [open, setOpen] = useState<{ client: Client; anchor: DOMRect } | null>(null);
   const [roleRev, setRoleRev] = useState(0);
-  const [colorFor, setColorFor] = useState<string | null>(null);
+  const [colorFor, setColorFor] = useState<{ id: number; name: string } | null>(null);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
   const badgeGroups = useMemo(() => rankGroups(sortedGroups), [sortedGroups]);
+  const sortedChannelGroups = useMemo(() => sortGroupsByRank(channelGroups), [channelGroups]);
   const rankOf = useMemo(() => new Map(badgeGroups.map((g, i) => [g.id, i])), [badgeGroups]);
+  const channelGroupOf = (c: Client) => sortedChannelGroups.find((g) => g.id === c.channelGroupId);
+  const bestGroupOf = (c: Client) => {
+    const best = c.groupIds
+      .filter((id) => rankOf.has(id))
+      .sort((a, b) => (rankOf.get(a) ?? Infinity) - (rankOf.get(b) ?? Infinity))[0];
+    return sortedGroups.find((g) => g.id === best);
+  };
+  const colorOf = (c: Client) => {
+    const group = bestGroupOf(c);
+    return group ? getRoleColorOverride(serverId, group.id, group.name) ?? roleColor(group, sortedGroups) : undefined;
+  };
 
   const sections = useMemo<Section[]>(() => {
     const sorted = badgeGroups;
@@ -124,7 +141,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
       if (!buckets.has(key)) {
         buckets.set(key, { key: String(key), title: group ? group.name : t('online'), members: [] });
       }
-      const override = group ? getRoleColorOverride(group.name) : undefined;
+      const override = group ? getRoleColorOverride(serverId, group.id, group.name) : undefined;
       buckets.get(key)!.members.push({ client, color: override ?? roleColor(group, sortedGroups) });
     }
 
@@ -147,7 +164,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
       });
     }
     return list;
-  }, [clients, groups, botNames, t, roleRev, sortedGroups, badgeGroups, rankOf]);
+  }, [clients, groups, botNames, t, roleRev, sortedGroups, badgeGroups, rankOf, serverId]);
 
   const channelName = (id: number) => channels.find((c) => c.id === id)?.name ?? '';
   const myChannel = clients.find((c) => c.isSelf)?.channelId;
@@ -160,13 +177,19 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
     if (!group) return null;
     const label = `${t('roleColor')}: ${group.name}`;
     return (
-      <button type="button" className="role-color-btn" aria-label={label} title={label} aria-haspopup="dialog" onClick={() => setColorFor(group.name)}>
+      <button type="button" className="role-color-btn" aria-label={label} title={label} aria-haspopup="dialog" onClick={() => setColorFor({ id: group.id, name: group.name })}>
         <Palette size={13} />
       </button>
     );
   };
   const colorPicker = colorFor && (
-    <RoleColorPicker roleName={colorFor} onClose={() => setColorFor(null)} onChanged={() => setRoleRev((n) => n + 1)} />
+    <RoleColorPicker
+      serverId={serverId}
+      groupId={colorFor.id}
+      roleName={colorFor.name}
+      onClose={() => setColorFor(null)}
+      onChanged={() => setRoleRev((n) => n + 1)}
+    />
   );
   const needle = q.trim().toLowerCase();
   const match = (c: Client) => {
@@ -199,12 +222,15 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
         >
           <ClientAvatar clientId={c.id} name={c.nickname} size={38} talking={c.talking} dim={c.away} />
           <span className="mp-name">
-            <b style={color && !c.talking ? { color } : undefined}>
+            <b style={color ? { color } : undefined}>
               {c.nickname}
               {c.isSelf && <em> ({t('you')})</em>}
+              <RankBadges groups={badgeGroups} groupIds={c.groupIds} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+              <ChannelGroupBadge group={channelGroupOf(c)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
             </b>
             <small>
               <Hash size={11} /> {channelName(c.channelId)}
+              <TalkPowerFlags client={c} />
               {c.inputMuted && <MicOff size={12} aria-label={t('mute')} />}
               {c.outputMuted && <Headphones size={12} aria-label={t('deafen')} />}
               {c.away && <MoonStar size={12} aria-label={t('away')} />}
@@ -272,7 +298,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
                 {talkers.length > 0 && (
                   <section>
                     <h5><i style={{ background: 'var(--accent)' }} />{t('memTalking')}<em>{formatNumber(talkers.length, lang)}</em></h5>
-                    <ul>{talkers.map((c) => row(c))}</ul>
+                    <ul>{talkers.map((c) => row(c, colorOf(c)))}</ul>
                   </section>
                 )}
                 {groupsShown.map((sec) => (
@@ -282,7 +308,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
                         const group = groupOf(sec);
                         if (!group) return;
                         e.preventDefault();
-                        setColorFor(group.name);
+                        setColorFor({ id: group.id, name: group.name });
                       }}
                     >
                       {sec.title}<em>{formatNumber(sec.members.length, lang)}</em>{colorButton(sec)}
@@ -300,6 +326,8 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
           <ProfileCard
             client={openClient}
             groups={groups}
+            channelGroups={channelGroups}
+            serverId={serverId}
             groupIcons={groupIcons}
             channelName={channelName(openClient.channelId)}
             isBot={isBot(openClient, botNames)}
@@ -347,7 +375,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
               const group = groupOf(s);
               if (!group) return;
               e.preventDefault();
-              setColorFor(group.name);
+              setColorFor({ id: group.id, name: group.name });
             }}
           >
             <span className="mem-title">{s.title}</span> <span>{formatNumber(s.members.length, lang)}</span>
@@ -371,20 +399,9 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
                     <span className="m-name" style={color ? { color } : undefined}>
                       {c.nickname}
                     </span>
-                    {(() => {
-                      const roles = badgeGroups.filter((g) => c.groupIds.includes(g.id));
-                      if (roles.length === 0) return null;
-                      return (
-                        <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
-                          {roles.slice(0, 3).map((g) => (
-                            <i key={g.id} style={{ background: roleColor(g, sortedGroups) }}>
-                              {g.iconId && groupIcons[g.iconId] ? <img src={groupIcons[g.iconId]} alt="" /> : rankInitial(g.name)}
-                            </i>
-                          ))}
-                          {roles.length > 3 && <i className="more">+{roles.length - 3}</i>}
-                        </span>
-                      );
-                    })()}
+                    <RankBadges groups={badgeGroups} groupIds={c.groupIds} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+                    <ChannelGroupBadge group={channelGroupOf(c)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
+                    <TalkPowerFlags client={c} />
                     {c.inputMuted && <MicOff size={14} aria-label={t('mute')} />}
                     {c.outputMuted && <Headphones size={14} aria-label={t('deafen')} />}
                     {c.away && <MoonStar size={14} aria-label={t('away')} />}
@@ -406,6 +423,8 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
         <ProfileCard
           client={openClient}
           groups={groups}
+          channelGroups={channelGroups}
+          serverId={serverId}
           groupIcons={groupIcons}
           channelName={channelName(openClient.channelId)}
           isBot={isBot(openClient, botNames)}
@@ -440,11 +459,23 @@ export function MemberList({ className, onCloseDrawer, clients, groups, groupIco
 // Local colours for roles: TeamSpeak does not store colours, so they stay on this device.
 const ROLE_SWATCHES = ['#f87171', '#fb923c', '#fbbf24', '#34d399', '#22d3ee', '#60a5fa', '#a78bfa', '#f472b6'];
 
-function RoleColorPicker({ roleName, onClose, onChanged }: { roleName: string; onClose: () => void; onChanged: () => void }) {
+function RoleColorPicker({
+  serverId,
+  groupId,
+  roleName,
+  onClose,
+  onChanged,
+}: {
+  serverId: string;
+  groupId: number;
+  roleName: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const { t } = useSettings();
-  const current = getRoleColorOverride(roleName);
+  const current = getRoleColorOverride(serverId, groupId, roleName);
   const pick = (color: string | null) => {
-    setRoleColorOverride(roleName, color);
+    setRoleColorOverride(serverId, groupId, color, roleName);
     onChanged();
     onClose();
   };

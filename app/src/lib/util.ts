@@ -1,4 +1,4 @@
-import type { Group } from '../types';
+import type { Client, Group } from '../types';
 import type { Key } from '../i18n';
 
 /** Small stable number from a string, used to pick colors. */
@@ -31,21 +31,30 @@ export function sortGroupsByRank(groups: Group[]): Group[] {
   return [...groups].sort((a, b) => a.sortId - b.sortId || a.id - b.id);
 }
 
-/** Groups TeamSpeak shows as rank badges: those with an icon. Servers without any icons keep all groups. */
+/** Every server group is a role. The icon is optional decoration, so nothing is filtered out;
+ *  the list is only ordered from the highest rank down. */
 export function rankGroups(groups: Group[]): Group[] {
-  const withIcon = groups.filter((g) => g.iconId !== 0);
-  return withIcon.length > 0 ? withIcon : groups;
+  return sortGroupsByRank(groups);
 }
 
-// TeamSpeak groups have no color, so Hamseda picks one locally by importance.
-// (A backend could store real colors later; see the capability table.)
+// TeamSpeak groups have no color, so Hamseda picks one locally from the group itself.
+// Hashing the id and name keeps a role's color stable when the group list changes.
 const ROLE_COLORS = ['var(--role-1)', 'var(--role-2)', 'var(--role-3)', 'var(--role-4)', 'var(--role-5)', 'var(--role-6)'];
 
-export function roleColor(group: Group | undefined, sortedGroups: Group[]): string | undefined {
+export function roleColor(group: Group | undefined, _sortedGroups?: Group[]): string | undefined {
   if (!group) return undefined;
   if (group.color) return group.color;
-  const i = sortedGroups.findIndex((g) => g.id === group.id);
-  return ROLE_COLORS[(i < 0 ? 0 : i) % ROLE_COLORS.length];
+  return ROLE_COLORS[hash(`${group.id}:${group.name}`) % ROLE_COLORS.length];
+}
+
+/** TeamSpeak's channel member order: talk power (high first), then talker flag, then name. */
+export function sortClientsByTalkPower(clients: Client[]): Client[] {
+  return [...clients].sort(
+    (a, b) =>
+      (b.talkPower ?? 0) - (a.talkPower ?? 0) ||
+      Number(Boolean(b.isTalker)) - Number(Boolean(a.isTalker)) ||
+      a.nickname.localeCompare(b.nickname),
+  );
 }
 
 /** TeamSpeak spacer names look like "[cspacer]Title". Returns the visible title ('' for pure lines). */

@@ -1,6 +1,7 @@
 // Local labels for channels (tags) and local colour overrides for roles.
 // TeamSpeak keeps neither colours nor tags, so they live on this device only.
-// Keys use names, because ids differ from server to server.
+// Role colours are keyed by server id + group id, so two servers with the same role name
+// do not share a colour and a renamed group keeps its colour.
 
 const TAGS_KEY = 'hamseda.channelTags';
 const ROLE_COLORS_KEY = 'hamseda.roleColors';
@@ -43,13 +44,23 @@ export function tagColor(tag: string): string {
   return TAG_PALETTE[h % TAG_PALETTE.length];
 }
 
-export function getRoleColorOverride(roleName: string): string | undefined {
-  return readMap<string>(ROLE_COLORS_KEY)[roleName];
+function roleKey(serverId: string, groupId: number): string {
+  return `${serverId}:${groupId}`;
 }
 
-export function setRoleColorOverride(roleName: string, color: string | null) {
+export function getRoleColorOverride(serverId: string, groupId: number, legacyName?: string): string | undefined {
   const map = readMap<string>(ROLE_COLORS_KEY);
-  if (color) map[roleName] = color;
-  else delete map[roleName];
+  const key = roleKey(serverId, groupId);
+  if (map[key]) return map[key];
+  // Older versions stored the colour by role name; keep those choices working.
+  return legacyName ? map[legacyName] : undefined;
+}
+
+export function setRoleColorOverride(serverId: string, groupId: number, color: string | null, legacyName?: string) {
+  const map = readMap<string>(ROLE_COLORS_KEY);
+  const key = roleKey(serverId, groupId);
+  if (color) map[key] = color;
+  else delete map[key];
+  if (legacyName && legacyName in map) delete map[legacyName];
   writeMap(ROLE_COLORS_KEY, map);
 }
