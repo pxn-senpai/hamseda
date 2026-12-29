@@ -5,7 +5,7 @@ import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
 import { Headphones, Hash, MessageCircle, MicOff, MoonStar, MoreHorizontal, Palette, Search, Users, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import { useDialogFocus } from '../lib/useDialogFocus';
-import { formatNumber, roleColor, sortGroupsByRank, rankGroups } from '../lib/util';
+import { clientChannelRole, clientRoles, formatNumber, roleColor, sortGroupsByRank, rankGroups } from '../lib/util';
 import type { Channel, ChatMessage, Client, Group } from '../types';
 import { ClientAvatar } from './ClientAvatar';
 import { ProfileCard } from './ProfileCard';
@@ -20,6 +20,10 @@ interface Props {
   groups: Group[];
   /** Channel groups (roles inside one channel). */
   channelGroups?: Group[];
+  /** The server's default server group id (usually Guest). */
+  defaultServerGroup?: number;
+  /** The server's default channel group id (usually Guest). */
+  defaultChannelGroup?: number;
   /** Server id, used to keep local role colours per server. */
   serverId?: string;
   /** Server group icons by icon id (data URLs). */
@@ -44,7 +48,7 @@ function isBot(c: Client, botNames: string[]): boolean {
   return botNames.some((n) => n.trim().toLowerCase() === nick);
 }
 
-export function MemberList({ className, onCloseDrawer, clients, groups, channelGroups = [], serverId = '', groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
+export function MemberList({ className, onCloseDrawer, clients, groups, channelGroups = [], defaultServerGroup, defaultChannelGroup, serverId = '', groupIcons, channels, privateMessages, onMessage, onJoinChannel }: Props) {
   const { t, lang, botNames, setBotNames, uiStyle } = useSettings();
 
   // New look on desktop: members live in a floating panel that can be opened and closed.
@@ -108,16 +112,11 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
   const [roleRev, setRoleRev] = useState(0);
   const [colorFor, setColorFor] = useState<{ id: number; name: string } | null>(null);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
-  const badgeGroups = useMemo(() => rankGroups(sortedGroups), [sortedGroups]);
+  const badgeGroups = useMemo(() => rankGroups(sortedGroups, defaultServerGroup), [sortedGroups, defaultServerGroup]);
   const sortedChannelGroups = useMemo(() => sortGroupsByRank(channelGroups), [channelGroups]);
   const rankOf = useMemo(() => new Map(badgeGroups.map((g, i) => [g.id, i])), [badgeGroups]);
-  const channelGroupOf = (c: Client) => sortedChannelGroups.find((g) => g.id === c.channelGroupId);
-  const bestGroupOf = (c: Client) => {
-    const best = c.groupIds
-      .filter((id) => rankOf.has(id))
-      .sort((a, b) => (rankOf.get(a) ?? Infinity) - (rankOf.get(b) ?? Infinity))[0];
-    return sortedGroups.find((g) => g.id === best);
-  };
+  const channelGroupOf = (c: Client) => clientChannelRole(c.channelGroupId, sortedChannelGroups, defaultChannelGroup);
+  const bestGroupOf = (c: Client) => clientRoles(c.groupIds, badgeGroups, defaultServerGroup)[0];
   const colorOf = (c: Client) => {
     const group = bestGroupOf(c);
     return group ? getRoleColorOverride(serverId, group.id, group.name) ?? roleColor(group, sortedGroups) : undefined;
@@ -132,11 +131,9 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
     const people = clients.filter((c) => !isBot(c, botNames));
     const bots = clients.filter((c) => isBot(c, botNames));
     for (const client of people) {
-      // The list is highest rank first, so index 0 is the most important group.
-      const best = client.groupIds
-        .filter((id) => rank.has(id))
-        .sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity))[0];
-      const group = sorted.find((g) => g.id === best);
+      // The list is highest rank first, so index 0 is the most important group. The default
+      // group (Guest) is only used when the person has no other role.
+      const group = clientRoles(client.groupIds, sorted, defaultServerGroup)[0];
       const key = group ? group.id : 'none';
       if (!buckets.has(key)) {
         buckets.set(key, { key: String(key), title: group ? group.name : t('online'), members: [] });
@@ -164,7 +161,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
       });
     }
     return list;
-  }, [clients, groups, botNames, t, roleRev, sortedGroups, badgeGroups, rankOf, serverId]);
+  }, [clients, groups, botNames, t, roleRev, sortedGroups, badgeGroups, rankOf, serverId, defaultServerGroup]);
 
   const channelName = (id: number) => channels.find((c) => c.id === id)?.name ?? '';
   const myChannel = clients.find((c) => c.isSelf)?.channelId;
@@ -225,7 +222,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
             <b style={color ? { color } : undefined}>
               {c.nickname}
               {c.isSelf && <em> ({t('you')})</em>}
-              <RankBadges groups={badgeGroups} groupIds={c.groupIds} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+              <RankBadges groups={badgeGroups} groupIds={c.groupIds} defaultGroupId={defaultServerGroup} groupIcons={groupIcons} sortedGroups={sortedGroups} />
               <ChannelGroupBadge group={channelGroupOf(c)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
             </b>
             <small>
@@ -327,6 +324,8 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
             client={openClient}
             groups={groups}
             channelGroups={channelGroups}
+            defaultServerGroup={defaultServerGroup}
+            defaultChannelGroup={defaultChannelGroup}
             serverId={serverId}
             groupIcons={groupIcons}
             channelName={channelName(openClient.channelId)}
@@ -399,7 +398,7 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
                     <span className="m-name" style={color ? { color } : undefined}>
                       {c.nickname}
                     </span>
-                    <RankBadges groups={badgeGroups} groupIds={c.groupIds} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+                    <RankBadges groups={badgeGroups} groupIds={c.groupIds} defaultGroupId={defaultServerGroup} groupIcons={groupIcons} sortedGroups={sortedGroups} />
                     <ChannelGroupBadge group={channelGroupOf(c)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
                     <TalkPowerFlags client={c} />
                     {c.inputMuted && <MicOff size={14} aria-label={t('mute')} />}
@@ -424,6 +423,8 @@ export function MemberList({ className, onCloseDrawer, clients, groups, channelG
           client={openClient}
           groups={groups}
           channelGroups={channelGroups}
+          defaultServerGroup={defaultServerGroup}
+          defaultChannelGroup={defaultChannelGroup}
           serverId={serverId}
           groupIcons={groupIcons}
           channelName={channelName(openClient.channelId)}

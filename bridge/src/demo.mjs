@@ -147,9 +147,14 @@ export function createDemoSession(opts, send) {
     encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f59e0b"/><path d="M5 17h14l-2-9-3.5 4L12 6l-1.5 6L7 8z" fill="#fff"/></svg>',
     );
+  // Like a real TeamSpeak server: every client is in the default server group (Guest), which
+  // has the lowest sort id, so it must never win over a client's explicit roles.
+  const DEFAULT_SERVER_GROUP = 4;
+  const VIP_GROUP = 9;
   const groups = [
     ...dataset.groups.map((g, i) => ({ ...g, iconId: i === 0 ? GROUP_ICON_ID : 0 })),
-    { id: 4, name: en ? 'VIP' : 'وی‌آی‌پی', sortId: 4, iconId: 0 },
+    { id: DEFAULT_SERVER_GROUP, name: en ? 'Guest' : 'مهمان', sortId: 0, iconId: 0 },
+    { id: VIP_GROUP, name: en ? 'VIP' : 'وی‌آی‌پی', sortId: 4, iconId: 0 },
   ];
   const channelGroups = [
     { id: 5, name: en ? 'Channel Admin' : 'مدیر کانال', sortId: 0, iconId: 0 },
@@ -171,6 +176,7 @@ export function createDemoSession(opts, send) {
   };
 
   // Deep copy so two connections to the same demo do not share state.
+  const guestOnly = dataset.clients.length - 1;
   const state = {
     channels: dataset.channels.map((c) => ({
       ...c,
@@ -180,9 +186,11 @@ export function createDemoSession(opts, send) {
     clients: dataset.clients.map((c, i) => ({
       ...c,
       talking: false,
-      groupIds: i === 0 ? [...c.groupIds, 4] : c.groupIds,
+      // The last person only has the default Guest role and the default channel group,
+      // to show a real guest next to members with explicit roles.
+      groupIds: i === guestOnly ? [DEFAULT_SERVER_GROUP] : [...c.groupIds, DEFAULT_SERVER_GROUP, ...(i === 0 ? [VIP_GROUP] : [])],
       databaseId: 100 + i,
-      channelGroupId: i === 0 ? 5 : i === 1 ? 6 : 7,
+      channelGroupId: i === 0 ? 5 : i === 1 ? 6 : i === guestOnly ? 8 : 7,
       talkPower: i === 0 ? 75 : i === 1 ? 60 : 50,
       isTalker: i === 0,
       isPrioritySpeaker: i === 0,
@@ -219,7 +227,7 @@ export function createDemoSession(opts, send) {
       server: {
         name: dataset.name,
         welcome: dataset.welcome,
-        defaultServerGroup: 4,
+        defaultServerGroup: DEFAULT_SERVER_GROUP,
         defaultChannelGroup: 8,
         defaultChannelAdminGroup: 5,
       },

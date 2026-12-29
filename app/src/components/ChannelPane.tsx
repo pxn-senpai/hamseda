@@ -15,7 +15,7 @@ import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Channel, Client, Group, ServerState } from '../types';
-import { errorKey, formatNumber, roleColor, sortGroupsByRank, rankGroups, sortClientsByTalkPower, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
+import { clientChannelRole, clientRoles, errorKey, formatNumber, roleColor, sortGroupsByRank, rankGroups, sortClientsByTalkPower, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
 import { getChannelTags, getRoleColorOverride, tagColor } from '../lib/tags';
@@ -34,6 +34,10 @@ interface Props {
   groups?: Group[];
   /** Channel groups (roles inside one channel). */
   channelGroups?: Group[];
+  /** The server's default server group id (usually Guest). */
+  defaultServerGroup?: number;
+  /** The server's default channel group id (usually Guest). */
+  defaultChannelGroup?: number;
   /** Server id, used to keep local role colours per server. */
   serverId?: string;
   /** Server group icons by icon id (data URLs). */
@@ -59,6 +63,8 @@ export function ChannelPane({
   server,
   groups = [],
   channelGroups = [],
+  defaultServerGroup,
+  defaultChannelGroup,
   serverId = '',
   groupIcons = {},
   selectedChannelId,
@@ -139,10 +145,10 @@ export function ChannelPane({
     return map;
   }, [snap, sortByTalkPower]);
   const sortedGroups = useMemo(() => sortGroupsByRank(groups), [groups]);
-  const badgeGroups = useMemo(() => rankGroups(sortedGroups), [sortedGroups]);
+  const badgeGroups = useMemo(() => rankGroups(sortedGroups, defaultServerGroup), [sortedGroups, defaultServerGroup]);
   const sortedChannelGroups = useMemo(() => sortGroupsByRank(channelGroups), [channelGroups]);
-  const channelGroupOf = (c: Client) => sortedChannelGroups.find((g) => g.id === c.channelGroupId);
-  const bestRoleOf = (c: Client) => badgeGroups.find((g) => c.groupIds.includes(g.id));
+  const channelGroupOf = (c: Client) => clientChannelRole(c.channelGroupId, sortedChannelGroups, defaultChannelGroup);
+  const bestRoleOf = (c: Client) => clientRoles(c.groupIds, badgeGroups, defaultServerGroup)[0];
   const roleTint = (c: Client) => {
     const g = bestRoleOf(c);
     return g ? getRoleColorOverride(serverId, g.id, g.name) ?? roleColor(g, sortedGroups) : undefined;
@@ -472,7 +478,7 @@ export function ChannelPane({
                             <span className="u-name" style={!u.talking && roleTint(u) ? { color: roleTint(u) } : undefined}>
                               {u.nickname}
                             </span>
-                            <RankBadges groups={badgeGroups} groupIds={u.groupIds} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+                            <RankBadges groups={badgeGroups} groupIds={u.groupIds} defaultGroupId={defaultServerGroup} groupIcons={groupIcons} sortedGroups={sortedGroups} />
                             <ChannelGroupBadge group={channelGroupOf(u)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
                             <TalkPowerFlags client={u} />
                             {u.talking && (

@@ -32,9 +32,31 @@ export function sortGroupsByRank(groups: Group[]): Group[] {
 }
 
 /** Every server group is a role. The icon is optional decoration, so nothing is filtered out;
- *  the list is only ordered from the highest rank down. */
-export function rankGroups(groups: Group[]): Group[] {
-  return sortGroupsByRank(groups);
+ *  the list is only ordered from the highest rank down. The server's default group (usually
+ *  Guest) is a fallback, so it always sorts after explicit roles whatever its sort id is. */
+export function rankGroups(groups: Group[], defaultGroupId?: number): Group[] {
+  const sorted = sortGroupsByRank(groups);
+  if (!defaultGroupId) return sorted;
+  return [...sorted.filter((g) => g.id !== defaultGroupId), ...sorted.filter((g) => g.id === defaultGroupId)];
+}
+
+/** A client's server roles, highest rank first. TeamSpeak puts every client in the server's
+ *  default group (usually Guest). It is a fallback, not a rank, so it is hidden as soon as the
+ *  client has any other role and never outranks them; a client with no other role still shows it. */
+export function clientRoles(groupIds: number[], groups: Group[], defaultGroupId?: number): Group[] {
+  const sorted = rankGroups(groups, defaultGroupId);
+  const explicit = sorted.filter((g) => g.id !== defaultGroupId && groupIds.includes(g.id));
+  if (explicit.length > 0) return explicit;
+  if (!defaultGroupId) return [];
+  return sorted.filter((g) => g.id === defaultGroupId && groupIds.includes(g.id));
+}
+
+/** A client's channel role. The default channel group is what everyone gets automatically,
+ *  so it is not shown as a role; only an explicitly set channel group is. */
+export function clientChannelRole(channelGroupId: number | undefined, channelGroups: Group[], defaultGroupId?: number): Group | undefined {
+  if (!channelGroupId) return undefined;
+  if (defaultGroupId && channelGroupId === defaultGroupId) return undefined;
+  return sortGroupsByRank(channelGroups).find((g) => g.id === channelGroupId);
 }
 
 // TeamSpeak groups have no color, so Hamseda picks one locally from the group itself.

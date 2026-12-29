@@ -270,6 +270,22 @@ mod tests {
 	}
 
 	#[test]
+	fn visible_groups_keep_the_default_group_with_the_lowest_sort_id() {
+		// TeamSpeak puts every client in the default group (Guest) and gives it the lowest
+		// sort id. The core keeps it in the list so the UI can show it for guest-only members
+		// and hide it for members with explicit roles.
+		let mut groups = HashMap::new();
+		groups.insert(ServerGroupId(8), server_group(8, "Guest", 0, 0, GroupType::Regular));
+		groups.insert(ServerGroupId(1), server_group(1, "Admin", 1, 0, GroupType::Regular));
+		groups.insert(ServerGroupId(2), server_group(2, "Moderator", 2, 0, GroupType::Regular));
+
+		let visible = visible_groups(&groups);
+		let ids: Vec<u64> = visible.iter().map(|g| g.id).collect();
+		assert_eq!(ids, vec![8, 1, 2], "raw order follows sort id; Guest is not dropped");
+		assert_eq!(visible[0].name, "Guest");
+	}
+
+	#[test]
 	fn visible_channel_groups_keep_regular_groups_and_naming_mode() {
 		let mut groups = HashMap::new();
 		groups.insert(ChannelGroupId(5), channel_group(5, "Channel Admin", 0, 100, GroupType::Regular));

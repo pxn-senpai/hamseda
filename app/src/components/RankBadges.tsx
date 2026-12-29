@@ -1,13 +1,15 @@
 import { Hand, Mic, Star } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client, Group } from '../types';
-import { rankInitial, roleColor } from '../lib/util';
+import { clientRoles, rankInitial, roleColor } from '../lib/util';
 
 interface RankBadgesProps {
   /** All server groups of the server (highest rank first). */
   groups: Group[];
   /** The group ids the person has. */
   groupIds: number[];
+  /** The server's default group id (usually Guest); hidden when the person has other roles. */
+  defaultGroupId?: number;
   /** Server group icons by icon id (data URLs). */
   groupIcons?: Record<number, string>;
   /** Sorted groups, used for the fallback role colour. */
@@ -19,8 +21,8 @@ interface RankBadgesProps {
 /** Role badges next to a name: the server's icon when one was downloaded, otherwise the
  *  first letter of the role on its colour. Shared by the classic list, the neo panel and
  *  the channel tree so every view shows the same roles. */
-export function RankBadges({ groups, groupIds, groupIcons = {}, sortedGroups, max = 3 }: RankBadgesProps) {
-  const roles = groups.filter((g) => groupIds.includes(g.id));
+export function RankBadges({ groups, groupIds, defaultGroupId, groupIcons = {}, sortedGroups, max = 3 }: RankBadgesProps) {
+  const roles = clientRoles(groupIds, groups, defaultGroupId);
   if (roles.length === 0) return null;
   return (
     <span className="rank-badges" title={roles.map((g) => g.name).join('، ')}>
