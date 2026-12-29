@@ -178,7 +178,7 @@ const initialGroups = (): DemoGroup[] => [
   { sgid: 1, name: 'مدیر', type: 1, iconid: 3001, savedb: 1, sortid: 1, namemode: 0, n_member_addp: 75, n_member_removep: 75, n_modifyp: 75 },
   { sgid: 2, name: 'ناظر', type: 1, iconid: 3002, savedb: 1, sortid: 2, namemode: 0, n_member_addp: 60, n_member_removep: 60, n_modifyp: 60 },
   { sgid: 3, name: 'عضو', type: 1, iconid: 0, savedb: 1, sortid: 3, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
-  { sgid: 4, name: 'مهمان', type: 1, iconid: 0, savedb: 1, sortid: 4, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
+  { sgid: 4, name: 'مهمان', type: 1, iconid: 0, savedb: 1, sortid: 0, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
 ];
 
 const initialChannelGroups = (): DemoChannelGroup[] => [

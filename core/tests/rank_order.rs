@@ -60,6 +60,24 @@ fn a_member_belongs_to_their_highest_rank() {
 }
 
 #[test]
+fn default_guest_group_has_the_lowest_sort_id_but_is_still_a_group() {
+	// Like a real TeamSpeak server: Guest is the default group (sort id 0, lower id than
+	// the roles created later), so raw sort id order puts it first. The UI uses
+	// `defaultServerGroup` to treat it as a fallback instead of the highest rank.
+	let mut groups = HashMap::new();
+	groups.insert(ServerGroupId(8), group(8, "Guest", 0, 0, GroupType::Regular));
+	groups.insert(ServerGroupId(1), group(1, "Admin", 1, 0, GroupType::Regular));
+	groups.insert(ServerGroupId(4), group(4, "Moderator", 2, 0, GroupType::Regular));
+
+	let visible = visible_groups(&groups);
+	let order: Vec<u64> = visible.iter().map(|g| g.id).collect();
+	assert_eq!(order, vec![8, 1, 4], "lower sort id first, Guest stays in the list");
+	assert_eq!(visible[0].name, "Guest");
+	assert_eq!(visible[1].name, "Admin");
+	assert_eq!(visible[2].name, "Moderator");
+}
+
+#[test]
 fn roles_without_icons_are_still_roles() {
 	let mut groups = HashMap::new();
 	groups.insert(ServerGroupId(1), group(1, "Admin", 1, 0, GroupType::Regular));

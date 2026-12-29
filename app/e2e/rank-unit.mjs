@@ -1,7 +1,7 @@
 // Unit checks for the pure rank/role helpers (no browser needed).
 // Run with: node e2e/rank-unit.mjs
 import assert from 'node:assert/strict';
-import { rankGroups, rankInitial, roleColor, sortClientsByTalkPower, sortGroupsByRank } from '../src/lib/util.ts';
+import { clientChannelRole, clientRoles, rankGroups, rankInitial, roleColor, sortClientsByTalkPower, sortGroupsByRank } from '../src/lib/util.ts';
 
 const groups = [
   { id: 9, name: 'Guest', sortId: 70, iconId: 0 },
@@ -23,6 +23,30 @@ assert.deepEqual(
 assert.deepEqual(rankGroups(groups).map((g) => g.id), [7, 4, 9]);
 assert.deepEqual(rankGroups(groups.filter((g) => g.iconId === 0)).map((g) => g.id), [7, 9]);
 assert.equal(rankGroups(groups).length, 3);
+
+// The server's default group (Guest) has the lowest sortId on real servers, but it is a
+// fallback: it never outranks explicit roles and is hidden when the person has another role.
+const serverGroups = [
+  { id: 8, name: 'Guest', sortId: 0, iconId: 0 },
+  { id: 1, name: 'Admin', sortId: 1, iconId: 0 },
+  { id: 9, name: 'VIP', sortId: 4, iconId: 0 },
+];
+assert.deepEqual(rankGroups(serverGroups, 8).map((g) => g.id), [1, 9, 8], 'default group sorts after explicit roles');
+assert.deepEqual(clientRoles([8, 1, 9], serverGroups, 8).map((g) => g.id), [1, 9], 'Guest is hidden when the person has explicit roles');
+assert.deepEqual(clientRoles([8, 1], serverGroups, 8).map((g) => g.id), [1]);
+assert.deepEqual(clientRoles([8], serverGroups, 8).map((g) => g.id), [8], 'a person with only the default group still shows Guest');
+assert.deepEqual(clientRoles([], serverGroups, 8).map((g) => g.id), []);
+assert.deepEqual(clientRoles([8, 1], serverGroups).map((g) => g.id), [8, 1], 'without a known default group nothing is hidden');
+
+// The default channel group is what everyone gets automatically, so it is not shown as a role.
+const channelGroups = [
+  { id: 5, name: 'Channel Admin', sortId: 0, iconId: 0 },
+  { id: 8, name: 'Guest', sortId: 3, iconId: 0 },
+];
+assert.equal(clientChannelRole(5, channelGroups, 8)?.id, 5);
+assert.equal(clientChannelRole(8, channelGroups, 8), undefined, 'default channel group is hidden');
+assert.equal(clientChannelRole(8, channelGroups)?.id, 8, 'without a known default nothing is hidden');
+assert.equal(clientChannelRole(0, channelGroups, 8), undefined);
 
 // roleColor: stable per group (hash of id+name), not by list index.
 const adminColor = roleColor(groups[1], sortGroupsByRank(groups));

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bot, Hand, Headphones, Hash, MessageCircle, Mic, MicOff, MoonStar, Star, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client, Group } from '../types';
-import { formatNumber, rankInitial, roleColor, sortGroupsByRank, rankGroups } from '../lib/util';
+import { clientChannelRole, clientRoles, formatNumber, rankInitial, roleColor, sortGroupsByRank } from '../lib/util';
 import { getRoleColorOverride } from '../lib/tags';
 import { ClientAvatar } from './ClientAvatar';
 import { loadProfile } from '../lib/profile';
@@ -14,6 +14,10 @@ interface Props {
   groups: Group[];
   /** Channel groups (roles inside one channel). */
   channelGroups?: Group[];
+  /** The server's default server group id (usually Guest). */
+  defaultServerGroup?: number;
+  /** The server's default channel group id (usually Guest). */
+  defaultChannelGroup?: number;
   /** Server id, used to keep local role colours per server. */
   serverId?: string;
   /** Server group icons by icon id (data URLs). */
@@ -56,6 +60,8 @@ export function ProfileCard({
   client,
   groups,
   channelGroups = [],
+  defaultServerGroup,
+  defaultChannelGroup,
   serverId = '',
   groupIcons = {},
   channelName,
@@ -104,9 +110,9 @@ export function ProfileCard({
   const isSelf = client.isSelf;
 
   const sortedGroups = sortGroupsByRank(groups);
-  const roles = rankGroups(sortedGroups).filter((g) => client.groupIds.includes(g.id));
+  const roles = clientRoles(client.groupIds, sortedGroups, defaultServerGroup);
   const sortedChannelGroups = sortGroupsByRank(channelGroups);
-  const channelRole = sortedChannelGroups.find((g) => g.id === client.channelGroupId);
+  const channelRole = clientChannelRole(client.channelGroupId, sortedChannelGroups, defaultChannelGroup);
   const roleTint = (g: Group) => getRoleColorOverride(serverId, g.id, g.name) ?? roleColor(g, sortedGroups);
 
   return (

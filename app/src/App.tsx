@@ -809,6 +809,8 @@ export function App() {
               server={active}
               groups={snap?.groups}
               channelGroups={snap?.channelGroups}
+              defaultServerGroup={snap?.server.defaultServerGroup}
+              defaultChannelGroup={snap?.server.defaultChannelGroup}
               serverId={active.config.id}
               groupIcons={active.groupIcons ?? {}}
               selectedChannelId={channelId}
@@ -1002,6 +1004,8 @@ export function App() {
                 clients={snap.clients}
                 groups={snap.groups}
                 channelGroups={snap.channelGroups}
+                defaultServerGroup={snap.server.defaultServerGroup}
+                defaultChannelGroup={snap.server.defaultChannelGroup}
                 serverId={active.config.id}
                 groupIcons={active.groupIcons ?? {}}
                 channels={snap.channels}

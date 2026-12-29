@@ -1,5 +1,6 @@
-// Rank/role model in the browser demo: roles without icons, channel roles, talk power,
-// profile card, channel tree, talk-power sorting, neo member panel and the admin panel.
+// Rank/role model in the browser demo: roles without icons, the default Guest group not
+// outranking explicit roles, channel roles, talk power, profile card, channel tree,
+// talk-power sorting, neo member panel and the admin panel.
 // Usage: start the demo UI (VITE_STATIC_DEMO=1 npx vite --port 5199), then `node e2e/rank-check.mjs`.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -56,13 +57,26 @@ const shot = async (page, name) => {
 	check('one role badge uses the downloaded icon', (await miraRow.locator('.rank-badges i img').count()) === 1);
 	const badgeTexts = await miraBadges.allInnerTexts();
 	check('a role without an icon falls back to its first letter', badgeTexts.some((t) => t.trim().length > 0), badgeTexts.join('|'));
+	const miraTitle = (await miraRow.locator('.rank-badges').getAttribute('title')) ?? '';
+	check('default Guest role is hidden when the person has explicit roles', !miraTitle.includes('مهمان'), miraTitle);
 	check('channel role badge is shown next to the name', (await miraRow.locator('.chg-badge').count()) === 1);
 	check('priority speaker and talker flags are shown', (await miraRow.locator('.tp-flag.priority').count()) === 1 && (await miraRow.locator('.tp-flag.talker').count()) === 1);
 
 	const nikaRow = members.locator('.member-row', { hasText: 'Nika' }).first();
 	check('talk power request is shown to moderators', (await nikaRow.locator('.tp-request').count()) === 1);
+	const nikaTitle = (await nikaRow.locator('.rank-badges').getAttribute('title')) ?? '';
+	check('a Member does not show the default Guest badge', nikaTitle.includes('عضو') && !nikaTitle.includes('مهمان'), nikaTitle);
 	const sectionTitles = await members.locator('h4 .mem-title').allInnerTexts();
 	check('sections include roles without icons', sectionTitles.includes('ناظر') && sectionTitles.includes('عضو'), sectionTitles.join('|'));
+	const guestIndex = sectionTitles.indexOf('مهمان');
+	check('Guest section is listed after explicit roles', guestIndex > sectionTitles.indexOf('عضو') && guestIndex > sectionTitles.indexOf('ناظر'), sectionTitles.join('|'));
+	const badgeTitles = await members.locator('.member-row .rank-badges').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+	const guestBadges = badgeTitles.filter((t) => t.includes('مهمان'));
+	check('Guest badge appears only on the guest-only person', guestBadges.length === 1, guestBadges.join('|'));
+	const guestSec = members.locator('section').filter({ has: page.locator('h4', { hasText: 'مهمان' }) });
+	check('only the guest-only person lands in the Guest section', (await guestSec.locator('.member-row').count()) === 1 && (await guestSec.innerText()).includes('Bardia'), await guestSec.innerText().catch(() => ''));
+	const bardiaRow = members.locator('.member-row', { hasText: 'Bardia' }).first();
+	check('default channel group is not shown as a channel role', (await bardiaRow.locator('.chg-badge').count()) === 0);
 	check('roles without icons are not hidden', (await members.locator('.rank-badges i').count()) >= 4);
 	await shot(page, 'rank-members-classic');
 
@@ -72,6 +86,7 @@ const shot = async (page, name) => {
 	const card = page.locator('.profile-card');
 	const cardText = await card.innerText();
 	check('profile shows all roles including VIP', cardText.includes('مدیر') && cardText.includes('وی‌آی‌پی'));
+	check('profile hides the default Guest role', !cardText.includes('مهمان'));
 	check('profile shows the channel role', (await card.locator('.profile-channel-role').innerText()).includes('مدیر کانال'));
 	check('profile shows talk power', cardText.includes('قدرت صحبت') && cardText.includes('۷۵'));
 	check('profile shows talker and priority speaker chips', cardText.includes('گوینده‌ی ویژه') && cardText.includes('اجازه‌ی صحبت'));
@@ -141,6 +156,9 @@ const shot = async (page, name) => {
 	check('neo: channel role badge is shown', (await miraRow.locator('.chg-badge').count()) === 1);
 	check('neo: talk request is shown', (await mp.locator('.mp-row', { hasText: 'Nika' }).first().locator('.tp-request').count()) === 1);
 	check('neo: role badges appear for several members', (await mp.locator('.mp-row .rank-badges').count()) >= 4);
+	const neoBadgeTitles = await mp.locator('.mp-row .rank-badges').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+	check('neo: Guest badge appears only on the guest-only person', neoBadgeTitles.filter((t) => t.includes('مهمان')).length === 1, neoBadgeTitles.join('|'));
+	check('neo: default channel group badge is hidden', (await mp.locator('.mp-row', { hasText: 'Bardia' }).first().locator('.chg-badge').count()) === 0);
 	await shot(page, 'rank-members-neo');
 
 	await miraRow.locator('.mp-main').click();
@@ -162,6 +180,14 @@ const shot = async (page, name) => {
 	const cardText = await page.locator('.profile-card').innerText();
 	check('English: profile shows channel role and talk power', cardText.toLowerCase().includes('channel role') && cardText.toLowerCase().includes('talk power'));
 	check('English: profile shows database id and unique id', cardText.toLowerCase().includes('database id (cldbid)') && cardText.toLowerCase().includes('unique id'));
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(200);
+	const kianEn = page.locator('.members .member-row', { hasText: 'Kian' }).first();
+	const kianTitle = (await kianEn.locator('.rank-badges').getAttribute('title')) ?? '';
+	check('English: explicit role hides the default Guest badge', kianTitle.includes('Moderator') && !kianTitle.includes('Guest'), kianTitle);
+	const bardiaEn = page.locator('.members .member-row', { hasText: 'Bardia' }).first();
+	const bardiaTitle = (await bardiaEn.locator('.rank-badges').getAttribute('title')) ?? '';
+	check('English: guest-only person shows Guest', bardiaTitle.includes('Guest'), bardiaTitle);
 	check('no page errors in English run', page.errors.length === 0, page.errors.join(' | '));
 	await page.close();
 }

@@ -466,9 +466,9 @@ mod tests {
 					name: "s".into(),
 					welcome: String::new(),
 					version: String::new(),
-					default_server_group: 0,
-					default_channel_group: 0,
-					default_channel_admin_group: 0,
+					default_server_group: 8,
+					default_channel_group: 8,
+					default_channel_admin_group: 5,
 				},
 				groups: vec![],
 				channel_groups: vec![],
@@ -481,6 +481,9 @@ mod tests {
 		assert_eq!(json["connId"], "a");
 		assert_eq!(json["selfId"], 3);
 		assert_eq!(json["server"]["name"], "s");
+		assert_eq!(json["server"]["defaultServerGroup"], 8);
+		assert_eq!(json["server"]["defaultChannelGroup"], 8);
+		assert_eq!(json["server"]["defaultChannelAdminGroup"], 5);
 		assert!(json["channels"].is_array());
 	}
 
