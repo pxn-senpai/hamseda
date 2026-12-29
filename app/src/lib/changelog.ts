@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.121': {
+    fa: [
+      'کارت‌های ویس چنل از نو طراحی شدند: رنگ جدا برای هر اتاق، توضیح اتاق، تعداد افراد و نوار ظرفیت',
+      'دکمه‌ی «ورود به اتاق» روی هر کارت؛ دیگر لازم نیست دوبار کلیک کنی',
+      'در اتاق‌های خلوت کاشی افراد بزرگ می‌شود و کارت را پر می‌کند',
+      'اتاقی که کسی در آن حرف می‌زند می‌درخشد',
+    ],
+    en: [
+      'Voice rooms redesigned: a colour per room, topic, head count and capacity bar',
+      'A Join button on every card, so no more double-clicking',
+      'In quiet rooms the people tiles grow to fill the card',
+      'A room lights up while someone in it is talking',
+    ],
+  },
   '0.2.120': {
     fa: [
       'باگ نمایش «Guest» به‌عنوان رنک همه‌ی کاربران رفع شد؛ گروه پیش‌فرض سرور دیگر بالاتر از نقش‌های واقعی حساب نمی‌شود',

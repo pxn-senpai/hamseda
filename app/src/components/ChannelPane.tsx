@@ -5,6 +5,7 @@ import {
   Headphones,
   Loader2,
   Lock,
+  LogIn,
   MicOff,
   MoonStar,
   MoreVertical,
@@ -337,7 +338,7 @@ export function ChannelPane({
               const rest = crowded ? users.slice(3) : [];
               const showUsers = uiStyle === 'neo' || openUsers.has(ch.id);
               return (
-                <li key={row.key} className="ch-item" data-depth={row.depth}>
+                <li key={row.key} className={`ch-item tone-${ch.id % 5}${uiStyle === 'neo' && users.some((u) => u.talking) ? ' live' : ''}${uiStyle === 'neo' && !hasSelf && row.category && rows.filter((r) => r.kind === 'channel' && r.category === row.category && !(clientsByChannel.get(r.channel.id) ?? []).some((u) => u.isSelf)).length === 1 ? ' solo' : ''}`} data-depth={row.depth}>
                   <button
                     className={`channel${selectedChannelId === ch.id ? ' selected' : ''}${hasSelf ? ' joined' : ''}`}
                     style={{ paddingInlineStart: 10 + row.depth * 16 }}
@@ -372,8 +373,9 @@ export function ChannelPane({
                       </small>
                     )}
                     {ch.forcedSilence && <VolumeX size={13} className="ch-silence" aria-label={t('forcedSilence')} />}
+                    {uiStyle === 'neo' && !ch.maxClients && users.length > 0 && <small className="count">{formatNumber(users.length, lang)}</small>}
                     {ch.maxClients ? (
-                      <small className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
+                      <small dir="ltr" className={`count${ch.maxClients && users.length >= ch.maxClients ? ' full' : ''}`}>
                         {formatNumber(users.length, lang)}/{formatNumber(ch.maxClients, lang)}
                       </small>
                     ) : null}
@@ -408,7 +410,23 @@ export function ChannelPane({
                       <ChevronDown size={12} />
                     </button>
                   )}
-                  {uiStyle === 'neo' && users.length === 0 && !ch.isSpacer && <p className="ch-empty">{t('roomEmpty')}</p>}
+                  {uiStyle === 'neo' && ch.maxClients ? (
+                    <span className={`ch-cap${users.length >= ch.maxClients ? ' full' : ''}`} aria-hidden="true">
+                      <i style={{ width: `${Math.min(100, (users.length / ch.maxClients) * 100)}%` }} />
+                    </span>
+                  ) : null}
+                  {uiStyle === 'neo' && !ch.isSpacer && (
+                    <div className="ch-sub">
+                      <p className="ch-topic" dir="auto" title={ch.topic || undefined}>{ch.topic}</p>
+                      {hasSelf && <span className="ch-here">{t('youHere')}</span>}
+                    </div>
+                  )}
+                  {uiStyle === 'neo' && users.length === 0 && !ch.isSpacer && (
+                    <p className="ch-empty">
+                      <Volume2 size={28} aria-hidden="true" />
+                      {t('roomEmpty')}
+                    </p>
+                  )}
                   {users.length > 0 && showUsers && (
                     <ul className="channel-users" style={{ paddingInlineStart: 28 + row.depth * 16 }}>
                       {shown.map((u) => (
@@ -539,6 +557,12 @@ export function ChannelPane({
                         </li>
                       )}
                     </ul>
+                  )}
+                  {uiStyle === 'neo' && !ch.isSpacer && !hasSelf && (
+                    <button type="button" className="ch-join" onClick={() => onJoinChannel(ch.id)}>
+                      <span className="cj-ic" aria-hidden="true">{ch.password ? <Lock size={14} /> : <LogIn size={14} />}</span>
+                      {t(ch.password ? 'roomJoinLocked' : 'roomJoin')}
+                    </button>
                   )}
                 </li>
               );
