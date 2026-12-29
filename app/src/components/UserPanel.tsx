@@ -46,7 +46,7 @@ export function UserPanel({ nickname, self, connected = true, channelName, onTog
       </div>
       <div className="user-actions">
         <button
-          className={`icon-btn${micOff ? ' danger' : ''}`}
+          className={`icon-btn mic${micOff ? ' danger' : ''}`}
           onClick={onToggleMic}
           disabled={disabled}
           title={disabled ? t('noSelf') : micOff ? t('unmute') : t('mute')}
@@ -56,7 +56,7 @@ export function UserPanel({ nickname, self, connected = true, channelName, onTog
           {micOff ? <MicOff size={18} /> : <Mic size={18} />}
         </button>
         <button
-          className={`icon-btn${deaf ? ' danger' : ''}`}
+          className={`icon-btn deaf${deaf ? ' danger' : ''}`}
           onClick={onToggleDeaf}
           disabled={disabled}
           title={disabled ? t('noSelf') : deaf ? t('undeafen') : t('deafen')}
@@ -77,6 +77,7 @@ export function UserPanel({ nickname, self, connected = true, channelName, onTog
             aria-label={t('leaveServer')}
           >
             <PhoneOff size={18} />
+            <span className="leave-label">{t('leaveShort')}</span>
           </button>
         )}
       </div>

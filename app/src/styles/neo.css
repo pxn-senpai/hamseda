@@ -1212,3 +1212,34 @@
 .ch-join:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) { .ch-join, .cj-ic { transition: none; } }
 :root[data-ui='neo'] ul.channels > li > ul.channel-users > li .avatar :is(img, svg, canvas) { width: 100%; height: 100%; }
+
+/* ---- User panel: big round controls, the person on one side, Leave set apart ---- */
+.leave-label { display: none; }
+@media (min-width: 681px) {
+  :root[data-ui='neo'] .left-col > .user-panel { gap: 16px; padding: 10px 12px; background: color-mix(in srgb, var(--bg-panel) 92%, transparent); backdrop-filter: blur(14px); box-shadow: 0 18px 44px rgb(0 0 0 / 0.45); }
+  :root[data-ui='neo'] .left-col > .user-panel .user-id { min-width: 0; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-text { min-width: 0; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-text :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-text strong { font-size: 14px; font-weight: 800; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-text small { font-size: 11.5px; color: color-mix(in srgb, var(--accent) 65%, var(--text)); }
+  :root[data-ui='neo'] .left-col > .user-panel .avatar { width: 44px !important; height: 44px !important; }
+  :root[data-ui='neo'] .left-col > .user-panel .avatar-wrap { border-radius: 50%; box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--accent); }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions { display: flex; flex: none; align-items: center; gap: 8px; padding-inline-start: 14px; border-inline-start: 1px solid var(--border); }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--bg-hover); color: var(--text); }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn svg { width: 20px; height: 20px; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn:is(.mic, .deaf):not(:disabled) { background: var(--accent); color: #10130a; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn.danger:not(:disabled) { background: #ff6b8a; color: #1a0a0e; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn.leave { width: auto; padding: 0 18px; border-radius: 99px; background: #e8264d; color: #fff; }
+  :root[data-ui='neo'] .left-col > .user-panel .leave-label { display: inline; font-size: 13px; font-weight: 800; }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn:hover:not(:disabled) { filter: brightness(1.1); }
+  :root[data-ui='neo'] .left-col > .user-panel .user-actions .icon-btn:disabled { opacity: 0.45; }
+}
+/* Under the chat in small windows the card is narrow: smaller buttons, Leave is the icon alone. */
+@media (min-width: 681px) and (max-width: 1100px), (min-width: 681px) and (max-height: 700px) {
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel { gap: 8px; padding: 8px 10px; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .user-actions { gap: 6px; padding-inline-start: 8px; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .user-actions .icon-btn { width: 38px; height: 38px; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .user-actions .icon-btn.leave { width: 38px; padding: 0; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .leave-label { display: none; }
+  :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .avatar { width: 38px !important; height: 38px !important; }
+}
