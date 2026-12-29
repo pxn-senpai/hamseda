@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.120': {
+    fa: [
+      'باگ نمایش «Guest» به‌عنوان رنک همه‌ی کاربران رفع شد؛ گروه پیش‌فرض سرور دیگر بالاتر از نقش‌های واقعی حساب نمی‌شود',
+      'نشان گروه پیش‌فرض سرور کنار نقش‌های دیگر پنهان است و فقط برای اعضای بدون نقش دیگر نمایش داده می‌شود',
+      'نشان گروه کانال پیش‌فرض دیگر نمایش داده نمی‌شود',
+      'اندازه‌ی نشان آیکونی گروه‌ها در لیست اعضای کلاسیک به ۱۸ پیکسل برگشت و نام کاربران دیگر فشرده نمی‌شود',
+    ],
+    en: [
+      'Fixed the bug where "Guest" was shown as every user\'s rank; the server default group no longer outranks explicit roles',
+      'The default server group badge is hidden alongside other roles and only shown for members with no other roles',
+      'The default channel group badge is no longer shown',
+      'Server group icon badges in the classic member list are back to 18px and usernames are no longer squeezed',
+    ],
+  },
   '0.2.119': {
     fa: [
       'سیستم رنک و رول کامل شد: همه‌ی گروه‌های سرور به‌عنوان نقش نمایش داده می‌شوند و آیکون اختیاری است',
