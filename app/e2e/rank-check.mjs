@@ -55,6 +55,16 @@ const shot = async (page, name) => {
 	const miraBadges = miraRow.locator('.rank-badges i');
 	check('Mira has both roles (Admin with icon + VIP without icon)', (await miraBadges.count()) === 2, String(await miraBadges.count()));
 	check('one role badge uses the downloaded icon', (await miraRow.locator('.rank-badges i img').count()) === 1);
+	const iconBadge = miraRow.locator('.rank-badges i:has(> img)').first();
+	const iconBox = await iconBadge.boundingBox();
+	const iconImgBox = await iconBadge.locator('img').boundingBox();
+	const iconBg = await iconBadge.evaluate((el) => getComputedStyle(el).backgroundColor);
+	check('server group icon badge stays 18px', !!iconBox && Math.abs(iconBox.width - 18) < 0.6 && Math.abs(iconBox.height - 18) < 0.6, JSON.stringify(iconBox));
+	check('server group icon image fills the 18px badge', !!iconImgBox && Math.abs(iconImgBox.width - 18) < 0.6 && Math.abs(iconImgBox.height - 18) < 0.6, JSON.stringify(iconImgBox));
+	check('server group icon badge has a transparent background', iconBg === 'rgba(0, 0, 0, 0)', iconBg);
+	const miraNameBox = await miraRow.locator('.m-name').boundingBox();
+	const miraRowBox = await miraRow.boundingBox();
+	check('icon badge does not squeeze the member name', !!miraNameBox && miraNameBox.width >= 16 && !!miraRowBox && miraRowBox.height <= 46, JSON.stringify({ name: miraNameBox, row: miraRowBox }));
 	const badgeTexts = await miraBadges.allInnerTexts();
 	check('a role without an icon falls back to its first letter', badgeTexts.some((t) => t.trim().length > 0), badgeTexts.join('|'));
 	const miraTitle = (await miraRow.locator('.rank-badges').getAttribute('title')) ?? '';
@@ -104,6 +114,8 @@ const shot = async (page, name) => {
 	await page.waitForTimeout(250);
 	check('channel tree shows role badges', (await lobby.locator('.channel-users .rank-badges').count()) >= 2);
 	check('channel tree shows channel role badges', (await lobby.locator('.channel-users .chg-badge').count()) >= 2);
+	const chIconBox = await lobby.locator('.channel-users .rank-badges i:has(> img)').first().boundingBox();
+	check('channel tree icon badge stays 18px', !!chIconBox && Math.abs(chIconBox.width - 18) < 0.6 && Math.abs(chIconBox.height - 18) < 0.6, JSON.stringify(chIconBox));
 	await shot(page, 'rank-channels-classic');
 
 	// optional talk-power sorting
@@ -153,6 +165,11 @@ const shot = async (page, name) => {
 	check('neo: Mira row is shown', (await miraRow.count()) === 1);
 	check('neo: role badges are shown', (await miraRow.locator('.rank-badges i').count()) === 2, String(await miraRow.locator('.rank-badges i').count()));
 	check('neo: role without icon shows its letter', (await miraRow.locator('.rank-badges i').allInnerTexts()).some((t) => t.trim().length > 0));
+	const neoIcon = miraRow.locator('.rank-badges i:has(> img)').first();
+	const neoIconBox = await neoIcon.boundingBox();
+	const neoImgBox = await neoIcon.locator('img').boundingBox();
+	check('neo: icon badge stays 17px', !!neoIconBox && Math.abs(neoIconBox.width - 17) < 0.6 && Math.abs(neoIconBox.height - 17) < 0.6, JSON.stringify(neoIconBox));
+	check('neo: icon image fills the badge', !!neoImgBox && Math.abs(neoImgBox.width - 17) < 0.6 && Math.abs(neoImgBox.height - 17) < 0.6, JSON.stringify(neoImgBox));
 	check('neo: channel role badge is shown', (await miraRow.locator('.chg-badge').count()) === 1);
 	check('neo: talk request is shown', (await mp.locator('.mp-row', { hasText: 'Nika' }).first().locator('.tp-request').count()) === 1);
 	check('neo: role badges appear for several members', (await mp.locator('.mp-row .rank-badges').count()) >= 4);
