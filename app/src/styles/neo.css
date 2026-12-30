@@ -93,6 +93,37 @@
   :root[data-ui='neo'] .rail-item .rail-status { position: static; width: 8px; height: 8px; border: 0; }
   :root[data-ui='neo'] .rail-item.dm .rail-letter { display: inline; }
 
+  /* Top bar: floating glass pill. Logo, servers and "+" sit inside it. */
+  :root[data-ui='neo'] .shell:has(> .rail) { grid-template-rows: 80px minmax(0, 1fr); }
+  :root[data-ui='neo'] .shell > .rail {
+    height: 56px;
+    margin: 14px 18px 0;
+    padding: 0 8px 0 10px;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--bg-panel) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+    align-items: center;
+  }
+  :root[data-ui='neo'] .rail-group-top { padding-inline-end: 10px; margin-inline-end: 4px; }
+  :root[data-ui='neo'] .rail-item.home {
+    width: 40px; height: 40px; border-radius: 50%; padding: 0; justify-content: center;
+    background: var(--accent); color: var(--accent-text);
+  }
+  :root[data-ui='neo'] .rail-item.home svg { width: 19px; height: 19px; }
+  :root[data-ui='neo'] .rail-item:not(.home):not(.add) {
+    height: 40px; border-radius: 99px; padding: 0 14px 0 12px; background: transparent; color: var(--text-muted);
+  }
+  :root[data-ui='neo'] .rail-item:not(.home):not(.add) .rail-status { width: 8px; height: 8px; margin-inline-end: 6px; }
+  :root[data-ui='neo'] .rail-item.active:not(.home) {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  :root[data-ui='neo'] .rail-item.add { width: 40px; height: 40px; border-radius: 50%; background: var(--bg-hover); color: var(--text); }
+
   /* Rooms area. */
   :root[data-ui='neo'] .left-col {
     grid-column: 1;
@@ -663,13 +694,15 @@
 /* ---- Members panel (new look, desktop) ---- */
 @media (min-width: 681px) {
   :root[data-ui='neo'] .mp-fab {
-    position: fixed; top: 15px; inset-inline-end: 24px; z-index: 30; display: flex; align-items: center; gap: 8px;
-    border: 1px solid var(--border); background: var(--bg-panel); color: var(--text); border-radius: 99px;
-    padding: 7px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+    position: fixed; top: 20px; inset-inline-end: 26px; z-index: 30; display: flex; align-items: center; gap: 8px;
+    height: 44px; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 99px;
+    background: color-mix(in srgb, var(--bg-panel) 72%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.4); color: var(--text);
+    padding: 0 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   :root[data-ui='neo'] .mp-fab.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   .mp {
-    position: fixed; top: 76px; bottom: 16px; inset-inline-start: 16px; width: min(316px, calc(100vw - var(--neo-chat) - 32px)); z-index: 31;
+    position: fixed; top: 92px; bottom: 16px; inset-inline-start: 16px; width: min(316px, calc(100vw - var(--neo-chat) - 32px)); z-index: 31;
     background: var(--bg-chat); border: 1px solid var(--border); border-radius: 22px; color: var(--text);
     display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.55);
     font-family: inherit;
