@@ -1,6 +1,18 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.122': {
+    fa: [
+      'پنل کاربر نو طراحی شد: دکمه‌های گرد بزرگ‌تر و دکمه‌ی «خروج» با برچسب',
+      'نوار بالا به شکل یک کپسول شیشه‌ای شناور در آمد',
+      'دکمه‌ی اعضا هم با همان ظاهر کپسول شد',
+    ],
+    en: [
+      'User panel redesigned: larger round controls and a labelled Leave button',
+      'The top bar is now a floating glass pill',
+      'The members button matches the new top bar',
+    ],
+  },
   '0.2.121': {
     fa: [
       'کارت‌های ویس چنل از نو طراحی شدند: رنگ جدا برای هر اتاق، توضیح اتاق، تعداد افراد و نوار ظرفیت',
