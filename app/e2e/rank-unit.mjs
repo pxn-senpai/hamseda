@@ -69,6 +69,22 @@ const clients = [
 ];
 assert.deepEqual(sortClientsByTalkPower(clients).map((c) => c.nickname), ['Bob', 'Amy', 'Cat', 'Zed']);
 
+// Real TeaSpeak server shape (observed on a live TeaSpeak 1.5.6 server): many groups with
+// decorative names, the default group is not the lowest sort id, and clients carry many ids.
+const teaSpeakGroups = [
+  { id: 15, name: ' ━ MANAGMENT━', sortId: 10, iconId: 0 },
+  { id: 316, name: '┃● ꜰᴏᴜɴᴅᴇʀ', sortId: 10, iconId: 586481388 },
+  { id: 341, name: '┃● ʜᴇʟᴘᴇʀ', sortId: 15, iconId: 3505838841 },
+  { id: 29, name: '┃● Mαʟe Memвer', sortId: 38, iconId: 3485613277 },
+  { id: 20, name: '┃● New Memвer', sortId: 38, iconId: 1899213550 },
+];
+assert.deepEqual(rankGroups(teaSpeakGroups, 20).map((g) => g.id), [15, 316, 341, 29, 20], 'default group is last whatever its sort id');
+assert.deepEqual(clientRoles([51, 54, 29, 315, 53, 341], teaSpeakGroups, 20).map((g) => g.id), [341, 29], 'known explicit roles win, highest first');
+assert.deepEqual(clientRoles([20], teaSpeakGroups, 20).map((g) => g.id), [20], 'default-only guest still shows the server default group');
+assert.deepEqual(clientRoles([999, 1000], teaSpeakGroups, 20).map((g) => g.id), [], 'group ids missing from the group list are ignored');
+assert.deepEqual(clientRoles([341, 20], [], 20).map((g) => g.id), [], 'an empty group list leaves every member without roles');
+assert.equal(rankInitial(' ━━━━━━━━━ '), '?', 'decorative-only group names fall back to ?');
+
 // Role colour overrides are keyed by server id + group id, with legacy name fallback.
 const store = new Map();
 globalThis.localStorage = {
