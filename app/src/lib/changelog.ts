@@ -1,6 +1,16 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.123': {
+    fa: [
+      'نمایش رنک‌ها و نقش‌های کاربران در سرورهای TeaSpeak درست شد؛ فهرست گروه‌های سرور دیگر به‌خاطر مقدار نام‌گذاری ناشناخته دور ریخته نمی‌شود',
+      'اپ دسکتاپ حالا از نسخه‌ی وصله‌شده‌ی کتابخانه‌ی ts-bookkeeping استفاده می‌کند، همان‌طور که هسته از قبل استفاده می‌کرد',
+    ],
+    en: [
+      'Fixed user ranks and roles on TeaSpeak servers; the server group list is no longer dropped because of an unknown naming mode value',
+      'The desktop app now links the patched ts-bookkeeping library, matching what the core already used',
+    ],
+  },
   '0.2.122': {
     fa: [
       'پنل کاربر نو طراحی شد: دکمه‌های گرد بزرگ‌تر و دکمه‌ی «خروج» با برچسب',
