@@ -1,12 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bot, Hand, Headphones, Hash, MessageCircle, Mic, MicOff, MoonStar, Star, Volume2, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Bot, Hand, Headphones, Hash, MessageCircle, Mic, MicOff, MoonStar, Palette, Star, Volume2, X } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client, Group } from '../types';
-import { clientChannelRole, clientRoles, formatNumber, rankInitial, roleColor, sortGroupsByRank } from '../lib/util';
-import { getRoleColorOverride } from '../lib/tags';
+import { cleanRoleName, clientChannelRole, clientRoles, formatNumber, groupIconSrc, rankInitial, roleColor, sortGroupsByRank } from '../lib/util';
+import { displayRoleColor, useRoleColors } from '../lib/roleColors';
+import { setRoleColorOverride } from '../lib/tags';
 import { ClientAvatar } from './ClientAvatar';
 import { loadProfile } from '../lib/profile';
 import { bannerCss } from '../lib/banners';
+import { Popover } from './Popover';
+import { RoleColorSwatches } from './RankBadges';
 
 interface Props {
   client: Client;
@@ -23,6 +26,8 @@ interface Props {
   /** Server group icons by icon id (data URLs). */
   groupIcons?: Record<number, string>;
   channelName: string;
+  /** Talk power needed to speak in this person's channel, when the server says. */
+  neededTalkPower?: number;
   isBot: boolean;
   /** The person is in the channel we are in. */
   sameChannel: boolean;
@@ -37,7 +42,7 @@ interface Props {
   onClose: () => void;
 }
 
-const WIDTH = 300;
+const WIDTH = 360;
 
 /** A stable number for a person, from their TeamSpeak identity (the same on every server).
  *  Clients without an identity (for example ServerQuery) show their session id instead. */
@@ -55,7 +60,7 @@ export function userNumber(client: Client): string {
 const GAP = 10;
 const EDGE = 8;
 
-/** The user panel: a card with a person's status, channel, last private message and actions. */
+/** The user panel: a card with a person's status, roles, channel, talk power and actions. */
 export function ProfileCard({
   client,
   groups,
@@ -65,6 +70,7 @@ export function ProfileCard({
   serverId = '',
   groupIcons = {},
   channelName,
+  neededTalkPower,
   isBot,
   sameChannel,
   lastPrivate,
@@ -75,32 +81,43 @@ export function ProfileCard({
   onClose,
 }: Props) {
   const { t, lang } = useSettings();
+  useRoleColors();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [paletteAnchor, setPaletteAnchor] = useState<HTMLElement | null>(null);
 
   // Open to the side of the row that has room, then keep the card inside the window.
   useLayoutEffect(() => {
-    const height = ref.current?.offsetHeight ?? 320;
+    const height = ref.current?.offsetHeight ?? 380;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const width = Math.min(WIDTH, vw - EDGE * 2);
     let left = anchor.right + GAP;
-    if (left + WIDTH > vw - EDGE) left = anchor.left - WIDTH - GAP;
-    left = Math.max(EDGE, Math.min(left, vw - WIDTH - EDGE));
+    if (left + width > vw - EDGE) left = anchor.left - width - GAP;
+    left = Math.max(EDGE, Math.min(left, vw - width - EDGE));
     const top = Math.max(EDGE, Math.min(anchor.top, vh - height - EDGE));
     setPos({ left, top });
   }, [anchor]);
 
   // Close on Escape, on a click outside, or when the window resizes.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.pop')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onClose();
     };
-    window.addEventListener('keydown', onKey);
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.('.pop')) return;
+      if (ref.current && !ref.current.contains(target as Node)) onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
     window.addEventListener('mousedown', onDown);
     window.addEventListener('resize', onClose);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('resize', onClose);
     };
@@ -111,9 +128,15 @@ export function ProfileCard({
 
   const sortedGroups = sortGroupsByRank(groups);
   const roles = clientRoles(client.groupIds, sortedGroups, defaultServerGroup);
+  const topRole = roles[0];
+  const topColor = displayRoleColor(serverId, topRole, sortedGroups) ?? 'var(--accent)';
   const sortedChannelGroups = sortGroupsByRank(channelGroups);
   const channelRole = clientChannelRole(client.channelGroupId, sortedChannelGroups, defaultChannelGroup);
-  const roleTint = (g: Group) => getRoleColorOverride(serverId, g.id, g.name) ?? roleColor(g, sortedGroups);
+  const roleTint = (g: Group) => displayRoleColor(serverId, g, sortedGroups) ?? roleColor(g, sortedGroups);
+  const banner = (isSelf && bannerCss(loadProfile().banner)) || `linear-gradient(120deg, ${topColor}, color-mix(in srgb, ${topColor} 30%, var(--bg-modal)))`;
+  const meterMax = Math.max(60, neededTalkPower ?? 0);
+  const meterWidth = `${Math.min(100, Math.round(((client.talkPower ?? 0) / meterMax) * 100))}%`;
+  const hasFlags = client.talking || client.away || client.inputMuted || client.outputMuted || client.isTalker || client.isPrioritySpeaker || client.talkPowerRequest;
 
   return (
     <div
@@ -123,14 +146,7 @@ export function ProfileCard({
       ref={ref}
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, visibility: pos ? 'visible' : 'hidden' }}
     >
-      <div
-        className="profile-banner"
-        style={{
-          background:
-            (isSelf && bannerCss(loadProfile().banner)) ||
-            'linear-gradient(135deg, var(--accent), var(--accent-2))',
-        }}
-      />
+      <div className="profile-banner" style={{ background: banner }} />
       <button type="button" className="profile-close" aria-label={t('closeLabel')} title={t('closeLabel')} onClick={onClose}>
         <X size={15} />
       </button>
@@ -149,71 +165,162 @@ export function ProfileCard({
             </span>
           )}
         </h3>
+        <div className="profile-statusline">
+          <span className={`profile-dot ${client.talking ? 'talk' : status}`} aria-hidden="true" />
+          <span>{client.talking ? t('memTalking') : t(status === 'away' ? 'away' : 'online')}</span>
+          <span className="profile-sep">·</span>
+          <span className="profile-channel-name">{channelName || '—'}</span>
+        </div>
 
         {roles.length > 0 && (
-          <div className="profile-roles">
-            <small className="profile-roles-title">{t('ranks')}</small>
-            {roles.map((g) => (
-              <span key={g.id} className="role-chip">
-                {g.iconId && groupIcons[g.iconId] ? (
-                  <img className="role-icon" src={groupIcons[g.iconId]} alt="" />
-                ) : (
-                  <i style={{ background: roleTint(g) }}>{rankInitial(g.name)}</i>
-                )}
-                {g.name}
-              </span>
-            ))}
+          <div className="profile-block">
+            <div className="profile-block-label">
+              <span>{t('ranks')}</span>
+              {topRole && (
+                <button
+                  type="button"
+                  className="profile-color-btn"
+                  aria-haspopup="dialog"
+                  aria-expanded={paletteAnchor !== null}
+                  onClick={(e) => {
+                    const anchorEl = e.currentTarget;
+                    setPaletteAnchor((cur) => (cur ? null : anchorEl));
+                  }}
+                >
+                  <Palette size={13} /> {t('roleColor')}
+                </button>
+              )}
+            </div>
+            <div className="profile-roles">
+              {roles.map((g, i) => {
+                const c = roleTint(g);
+                const icon = groupIconSrc(groupIcons, g.iconId);
+                const defaultOnly = roles.length === 1 && g.id === defaultServerGroup;
+                const primary = i === 0 && roles.length > 1;
+                return (
+                  <span
+                    key={g.id}
+                    className={`profile-role${defaultOnly ? ' muted' : ''}`}
+                    style={{ '--rc': c } as CSSProperties}
+                  >
+                    <i>{icon ? <img src={icon} alt="" /> : rankInitial(g.name)}</i>
+                    <b>{cleanRoleName(g.name)}</b>
+                    {primary && <small className="profile-role-tag">{t('primaryRoleTag')}</small>}
+                    {g.id === defaultServerGroup && <small className="profile-role-tag">{t('defaultRoleTag')}</small>}
+                  </span>
+                );
+              })}
+            </div>
+            {paletteAnchor && topRole && (
+              <Popover
+                anchor={paletteAnchor}
+                onClose={() => setPaletteAnchor(null)}
+                label={`${t('roleDisplayColor')} ${cleanRoleName(topRole.name)}`}
+                className="palette-pop"
+              >
+                <h4>
+                  <span>
+                    {t('roleDisplayColor')} «{cleanRoleName(topRole.name)}»
+                  </span>
+                </h4>
+                <RoleColorSwatches
+                  roleName={topRole.name}
+                  current={roleTint(topRole)}
+                  onPick={(color) => setRoleColorOverride(serverId, topRole.id, color, topRole.name)}
+                />
+                <div className="pop-note">{t('roleColorLocalHint')}</div>
+                <div className="pop-foot">
+                  <button
+                    type="button"
+                    className="pop-link"
+                    onClick={() => setRoleColorOverride(serverId, topRole.id, null, topRole.name)}
+                  >
+                    {t('resetColor')}
+                  </button>
+                </div>
+              </Popover>
+            )}
           </div>
         )}
 
         {channelRole && (
-          <div className="profile-roles profile-channel-role">
-            <small className="profile-roles-title">{t('channelRole')}</small>
-            <span className="role-chip">
-              {channelRole.iconId && groupIcons[channelRole.iconId] ? (
-                <img className="role-icon" src={groupIcons[channelRole.iconId]} alt="" />
-              ) : (
-                <i style={{ background: roleColor(channelRole, sortedChannelGroups) }}>{rankInitial(channelRole.name)}</i>
-              )}
-              {channelRole.name}
-            </span>
+          <div className="profile-block profile-channel-role">
+            <div className="profile-block-label">
+              <span>{t('channelRole')}</span>
+            </div>
+            <div className="profile-roles">
+              <span className="profile-role chan">
+                <i>
+                  {groupIconSrc(groupIcons, channelRole.iconId) ? (
+                    <img src={groupIconSrc(groupIcons, channelRole.iconId)} alt="" />
+                  ) : (
+                    rankInitial(channelRole.name)
+                  )}
+                </i>
+                <b>{channelRole.name}</b>
+              </span>
+            </div>
           </div>
         )}
 
-        {(client.inputMuted || client.outputMuted || client.away || client.isTalker || client.isPrioritySpeaker || client.talkPowerRequest) && (
-          <div className="profile-chips">
-            {client.inputMuted && (
-              <span className="chip bad">
-                <MicOff size={13} /> {t('mute')}
-              </span>
-            )}
-            {client.outputMuted && (
-              <span className="chip bad">
-                <Headphones size={13} /> {t('deafen')}
-              </span>
-            )}
-            {client.away && (
-              <span className="chip warn">
-                <MoonStar size={13} /> {t('away')}
-              </span>
-            )}
-            {client.isTalker && (
-              <span className="chip good">
-                <Mic size={13} /> {t('talker')}
-              </span>
-            )}
-            {client.isPrioritySpeaker && (
-              <span className="chip good">
-                <Star size={13} /> {t('prioritySpeaker')}
-              </span>
-            )}
-            {client.talkPowerRequest && (
-              <span className="chip warn" title={client.talkPowerRequestMessage}>
-                <Hand size={13} /> {t('talkRequested')}
+        <div className="profile-block profile-talk">
+          <div className="profile-block-label">
+            <span>{t('talkPower')}</span>
+            {neededTalkPower !== undefined && neededTalkPower > 0 && (
+              <span className="profile-hint">
+                {formatNumber(neededTalkPower, lang)} {t('talkPowerNeededShort')}
               </span>
             )}
           </div>
-        )}
+          <div className="profile-meter">
+            <div className="profile-meter-bar">
+              <i style={{ width: meterWidth }} />
+            </div>
+            <b>{formatNumber(client.talkPower ?? 0, lang)}</b>
+          </div>
+          <div className="profile-flags">
+            {client.talking && (
+              <span className="p-flag good">
+                <Volume2 size={12} /> {t('memTalking')}
+              </span>
+            )}
+            {client.away && (
+              <span className="p-flag warn">
+                <MoonStar size={12} /> {t('away')}
+              </span>
+            )}
+            {client.inputMuted && (
+              <span className="p-flag">
+                <MicOff size={12} /> {t('mute')}
+              </span>
+            )}
+            {client.outputMuted && (
+              <span className="p-flag">
+                <Headphones size={12} /> {t('deafen')}
+              </span>
+            )}
+            {client.isTalker && (
+              <span className="p-flag good">
+                <Mic size={12} /> {t('talker')}
+              </span>
+            )}
+            {client.isPrioritySpeaker && (
+              <span className="p-flag good">
+                <Star size={12} /> {t('prioritySpeaker')}
+              </span>
+            )}
+            {client.talkPowerRequest ? (
+              <span className="p-flag warn" title={client.talkPowerRequestMessage}>
+                <Hand size={12} /> {t('talkRequestYes')}
+              </span>
+            ) : (
+              <span className="p-flag">
+                <Hand size={12} /> {t('talkRequestNone')}
+              </span>
+            )}
+            {!hasFlags && !client.talkPowerRequest && <span className="p-flag">{t('noSpecialFlags')}</span>}
+          </div>
+        </div>
 
         {client.awayMessage && <p className="profile-quote">{client.awayMessage}</p>}
 
@@ -226,21 +333,11 @@ export function ProfileCard({
               {sameChannel && !isSelf && <span className="chip good">{t('inYourChannel')}</span>}
             </span>
           </div>
-          {client.talkPower !== undefined && (
-            <div className="profile-field">
-              <span className="profile-label">{t('talkPower')}</span>
-              <span className="profile-value" dir="ltr">
-                <Mic size={14} />
-                <bdi>{formatNumber(client.talkPower, lang)}</bdi>
-              </span>
-            </div>
-          )}
           {client.databaseId !== undefined && (
-            <div className="profile-field">
+            <div className="profile-field profile-id">
               <span className="profile-label">{t('profileDbId')}</span>
               <span className="profile-value" dir="ltr">
-                <Hash size={14} />
-                <bdi>{client.databaseId}</bdi>
+                <bdi>#{client.databaseId}</bdi>
               </span>
             </div>
           )}
@@ -281,4 +378,3 @@ export function ProfileCard({
     </div>
   );
 }
-

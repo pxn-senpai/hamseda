@@ -112,10 +112,19 @@ for (const ui of ['classic', 'neo']) {
 
 	// ---- Role colour by keyboard ----
 	if (ui === 'neo') await page.locator('.mp-fab').click();
-	const colour = page.locator('.role-color-btn').first();
+	// Target a role section that always has people, so a random talker moving sections cannot
+	// swap the button under the test.
+	const secSel = ui === 'neo' ? '.mp-sec' : '.mem-sec';
+	const titleSel = ui === 'neo' ? '.mp-sec-title' : '.mem-title';
+	const colour = page
+		.locator(secSel)
+		.filter({ has: page.locator(titleSel, { hasText: /^MANAGEMENT$/ }) })
+		.locator('.role-color-btn')
+		.first();
 	await colour.focus();
 	await page.keyboard.press('Enter');
 	await page.locator('.swatch-row').waitFor();
+	await page.waitForTimeout(200);
 	await page.keyboard.press('Escape');
 	await page.waitForTimeout(200);
 	check(`${ui}: role colour opens by keyboard and focus returns`, (await page.locator('.swatch-row').count()) === 0 && (await colour.evaluate((el) => el === document.activeElement)));
@@ -131,7 +140,7 @@ for (const ui of ['classic', 'neo']) {
 	await page.waitForTimeout(300);
 	check('widening the window ends the drawer', (await page.locator('.members[role="dialog"]').count()) === 0);
 	// A trap would wrap from the first control of the list back to its last one.
-	await page.locator('.members button').first().focus();
+	await page.locator('.members .mem-search input').focus();
 	await page.keyboard.press('Shift+Tab');
 	check('Tab is free again', await active(page, () => !document.activeElement.closest('.members')));
 	await page.context().close();

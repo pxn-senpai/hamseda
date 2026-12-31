@@ -22,6 +22,7 @@ import './styles/settings-glass.css';
 import './styles/overlay.css';
 import './styles/a11y.css';
 import './styles/neo.css';
+import './styles/rank.css';
 import { SettingsProvider } from './settings';
 import { LiveWallpaper } from './components/LiveWallpaper';
 import { App } from './App';

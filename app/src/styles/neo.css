@@ -452,7 +452,7 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 14px;
   max-height: 210px; overflow-y: auto; overscroll-behavior: contain;
 }
-:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users > li.more-users { display: none; }
+:root[data-ui='neo'] ul.channels > li:has(> .channel.joined) > .channel-users > li.more-users { display: flex; }
 /* Every room card is the same size in its row. */
 :root[data-ui='neo'] ul.channels { align-items: stretch; }
 :root[data-ui='neo'] .more-users { position: relative; list-style: none; padding: 4px 0 2px; }
@@ -485,7 +485,7 @@
 :root[data-ui='neo'] ul.channels .channel-users > li:has(.avatar.talking) {
   background: color-mix(in srgb, var(--accent) 10%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
-:root[data-ui='neo'] ul.channels .channel-users > li:has(.avatar.talking) .u-name { color: var(--accent) !important; }
+:root[data-ui='neo'] ul.channels .channel-users > li:has(.avatar.talking) .u-name { font-weight: 700; }
 :root[data-ui='neo'] ul.channels .channel-users .u-main { gap: 6px; }
 :root[data-ui='neo'] ul.channels .channel-users .rank-badges { margin-inline-start: 4px; }
 :root[data-ui='neo'] ul.channels .channel-users .rank-badges i { width: 18px; height: 18px; border-radius: 6px; }
@@ -702,7 +702,7 @@
   }
   :root[data-ui='neo'] .mp-fab.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   .mp {
-    position: fixed; top: 92px; bottom: 16px; inset-inline-start: 16px; width: min(316px, calc(100vw - var(--neo-chat) - 32px)); z-index: 31;
+    position: fixed; top: 92px; bottom: 16px; inset-inline-start: 16px; width: min(360px, calc(100vw - var(--neo-chat) - 32px)); z-index: 31;
     background: var(--bg-chat); border: 1px solid var(--border); border-radius: 22px; color: var(--text);
     display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.55);
     font-family: inherit;
@@ -747,7 +747,7 @@
 
 /* The panel makes room for itself only where the rooms still fit beside it; below that it floats over them. */
 @media (min-width: 1200px) {
-  :root[data-ui='neo'][data-members='open'] .left-col { padding-inline-start: 344px; }
+  :root[data-ui='neo'][data-members='open'] .left-col { padding-inline-start: 388px; }
 }
 @media (min-width: 681px) {
   /* Room for the members button at the end of the top bar. */

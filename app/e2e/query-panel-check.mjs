@@ -75,7 +75,7 @@ const shot = async (page, name) => {
 	check('no raw client_* headers', !clientHeaders.some((h) => h.startsWith('client_')), clientHeaders.filter((h) => h.startsWith('client_')).join('|'));
 	check('client rows loaded', (await rowCount(page)) === 9, String(await rowCount(page)));
 	const miraRow = page.locator('.query-table tbody tr', { hasText: 'Mira' }).first();
-	check('group ids are shown as Persian group names', (await miraRow.innerText()).includes('مدیر'));
+	check('group ids are shown as role names', (await miraRow.innerText()).includes('FOUNDER') && (await miraRow.innerText()).includes('MANAGEMENT'));
 	check('boolean columns are Persian', (await page.locator('.query-table tbody tr', { hasText: 'Dariush' }).first().innerText()).includes('بله'));
 	await shot(page, 'query-clients-fa-dark');
 
@@ -161,44 +161,76 @@ const shot = async (page, name) => {
 	check('channel flags are Persian', (await page.locator('.query-table tbody tr', { hasText: 'حمله ۲' }).first().innerText()).includes('بله'));
 	await shot(page, 'query-channels-fa-dark');
 
-	// ---- groups ----
+	// ---- groups: list, editor, create, members, permissions, delete ----
 	await tab(page, 'نقش‌های سرور').click();
-	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.locator('.qp-group-row').first().waitFor();
 	await page.waitForTimeout(250);
-	const groupHeaders = await headers(page);
-	check('group columns are Persian', ['شناسه‌ی نقش', 'نام', 'نوع', 'شناسه‌ی آیکون', 'ذخیره در دیتابیس', 'ترتیب'].every((h) => groupHeaders.includes(h)), groupHeaders.join('|'));
-	check('group type is Persian', (await page.locator('.query-table tbody tr', { hasText: 'مدیر' }).first().innerText()).includes('عادی'));
+	const groupRow = (name) => page.locator('.qp-group-row', { hasText: name }).first();
+	const groupRows = await page.locator('.qp-group-row').allInnerTexts();
+	check('server groups are listed in rank order', groupRows.findIndex((r) => r.includes('FOUNDER')) < groupRows.findIndex((r) => r.includes('MANAGEMENT')) && groupRows.findIndex((r) => r.includes('MANAGEMENT')) < groupRows.findIndex((r) => r.includes('MANAGER')), groupRows.join('|').slice(0, 200));
+	check('the default group is pinned last and tagged', groupRows.at(-1).includes('New Member') && groupRows.at(-1).includes('پیش‌فرض سرور'), groupRows.at(-1));
+	check('group rows show raw name, ids and member count', (await groupRow('FOUNDER').innerText()).includes('sgid 316') && (await groupRow('FOUNDER').innerText()).includes('sortid 9') && (await groupRow('FOUNDER').innerText()).includes('عضو'));
+	check('group rows show a role chip', (await groupRow('FOUNDER').locator('.role-chip').count()) === 1);
+	check('the first group cannot move up', await groupRow('FOUNDER').locator('.qp-move.up').isDisabled());
+	check('the default group cannot be reordered', (await groupRow('New Member').locator('.qp-move.up').isDisabled()) && (await groupRow('New Member').locator('.qp-move.down').isDisabled()));
 	await shot(page, 'query-groups-fa-dark');
+
+	// editor shows fields and live preview
+	await groupRow('FOUNDER').click();
+	await page.waitForTimeout(200);
+	check('the editor opens for the selected group', (await page.locator('.qp-group-edit').innerText()).includes('ویرایش نقش') && (await page.locator('.qp-group-edit input').first().inputValue()) === '┃● FOUNDER');
+	check('the live preview shows the role chip', (await page.locator('.qp-prev .role-chip').count()) >= 1);
+	check('the colour grid has six role swatches', (await page.locator('.qp-group-edit .role-swatch').count()) === 6);
+
+	// search the group list
+	await page.locator('.qp-group-search input').fill('manage');
+	await page.waitForTimeout(200);
+	check('group search filters rows by clean name', (await page.locator('.qp-group-row').count()) === 2, String(await page.locator('.qp-group-row').count()));
+	await page.locator('.qp-group-search input').fill('');
+	await page.waitForTimeout(200);
+
+	// reorder with ▲▼
+	await groupRow('FOUNDER').locator('.qp-move.down').click();
+	await page.waitForTimeout(400);
+	check('moving a role down updates the order', (await page.locator('.query-notice').innerText()).includes('ترتیب نمایش به‌روز شد'));
+	const afterMove = await page.locator('.qp-group-row').allInnerTexts();
+	check('the moved role now comes after MANAGEMENT', afterMove.findIndex((r) => r.includes('MANAGEMENT')) < afterMove.findIndex((r) => r.includes('FOUNDER')), afterMove.join('|').slice(0, 160));
+	check('the sort ids were swapped', (await groupRow('MANAGEMENT').innerText()).includes('sortid 9') && (await groupRow('FOUNDER').innerText()).includes('sortid 10'), (await groupRow('MANAGEMENT').innerText()) + ' | ' + (await groupRow('FOUNDER').innerText()));
+	await groupRow('FOUNDER').locator('.qp-move.up').click();
+	await page.waitForTimeout(400);
+	check('moving it back restores the original order', (await page.locator('.qp-group-row').first().innerText()).includes('FOUNDER'));
 
 	// create group
 	await page.locator('.query-group-form input').fill('پشتیبان');
 	await page.getByRole('button', { name: 'ساخت نقش', exact: true }).click();
-	await page.waitForTimeout(300);
-	check('creating a group works', (await page.locator('.query-table tbody tr', { hasText: 'پشتیبان' }).count()) === 1);
+	await page.waitForTimeout(500);
+	check('creating a group works', (await page.locator('.qp-group-row', { hasText: 'پشتیبان' }).count()) === 1);
 	check('create group shows a Persian notice', (await page.locator('.query-notice').innerText()).includes('نقش ساخته شد'));
 
 	// members of the new group
-	const backup = page.locator('.query-table tbody tr', { hasText: 'پشتیبان' }).first();
-	await backup.getByRole('button', { name: 'اعضا', exact: true }).click();
+	await groupRow('پشتیبان').click();
+	await page.waitForTimeout(150);
+	await page.locator('.qp-group-edit').getByRole('button', { name: 'اعضا', exact: true }).click();
 	await page.waitForTimeout(250);
 	check('members panel opens with a Persian empty state', (await page.locator('.query-members').innerText()).includes('این نقش عضوی ندارد'));
 	await page.locator('.query-members .icon-btn').click();
 
 	// view permissions of the new group
-	await backup.getByRole('button', { name: 'دیدن دسترسی‌ها', exact: true }).click();
+	await page.locator('.qp-group-edit').getByRole('button', { name: 'دیدن دسترسی‌ها', exact: true }).click();
 	await page.waitForTimeout(300);
 	check('view permissions switches to the permissions tab', (await tab(page, 'دسترسی‌ها').getAttribute('aria-selected')) === 'true');
 	check('new group has no permissions yet', (await page.locator('.query-empty').innerText()).includes('دسترسی‌ای پیدا نشد'));
 
 	// delete the new group
 	await tab(page, 'نقش‌های سرور').click();
-	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.locator('.qp-group-row').first().waitFor();
 	await page.waitForTimeout(250);
-	const backup2 = page.locator('.query-table tbody tr', { hasText: 'پشتیبان' }).first();
-	await backup2.getByRole('button', { name: 'حذف نقش', exact: true }).click();
-	await backup2.getByRole('button', { name: 'برای حذف نقش دوباره بزن', exact: true }).click();
-	await page.waitForTimeout(300);
-	check('deleting a group works', (await page.locator('.query-table tbody tr', { hasText: 'پشتیبان' }).count()) === 0);
+	await groupRow('پشتیبان').click();
+	await page.waitForTimeout(150);
+	await page.locator('.qp-group-edit').getByRole('button', { name: 'حذف نقش', exact: true }).click();
+	await page.locator('.qp-group-edit').getByRole('button', { name: 'برای حذف نقش دوباره بزن', exact: true }).click();
+	await page.waitForTimeout(400);
+	check('deleting a group works', (await page.locator('.qp-group-row', { hasText: 'پشتیبان' }).count()) === 0);
 
 	// ---- channel groups ----
 	await tab(page, 'نقش‌های کانال').click();
@@ -228,25 +260,24 @@ const shot = async (page, name) => {
 	await page.waitForTimeout(300);
 	check('deleting a channel group works', (await page.locator('.query-table tbody tr', { hasText: 'مهمان ویژه' }).count()) === 0);
 
-	// ---- group management: edit, copy, defaults, icon preview ----
+	// ---- group management: edit, copy, defaults, live preview ----
 	await tab(page, 'نقش‌های سرور').click();
-	await page.locator('.query-table tbody tr').first().waitFor();
+	await page.locator('.qp-group-row').first().waitFor();
 	await page.waitForTimeout(250);
-	check('group icon preview is shown', (await page.locator('.qp-icon-preview-wrap').count()) >= 1);
+	check('live preview is shown in the editor', (await page.locator('.qp-prev').count()) === 1);
 	check('default groups panel is shown', (await page.locator('.query-defaults').innerText()).includes('گروه‌های پیش‌فرض سرور'));
-	const adminRow = page.locator('.query-table tbody tr', { hasText: 'مدیر' }).first();
-	await adminRow.getByRole('button', { name: 'ویرایش', exact: true }).click();
-	await page.locator('.query-group-dialog').waitFor();
-	await page.locator('.query-group-dialog input').nth(1).fill('5');
-	await page.getByRole('button', { name: 'ذخیره‌ی تغییرات', exact: true }).click();
+	await groupRow('MANAGER').click();
+	await page.waitForTimeout(150);
+	await page.locator('.qp-group-edit input').nth(1).fill('5');
+	await page.locator('.qp-group-edit').getByRole('button', { name: 'ذخیره‌ی تغییرات', exact: true }).click();
 	await page.waitForTimeout(400);
-	check('editing a group updates it', (await page.locator('.query-notice').innerText()).includes('نقش به‌روز شد'));
-	const adminRow2 = page.locator('.query-table tbody tr', { hasText: 'مدیر' }).first();
-	await adminRow2.getByRole('button', { name: 'کپی', exact: true }).click();
+	check('editing a group updates it', (await page.locator('.query-notice').innerText()).includes('نقش به‌روز شد') && (await groupRow('MANAGER').innerText()).includes('sortid 5'), await groupRow('MANAGER').innerText());
+	await page.locator('.qp-group-edit').getByRole('button', { name: 'کپی', exact: true }).click();
+	await page.locator('.query-group-dialog').waitFor();
 	await page.locator('.query-group-dialog input').first().fill('مدیر دوم');
 	await page.getByRole('button', { name: 'کپی', exact: true }).last().click();
 	await page.waitForTimeout(400);
-	check('copying a group works', (await page.locator('.query-table tbody tr', { hasText: 'مدیر دوم' }).count()) === 1);
+	check('copying a group works', (await page.locator('.qp-group-row', { hasText: 'مدیر دوم' }).count()) === 1);
 	check('copy group shows a Persian notice', (await page.locator('.query-notice').innerText()).includes('نقش کپی شد'));
 	await page.getByRole('button', { name: 'ذخیره‌ی گروه‌های پیش‌فرض', exact: true }).click();
 	await page.waitForTimeout(300);
@@ -259,7 +290,7 @@ const shot = async (page, name) => {
 	await page.waitForTimeout(250);
 	check('permission scope selector is shown', (await page.locator('.query-perm-scope select').count()) === 2);
 	check('skip/negate/grant help is shown', (await page.locator('.query-perm-help').innerText()).includes('Skip') && (await page.locator('.query-perm-help').innerText()).includes('Grant'));
-	await page.locator('.query-perm-scope select').nth(1).selectOption({ label: 'ناظر' });
+	await page.locator('.query-perm-scope select').nth(1).selectOption('15');
 	await page.locator('.query-table tbody tr').first().waitFor();
 	await page.waitForTimeout(250);
 	const permHeaders = await headers(page);

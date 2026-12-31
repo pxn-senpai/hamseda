@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   Edit3,
+  GripVertical,
   Info,
   Loader2,
   Lock,
@@ -20,8 +21,11 @@ import { STATIC_DEMO } from '../bridge';
 import { dictionaries } from '../i18n';
 import type { Key } from '../i18n';
 import { demoQuery, type QueryRow } from '../lib/queryDemo';
-import { formatNumber, hash, rankInitial } from '../lib/util';
-import type { ServerConfig } from '../types';
+import { avatarColor, cleanRoleName, formatNumber, groupIconSrc, hash, rankGroups, rankInitial, roleColor } from '../lib/util';
+import { displayRoleColor, useRoleColors } from '../lib/roleColors';
+import { getRoleColorOverride, setRoleColorOverride } from '../lib/tags';
+import { RoleChip, RoleColorSwatches } from './RankBadges';
+import type { Group, ServerConfig } from '../types';
 
 /** Column names that already had a hand-written label before the qcol_* keys. */
 const LEGACY_COL: Record<string, Key> = {
@@ -368,6 +372,10 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
   const [members, setMembers] = useState<{ kind: 'server' | 'channel'; id: string; rows: QueryRow[] } | null>(null);
   const [groupDialog, setGroupDialog] = useState<GroupDialogState | null>(null);
   const [defaults, setDefaults] = useState({ server: '', channel: '', admin: '' });
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [groupCounts, setGroupCounts] = useState<Record<string, number>>({});
+  useRoleColors();
+  const colorServerId = server.id;
 
   const run = async (command: string, args: Record<string, string> = {}, quiet = false) => {
     if (!quiet) {
@@ -470,8 +478,25 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
     if (next === 'groups') {
       if (result) setGroups(result);
       await loadDefaults();
-      const cg = await run('channelgrouplist');
+      const [cg, cl, ch] = await Promise.all([run('channelgrouplist'), run('clientlist'), run('channellist')]);
       if (cg) setChannelGroups(cg);
+      if (cl) setClients(cl);
+      if (ch) setChannels(ch);
+      if (result) {
+        const nextCounts: Record<string, number> = {};
+        if (cl) {
+          for (const c of cl) {
+            for (const id of String(c.client_servergroups ?? '').split(',').filter(Boolean)) {
+              nextCounts[id] = (nextCounts[id] ?? 0) + 1;
+            }
+          }
+        }
+        // The demo (and servers that report it) gives the exact member count per group.
+        for (const r of result) {
+          if (r.n_members !== undefined) nextCounts[r.sgid] = Number(r.n_members) || 0;
+        }
+        setGroupCounts(nextCounts);
+      }
     } else if (next === 'channelgroups') {
       if (result) setChannelGroups(result);
       await loadDefaults();
@@ -796,9 +821,10 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
     }
   };
 
-  const saveGroupEdit = async (values: Record<string, string>) => {
-    if (!groupDialog || groupDialog.kind !== 'edit') return;
-    const { group, channel } = groupDialog;
+  const saveGroupEdit = async (values: Record<string, string>, target?: GroupDialogState) => {
+    const active = target ?? groupDialog;
+    if (!active || active.kind !== 'edit') return;
+    const { group, channel } = active;
     const idKey = channel ? 'cgid' : 'sgid';
     const id = group[idKey];
     const renameCmd = channel ? 'channelgrouprename' : 'servergrouprename';
@@ -866,6 +892,48 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
       setNotice(t('queryDefaultsSaved'));
       await loadDefaults();
     }
+  };
+
+  const defaultServerGroupId = serverInfo?.virtualserver_default_server_group ?? defaults.server ?? '';
+  const orderedGroupRows = useMemo(() => {
+    const asGroups = groups.map((r) => ({
+      id: Number(r.sgid ?? 0),
+      name: r.name ?? '',
+      sortId: Number(r.sortid ?? 0) || 0,
+      iconId: Number(r.iconid ?? 0) || 0,
+    }));
+    const ordered = rankGroups(asGroups, defaultServerGroupId ? Number(defaultServerGroupId) : undefined);
+    return ordered.map((g) => groups.find((r) => r.sgid === String(g.id))).filter((r): r is QueryRow => Boolean(r));
+  }, [groups, defaultServerGroupId]);
+
+  const moveGroup = async (row: QueryRow, dir: -1 | 1) => {
+    const id = row.sgid;
+    // The default server group stays pinned after the explicit roles, so only those swap.
+    const list = orderedGroupRows.filter((r) => r.sgid !== defaultServerGroupId);
+    const idx = list.findIndex((r) => r.sgid === id);
+    if (idx < 0) return;
+    const other = list[idx + dir];
+    if (!other) return;
+    const a = groups.find((g) => g.sgid === id);
+    const b = groups.find((g) => g.sgid === other.sgid);
+    if (!a || !b) return;
+    let aSort = Number(a.sortid ?? 0);
+    let bSort = Number(b.sortid ?? 0);
+    [aSort, bSort] = [bSort, aSort];
+    if (dir < 0) {
+      if (aSort >= bSort) aSort = Math.max(0, bSort - 1);
+    } else if (aSort <= bSort) {
+      aSort = bSort + 1;
+    }
+    const saveSort = (sgid: string, sort: number) =>
+      run('servergroupaddperm', { sgid, permsid: 'i_group_sort_id', permvalue: String(sort), permnegated: '0', permskip: '0' });
+    const first = await saveSort(a.sgid, aSort);
+    if (first === null) return;
+    const second = await saveSort(b.sgid, bSort);
+    if (second === null) return;
+    setNotice(t('queryGroupMoved'));
+    setSelectedGroupId(id);
+    await reloadGroups(false);
   };
 
   const colLabel = (key: string) => {
@@ -1036,6 +1104,24 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
     if (permScope === 'channel') return 'queryPermPickChannel';
     return 'queryPermPickClient';
   };
+
+  const groupQuery = filter.trim().toLowerCase();
+  const shownGroupRows = orderedGroupRows.filter((r) => {
+    if (!groupQuery) return true;
+    const raw = (r.name ?? '').toLowerCase();
+    return (
+      raw.includes(groupQuery) ||
+      cleanRoleName(r.name ?? '').toLowerCase().includes(groupQuery) ||
+      String(r.sgid ?? '').includes(groupQuery)
+    );
+  });
+  const selectedGroupRow = shownGroupRows.find((r) => r.sgid === selectedGroupId) ?? shownGroupRows[0] ?? null;
+  const previewClients = [0, 1].map((i) => {
+    const c = clients.length ? clients[i % clients.length] : undefined;
+    const name = c?.client_nickname ?? (i === 0 ? 'Mira' : 'Kian');
+    const ch = channels.find((x) => x.cid === c?.cid)?.channel_name ?? channels[0]?.channel_name ?? '';
+    return { name, channel: ch };
+  });
 
   return (
     <Modal title={t('queryTitle')} onClose={onClose} wide glass={uiStyle === 'neo'}>
@@ -1397,6 +1483,125 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
                 </button>
               </div>
             </div>
+            <div className="qp-groups">
+              <div className="qp-group-list">
+                <label className="qp-group-search">
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    placeholder={t('queryGroupSearch')}
+                    aria-label={t('queryGroupSearch')}
+                  />
+                  {filter && (
+                    <button type="button" className="query-clear" onClick={() => setFilter('')} aria-label={t('queryClearFilter')}>
+                      <X size={14} />
+                    </button>
+                  )}
+                </label>
+                <div className="qp-group-scroll">
+                  {shownGroupRows.length === 0 ? (
+                    <p className="query-empty">{t('queryNone')}</p>
+                  ) : (
+                    shownGroupRows.map((r, i) => {
+                      const g: Group = {
+                        id: Number(r.sgid ?? 0),
+                        name: r.name ?? '',
+                        sortId: Number(r.sortid ?? 0) || 0,
+                        iconId: Number(r.iconid ?? 0) || 0,
+                      };
+                      const isDefault = r.sgid === defaultServerGroupId;
+                      const explicit = orderedGroupRows.filter((x) => x.sgid !== defaultServerGroupId);
+                      const pos = explicit.findIndex((x) => x.sgid === r.sgid);
+                      const canUp = !isDefault && pos > 0;
+                      const canDown = !isDefault && pos >= 0 && pos < explicit.length - 1;
+                      const color = displayRoleColor(colorServerId, g);
+                      const icon = groupIconSrc(groupIcons, g.iconId);
+                      const count = r.n_members !== undefined ? Number(r.n_members) || 0 : groupCounts[r.sgid];
+                      const selected = selectedGroupRow?.sgid === r.sgid;
+                      return (
+                        <div
+                          key={`${r.sgid}-${i}`}
+                          className={`qp-group-row${selected ? ' sel' : ''}`}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedGroupId(r.sgid)}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedGroupId(r.sgid);
+                            }
+                          }}
+                        >
+                          <span className="qp-grip" aria-hidden="true">
+                            <GripVertical size={13} />
+                          </span>
+                          <span className="qp-ord">
+                            <button
+                              type="button"
+                              className="qp-move up"
+                              disabled={busy || !canUp}
+                              aria-label={t('queryGroupMoveUp')}
+                              title={t('queryGroupMoveUp')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void moveGroup(r, -1);
+                              }}
+                            >
+                              ▲
+                            </button>
+                            <button
+                              type="button"
+                              className="qp-move down"
+                              disabled={busy || !canDown}
+                              aria-label={t('queryGroupMoveDown')}
+                              title={t('queryGroupMoveDown')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void moveGroup(r, 1);
+                              }}
+                            >
+                              ▼
+                            </button>
+                          </span>
+                          <RoleChip group={g} color={color} iconSrc={icon} small />
+                          <span className="qp-group-name">
+                            <b>
+                              {cleanRoleName(r.name ?? '')}
+                              {isDefault && <span className="qp-badge-default">{t('queryDefaultServerBadge')}</span>}
+                            </b>
+                            <small dir="ltr">
+                              sgid {r.sgid} · sortid {r.sortid} · iconid {r.iconid || '0'}
+                            </small>
+                          </span>
+                          <span className="qp-group-count">
+                            {count !== undefined ? `${formatNumber(count, lang)} ${t('groupMemberUnit')}` : '—'}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+              {selectedGroupRow && (
+                <GroupEditor
+                  key={selectedGroupRow.sgid}
+                  group={selectedGroupRow}
+                  isDefault={selectedGroupRow.sgid === defaultServerGroupId}
+                  serverId={colorServerId}
+                  groupIcons={groupIcons}
+                  samples={previewClients}
+                  busy={busy}
+                  confirmDelete={confirm === `group-${selectedGroupRow.sgid}`}
+                  onSave={(values) => void saveGroupEdit(values, { kind: 'edit', channel: false, group: selectedGroupRow })}
+                  onCopy={() => setGroupDialog({ kind: 'copy', channel: false, group: selectedGroupRow })}
+                  onDelete={() => askConfirm(`group-${selectedGroupRow.sgid}`, () => void deleteGroup(selectedGroupRow.sgid))}
+                  onMembers={() => void loadMembers(selectedGroupRow.sgid)}
+                  onPerms={() => void openGroupPerms(selectedGroupRow.sgid)}
+                />
+              )}
+            </div>
           </>
         )}
         {tab === 'channelgroups' && (
@@ -1478,7 +1683,7 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
         )}
         {showToolbar && (
           <div className="query-toolbar">
-            {rows && rows.length > 0 && tab !== 'server' && (
+            {rows && rows.length > 0 && tab !== 'server' && tab !== 'groups' && (
               <label className="query-search">
                 <Search size={14} aria-hidden="true" />
                 <input
@@ -1529,10 +1734,10 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
         {!loading && !error && !rows && (
           <p className="query-empty">{tab === 'perms' && !permTarget ? t('queryNoGroupSelected') : t('queryPickTab')}</p>
         )}
-        {!loading && rows && rows.length === 0 && (
+        {!loading && rows && rows.length === 0 && tab !== 'groups' && (
           <p className="query-empty">{tab === 'perms' ? t('queryPermNone') : t('queryNone')}</p>
         )}
-        {!loading && rows && rows.length > 0 && sortedRows && sortedRows.length === 0 && (
+        {!loading && rows && rows.length > 0 && sortedRows && sortedRows.length === 0 && tab !== 'groups' && (
           <p className="query-empty">{tab === 'perms' ? t('queryPermNone') : t('queryNone')}</p>
         )}
         {!loading && tab === 'server' && rows && rows.length > 0 && (
@@ -1575,7 +1780,7 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
             </div>
           </div>
         )}
-        {!loading && tab !== 'server' && sortedRows && sortedRows.length > 0 && (
+        {!loading && tab !== 'server' && tab !== 'groups' && sortedRows && sortedRows.length > 0 && (
           <div className="query-table-wrap">
             <table className="query-table">
               <thead>
@@ -1614,19 +1819,15 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
                           <span title={r[k]}>{groupNames(r[k] ?? '')}</span>
                         ) : k === 'client_channel_group_id' ? (
                           <span title={r[k]}>{channelGroupName(r[k] ?? '')}</span>
-                        ) : k === 'iconid' && (tab === 'groups' || tab === 'channelgroups') ? (
+                        ) : k === 'iconid' && tab === 'channelgroups' ? (
                           <GroupIconPreview iconId={r[k]} name={r.name ?? ''} groupIcons={groupIcons} />
-                        ) : k === 'name' && (tab === 'groups' || tab === 'channelgroups') ? (
+                        ) : k === 'name' && tab === 'channelgroups' ? (
                           <span className="qp-group-name">
                             {r[k]}
-                            {tab === 'groups' && r.sgid === (serverInfo?.virtualserver_default_server_group ?? defaults.server) && (
+                            {(r.cgid === (serverInfo?.virtualserver_default_channel_group ?? defaults.channel) ||
+                              r.cgid === (serverInfo?.virtualserver_default_channel_admin_group ?? defaults.admin)) && (
                               <span className="chip good">{t('queryDefaultBadge')}</span>
                             )}
-                            {tab === 'channelgroups' &&
-                              (r.cgid === (serverInfo?.virtualserver_default_channel_group ?? defaults.channel) ||
-                                r.cgid === (serverInfo?.virtualserver_default_channel_admin_group ?? defaults.admin)) && (
-                                <span className="chip good">{t('queryDefaultBadge')}</span>
-                              )}
                           </span>
                         ) : (
                           formatCell(k, r[k] ?? '')
@@ -1655,42 +1856,6 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
                         >
                           {confirm === `perm-${r.permsid}` ? t('queryConfirmRemove') : t('queryPermRemove')}
                         </button>
-                      </td>
-                    )}
-                    {tab === 'groups' && (
-                      <td className="qp-actions-col">
-                        <div className="query-actions">
-                          <button type="button" className="btn small" disabled={busy} onClick={() => void openGroupPerms(r.sgid)}>
-                            {t('queryGroupViewPerms')}
-                          </button>
-                          <button type="button" className="btn small" disabled={busy} onClick={() => void loadMembers(r.sgid)}>
-                            {t('queryGroupMembers')}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn small"
-                            disabled={busy}
-                            onClick={() => setGroupDialog({ kind: 'edit', channel: false, group: r })}
-                          >
-                            <Edit3 size={12} aria-hidden="true" /> {t('queryGroupEdit')}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn small"
-                            disabled={busy}
-                            onClick={() => setGroupDialog({ kind: 'copy', channel: false, group: r })}
-                          >
-                            <Copy size={12} aria-hidden="true" /> {t('queryGroupCopy')}
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn small ${confirm === `group-${r.sgid}` ? 'danger' : ''}`}
-                            disabled={busy}
-                            onClick={() => askConfirm(`group-${r.sgid}`, () => void deleteGroup(r.sgid))}
-                          >
-                            {confirm === `group-${r.sgid}` ? t('queryConfirmGroupDelete') : t('queryGroupDelete')}
-                          </button>
-                        </div>
                       </td>
                     )}
                     {tab === 'channelgroups' && (
@@ -1827,6 +1992,163 @@ export function QueryPanel({ server, groupIcons = {}, onClose }: Props) {
         />
       )}
     </Modal>
+  );
+}
+
+interface GroupEditorProps {
+  group: QueryRow;
+  isDefault: boolean;
+  serverId: string;
+  groupIcons: Record<number, string>;
+  samples: { name: string; channel: string }[];
+  busy: boolean;
+  confirmDelete: boolean;
+  onSave: (values: Record<string, string>) => void;
+  onCopy: () => void;
+  onDelete: () => void;
+  onMembers: () => void;
+  onPerms: () => void;
+}
+
+/** The edit panel beside the server group list: fields, live preview and the local colour. */
+function GroupEditor({ group, isDefault, serverId, groupIcons, samples, busy, confirmDelete, onSave, onCopy, onDelete, onMembers, onPerms }: GroupEditorProps) {
+  const { t, lang } = useSettings();
+  useRoleColors();
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    name: group.name ?? '',
+    sortid: group.sortid ?? '0',
+    iconid: group.iconid ?? '0',
+    namemode: group.namemode ?? '0',
+    n_modifyp: group.n_modifyp ?? '0',
+    n_member_addp: group.n_member_addp ?? '0',
+    n_member_removep: group.n_member_removep ?? '0',
+  }));
+  useEffect(() => {
+    setValues({
+      name: group.name ?? '',
+      sortid: group.sortid ?? '0',
+      iconid: group.iconid ?? '0',
+      namemode: group.namemode ?? '0',
+      n_modifyp: group.n_modifyp ?? '0',
+      n_member_addp: group.n_member_addp ?? '0',
+      n_member_removep: group.n_member_removep ?? '0',
+    });
+  }, [group.sgid, group.name, group.sortid, group.iconid, group.namemode, group.n_modifyp, group.n_member_addp, group.n_member_removep]);
+  const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }));
+
+  const draft: Group = {
+    id: Number(group.sgid ?? 0),
+    name: values.name || group.name || '',
+    sortId: Number(values.sortid) || 0,
+    iconId: Number(values.iconid) || 0,
+  };
+  const override = getRoleColorOverride(serverId, draft.id, group.name ?? '');
+  const currentColor = displayRoleColor(serverId, draft, undefined) ?? roleColor(draft);
+  const icon = groupIconSrc(groupIcons, values.iconid);
+
+  return (
+    <div className="qp-group-edit">
+      <h3>
+        {t('queryGroupEditTitle')}
+        {isDefault && <span className="qp-badge-default">{t('queryDefaultServerBadge')}</span>}
+      </h3>
+      <label className="field">
+        <span>{t('queryGroupRawName')}</span>
+        <input dir="ltr" value={values.name} onChange={(e) => set('name', e.target.value)} />
+      </label>
+      <label className="field">
+        <span>{t('queryGroupSortId')}</span>
+        <input type="number" dir="ltr" value={values.sortid} onChange={(e) => set('sortid', e.target.value)} />
+        <span className="hint">{t('queryGroupSortHint')}</span>
+      </label>
+      <label className="field">
+        <span>{t('queryGroupIconId')}</span>
+        <input type="number" dir="ltr" value={values.iconid} onChange={(e) => set('iconid', e.target.value)} />
+        <span className="hint">{t('queryGroupIconHint')}</span>
+      </label>
+      <details className="qp-more">
+        <summary>{t('queryGroupMore')}</summary>
+        <div className="qp-more-grid">
+          <label className="field">
+            <span>{t('queryGroupNameMode')}</span>
+            <select value={values.namemode} onChange={(e) => set('namemode', e.target.value)}>
+              <option value="0">{t('queryGroupNameModeNone')}</option>
+              <option value="1">{t('queryGroupNameModeBefore')}</option>
+              <option value="2">{t('queryGroupNameModeAfter')}</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>{t('queryGroupNeededModify')}</span>
+            <input type="number" dir="ltr" value={values.n_modifyp} onChange={(e) => set('n_modifyp', e.target.value)} />
+          </label>
+          <label className="field">
+            <span>{t('queryGroupNeededAdd')}</span>
+            <input type="number" dir="ltr" value={values.n_member_addp} onChange={(e) => set('n_member_addp', e.target.value)} />
+          </label>
+          <label className="field">
+            <span>{t('queryGroupNeededRemove')}</span>
+            <input type="number" dir="ltr" value={values.n_member_removep} onChange={(e) => set('n_member_removep', e.target.value)} />
+          </label>
+        </div>
+      </details>
+      <div className="qp-prev">
+        <div className="qp-prev-label">{t('livePreview')}</div>
+        {samples.map((s, i) => (
+          <div key={i} className="qp-prev-row">
+            <span className="qp-prev-avatar" style={{ background: avatarColor(s.name) }}>
+              {rankInitial(s.name)}
+            </span>
+            <span className="qp-prev-main">
+              <b style={{ color: currentColor }}>{s.name}</b>
+              <small>{s.channel}</small>
+            </span>
+            <span className="qp-prev-chips">
+              <RoleChip group={draft} color={currentColor} iconSrc={icon} small />
+              {i === 1 && <span className="role-chip more">+{formatNumber(1, lang)}</span>}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="field">
+        <span>{t('roleDisplayColorLocal')}</span>
+        <RoleColorSwatches
+          roleName={draft.name}
+          current={currentColor}
+          onPick={(color) => setRoleColorOverride(serverId, draft.id, color, group.name ?? '')}
+        />
+        {override && (
+          <button
+            type="button"
+            className="pop-link qp-reset-color"
+            onClick={() => setRoleColorOverride(serverId, draft.id, null, group.name ?? '')}
+          >
+            {t('resetColor')}
+          </button>
+        )}
+      </div>
+      <div className="qp-group-actions">
+        <button type="button" className="btn small primary" disabled={busy || !values.name.trim()} onClick={() => onSave(values)}>
+          {t('queryGroupSave')}
+        </button>
+        <button type="button" className="btn small" disabled={busy} onClick={onCopy}>
+          <Copy size={12} aria-hidden="true" /> {t('queryGroupCopy')}
+        </button>
+        <button type="button" className="btn small" disabled={busy} onClick={onMembers}>
+          {t('queryGroupMembers')}
+        </button>
+        <button type="button" className="btn small" disabled={busy} onClick={onPerms}>
+          {t('queryGroupViewPerms')}
+        </button>
+        <button
+          type="button"
+          className={`btn small${confirmDelete ? ' danger' : ''}`}
+          disabled={busy}
+          onClick={onDelete}
+        >
+          {confirmDelete ? t('queryConfirmGroupDelete') : t('queryGroupDelete')}
+        </button>
+      </div>
+    </div>
   );
 }
 

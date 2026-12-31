@@ -48,6 +48,22 @@ function roleKey(serverId: string, groupId: number): string {
   return `${serverId}:${groupId}`;
 }
 
+// Components that show role colours listen here, so a colour picked in one view (profile,
+// admin panel, section heading) updates every other view on this device right away.
+const roleColorListeners = new Set<() => void>();
+let roleColorRevision = 0;
+
+export function subscribeRoleColorChanges(listener: () => void): () => void {
+  roleColorListeners.add(listener);
+  return () => {
+    roleColorListeners.delete(listener);
+  };
+}
+
+export function roleColorRevisionSnapshot(): number {
+  return roleColorRevision;
+}
+
 export function getRoleColorOverride(serverId: string, groupId: number, legacyName?: string): string | undefined {
   const map = readMap<string>(ROLE_COLORS_KEY);
   const key = roleKey(serverId, groupId);
@@ -63,4 +79,6 @@ export function setRoleColorOverride(serverId: string, groupId: number, color: s
   else delete map[key];
   if (legacyName && legacyName in map) delete map[legacyName];
   writeMap(ROLE_COLORS_KEY, map);
+  roleColorRevision++;
+  for (const listener of roleColorListeners) listener();
 }
