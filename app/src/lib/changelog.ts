@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.124': {
+    fa: [
+      'طراحی جدید رنک و رول: چیپ نقش‌ها با نام و آیکون در فهرست اعضا، کارت کانال و کارت پروفایل؛ نقش‌های بیشتر پشت دکمه‌ی +N',
+      'فیلتر و مرتب‌سازی نقش‌ها در فهرست اعضا (بر اساس نقش، قدرت صحبت یا الفبا) و بخش‌های قابل‌جمع‌شدن با شمارنده‌ی هر نقش',
+      'پالت رنگ نقش‌ها در کارت پروفایل و هدر هر بخش از فهرست اعضا با ذخیره‌ی محلی و امکان بازنشانی',
+      'جابه‌جایی نقش‌ها با دکمه‌های بالا/پایین در پنل ادمین و ذخیره‌ی ترتیب جدید در سرور',
+    ],
+    en: [
+      'New rank and role design: role chips with names and icons across the member list, channel cards and profile card; extra roles behind a +N button',
+      'Role filtering and sorting in the member list (by role, talk power or alphabet) with collapsible sections and per-role counters',
+      'Role color palette on the profile card and each member section header, saved locally with a reset option',
+      'Reordering roles with up/down buttons in the admin panel, saving the new order to the server',
+    ],
+  },
   '0.2.123': {
     fa: [
       'نمایش رنک‌ها و نقش‌های کاربران در سرورهای TeaSpeak درست شد؛ فهرست گروه‌های سرور دیگر به‌خاطر مقدار نام‌گذاری ناشناخته دور ریخته نمی‌شود',
