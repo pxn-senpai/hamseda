@@ -6,7 +6,9 @@ use std::collections::HashMap;
 
 use hamseda_core::snapshot::{is_normal_group, visible_channel_groups, visible_groups};
 use tsclientlib::data::{ChannelGroup, ServerGroup};
+use tsclientlib::messages::s2c::InMessage;
 use tsclientlib::{ChannelGroupId, ServerGroupId};
+use tsproto_packets::packets::{Direction, Flags, OutPacket, PacketType};
 use tsproto_types::{GroupNamingMode, GroupType, IconId};
 
 fn group(id: u64, name: &str, sort_id: i32, icon: u32, kind: GroupType) -> ServerGroup {
@@ -104,6 +106,55 @@ fn query_and_template_groups_are_not_roles() {
 	groups.insert(ServerGroupId(3), group(3, "Template", 0, 0, GroupType::Template));
 	let ids: Vec<u64> = visible_groups(&groups).iter().map(|g| g.id).collect();
 	assert_eq!(ids, vec![1]);
+}
+
+/// Parses a raw server message the way tsclientlib does when a packet arrives.
+fn parse_s2c(raw: &str) -> InMessage {
+	let header = OutPacket::new_with_dir(Direction::S2C, Flags::empty(), PacketType::Command);
+	let logger = slog::Logger::root(slog::Discard, slog::o!());
+	InMessage::new(&logger, &header.header(), raw.as_bytes()).expect("message should parse")
+}
+
+#[test]
+fn teaspeak_group_list_with_unknown_naming_mode_and_type_is_kept() {
+	// TeaSpeak (and some other TS3 servers) sends a naming mode outside 0/1/2 (seen: 90)
+	// and can send an unknown group type. One unknown value used to drop the whole
+	// server group list, leaving every rank empty. The vendored parser falls back instead.
+	let msg = parse_s2c(
+		"notifyservergrouplist \
+		 sgid=20 name=New\\sMember type=1 sortid=38 namemode=90 savedb=1 iconid=0 n_modifyp=75 n_member_addp=50 n_member_removep=50|\
+		 sgid=341 name=Helper type=42 sortid=15 namemode=0 savedb=1 iconid=0 n_modifyp=75 n_member_addp=50 n_member_removep=50",
+	);
+	let InMessage::ServerGroupList(list) = msg else {
+		panic!("expected a server group list");
+	};
+	let parts: Vec<_> = list.iter().collect();
+	assert_eq!(parts.len(), 2, "both groups must survive parsing");
+	assert_eq!(parts[0].server_group_id.0, 20);
+	assert_eq!(parts[0].naming_mode, GroupNamingMode::None);
+	assert_eq!(parts[1].group_type, GroupType::Regular);
+	assert_eq!(parts[1].sort_id, 15);
+}
+
+#[test]
+fn app_manifest_resolves_the_vendored_bookkeeping() {
+	// The desktop app is built from src-tauri, which is its own workspace root: Cargo
+	// ignores the [patch] in ../core/Cargo.toml unless src-tauri repeats it. Without the
+	// patch the app links the crates.io ts-bookkeeping and TeaSpeak group lists vanish.
+	let manifest = include_str!("../../src-tauri/Cargo.toml");
+	assert!(
+		manifest.contains("ts-bookkeeping = { path = \"../core/vendor/ts-bookkeeping\" }"),
+		"src-tauri/Cargo.toml must patch ts-bookkeeping to the vendored copy"
+	);
+	let lock = include_str!("../../src-tauri/Cargo.lock");
+	let block = lock
+		.split("[[package]]")
+		.find(|p| p.contains("name = \"ts-bookkeeping\""))
+		.expect("ts-bookkeeping entry in src-tauri/Cargo.lock");
+	assert!(
+		!block.contains("source = \"registry"),
+		"the app must not link the crates.io ts-bookkeeping"
+	);
 }
 
 #[test]

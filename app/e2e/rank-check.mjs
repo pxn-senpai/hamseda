@@ -176,6 +176,9 @@ const shot = async (page, name) => {
 	const neoBadgeTitles = await mp.locator('.mp-row .rank-badges').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
 	check('neo: Guest badge appears only on the guest-only person', neoBadgeTitles.filter((t) => t.includes('مهمان')).length === 1, neoBadgeTitles.join('|'));
 	check('neo: default channel group badge is hidden', (await mp.locator('.mp-row', { hasText: 'Bardia' }).first().locator('.chg-badge').count()) === 0);
+	const neoSections = await mp.locator('.mp-list section h5').allInnerTexts();
+	check('neo: member panel shows a section per role', ['ناظر', 'عضو', 'مهمان'].every((r) => neoSections.some((t) => t.includes(r))), neoSections.join('|'));
+	check('neo: Guest section is listed after explicit roles', neoSections.findIndex((t) => t.includes('مهمان')) > neoSections.findIndex((t) => t.includes('عضو')), neoSections.join('|'));
 	await shot(page, 'rank-members-neo');
 
 	await miraRow.locator('.mp-main').click();

@@ -20,6 +20,13 @@ serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
 hamseda-core = { path = "../core" }
 
+# This manifest is its own workspace root, so Cargo ignores the [patch] in ../core/Cargo.toml
+# unless it is repeated here. Without it the desktop app links the crates.io ts-bookkeeping,
+# whose parser rejects a server group list with an unknown naming mode (TeaSpeak sends 90)
+# and drops every server rank.
+[patch.crates-io]
+ts-bookkeeping = { path = "../core/vendor/ts-bookkeeping" }
+
 # Windows: the talk key is watched, not registered, so it keeps typing and keeps
 # working in games and other programs.
 [target.'cfg(windows)'.dependencies]
