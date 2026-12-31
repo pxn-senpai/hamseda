@@ -25,6 +25,26 @@ export function rankInitial(name: string): string {
   return ch ? ch.toUpperCase() : '?';
 }
 
+// Box drawing, block elements, geometric shapes and a few ASCII ornaments that servers put
+// around group names, e.g. "┃● MANAGEMENT" or " ━ MANAGMENT━".
+const ROLE_EDGE_DECOR =
+  /^[\s\u2500-\u259f\u25a0-\u25ff\u2022\u00b7\u2013\u2014~*|_\-]+|[\s\u2500-\u259f\u25a0-\u25ff\u2022\u00b7\u2013\u2014~*|_\-]+$/gu;
+
+/** The readable part of a group name, without the server's decorative symbols. Display only:
+ *  the raw name stays untouched for the admin panel and edits. */
+export function cleanRoleName(raw: string): string {
+  const cleaned = raw.replace(ROLE_EDGE_DECOR, '').trim();
+  return cleaned || raw.trim();
+}
+
+/** Downloaded server group icon for an icon id. TeaSpeak may send it signed; ids are unsigned. */
+export function groupIconSrc(groupIcons: Record<number, string> | undefined, iconId?: number | string): string | undefined {
+  if (!groupIcons || iconId === undefined || iconId === '') return undefined;
+  const n = Number(iconId);
+  if (!Number.isFinite(n) || n === 0) return undefined;
+  return groupIcons[n] ?? groupIcons[n >>> 0];
+}
+
 /** Sorts server groups from the highest rank down.
  *  TeamSpeak's `i_group_sort_id` puts lower values first, so a smaller number is a higher rank. */
 export function sortGroupsByRank(groups: Group[]): Group[] {
@@ -61,12 +81,12 @@ export function clientChannelRole(channelGroupId: number | undefined, channelGro
 
 // TeamSpeak groups have no color, so Hamseda picks one locally from the group itself.
 // Hashing the id and name keeps a role's color stable when the group list changes.
-const ROLE_COLORS = ['var(--role-1)', 'var(--role-2)', 'var(--role-3)', 'var(--role-4)', 'var(--role-5)', 'var(--role-6)'];
+export const ROLE_COLOR_TOKENS = ['var(--role-1)', 'var(--role-2)', 'var(--role-3)', 'var(--role-4)', 'var(--role-5)', 'var(--role-6)'];
 
 export function roleColor(group: Group | undefined, _sortedGroups?: Group[]): string | undefined {
   if (!group) return undefined;
   if (group.color) return group.color;
-  return ROLE_COLORS[hash(`${group.id}:${group.name}`) % ROLE_COLORS.length];
+  return ROLE_COLOR_TOKENS[hash(`${group.id}:${group.name}`) % ROLE_COLOR_TOKENS.length];
 }
 
 /** TeamSpeak's channel member order: talk power (high first), then talker flag, then name. */

@@ -1,7 +1,7 @@
 // Unit checks for the pure rank/role helpers (no browser needed).
 // Run with: node e2e/rank-unit.mjs
 import assert from 'node:assert/strict';
-import { clientChannelRole, clientRoles, rankGroups, rankInitial, roleColor, sortClientsByTalkPower, sortGroupsByRank } from '../src/lib/util.ts';
+import { clientChannelRole, clientRoles, cleanRoleName, groupIconSrc, rankGroups, rankInitial, ROLE_COLOR_TOKENS, roleColor, sortClientsByTalkPower, sortGroupsByRank } from '../src/lib/util.ts';
 
 const groups = [
   { id: 9, name: 'Guest', sortId: 70, iconId: 0 },
@@ -48,12 +48,33 @@ assert.equal(clientChannelRole(8, channelGroups, 8), undefined, 'default channel
 assert.equal(clientChannelRole(8, channelGroups)?.id, 8, 'without a known default nothing is hidden');
 assert.equal(clientChannelRole(0, channelGroups, 8), undefined);
 
-// roleColor: stable per group (hash of id+name), not by list index.
+// roleColor: stable per group (hash of id+name), not by list index, from the six role tokens.
 const adminColor = roleColor(groups[1], sortGroupsByRank(groups));
 const reordered = sortGroupsByRank([...groups].reverse());
 assert.equal(roleColor(groups[1], reordered), adminColor, 'colour must not depend on list order');
 assert.notEqual(roleColor(groups[1], reordered), roleColor(groups[2], reordered));
 assert.equal(roleColor({ id: 1, name: 'X', sortId: 1, color: '#123456' }, []), '#123456');
+assert.ok(ROLE_COLOR_TOKENS.includes(roleColor(groups[1])), 'generated colours come from the role tokens');
+assert.equal(ROLE_COLOR_TOKENS.length, 6);
+
+// cleanRoleName strips decorative symbols from both edges, keeping the raw name untouched.
+assert.equal(cleanRoleName('┃● FOUNDER'), 'FOUNDER');
+assert.equal(cleanRoleName('┃● MANAGEMENT'), 'MANAGEMENT');
+assert.equal(cleanRoleName(' ━ MANAGMENT━'), 'MANAGMENT');
+assert.equal(cleanRoleName('┃● New Member'), 'New Member');
+assert.equal(cleanRoleName('Member'), 'Member');
+assert.equal(cleanRoleName('  ━━━━━━━━━ '), '━━━━━━━━━', 'a decorative-only name falls back to its raw trimmed form');
+assert.equal(cleanRoleName('  '), '');
+
+// groupIconSrc reads downloaded icons for signed and unsigned icon ids.
+const iconMap = { 3505838841: 'data:image/png;base64,AAA', 1899213550: 'data:image/png;base64,BBB' };
+assert.equal(groupIconSrc(iconMap, 3505838841), 'data:image/png;base64,AAA');
+assert.equal(groupIconSrc(iconMap, -789128455), 'data:image/png;base64,AAA', 'signed TeaSpeak icon id maps to its unsigned key');
+assert.equal(groupIconSrc(iconMap, 1899213550), 'data:image/png;base64,BBB');
+assert.equal(groupIconSrc(iconMap, 0), undefined);
+assert.equal(groupIconSrc(iconMap, undefined), undefined);
+assert.equal(groupIconSrc(undefined, 3505838841), undefined);
+assert.equal(groupIconSrc(iconMap, '586481388'), undefined, 'unknown icon id has no image');
 
 // rankInitial skips decorative symbols.
 assert.equal(rankInitial('┃● Admin'), 'A');
@@ -93,11 +114,24 @@ globalThis.localStorage = {
   removeItem: (k) => store.delete(k),
 };
 const tags = await import('../src/lib/tags.ts');
+let notified = 0;
+const unsubscribe = tags.subscribeRoleColorChanges(() => notified++);
+const revBefore = tags.roleColorRevisionSnapshot();
 tags.setRoleColorOverride('srv-a', 7, '#ff0000');
 assert.equal(tags.getRoleColorOverride('srv-a', 7), '#ff0000');
 assert.equal(tags.getRoleColorOverride('srv-b', 7), undefined, 'same group id on another server is separate');
+assert.ok(tags.roleColorRevisionSnapshot() > revBefore, 'colour change bumps the revision');
+assert.equal(notified, 1, 'listeners are told about a colour change');
+unsubscribe();
 tags.setRoleColorOverride('srv-a', 7, null);
 assert.equal(tags.getRoleColorOverride('srv-a', 7), undefined);
+assert.equal(notified, 1, 'unsubscribed listeners are not called');
+const shownColor = (serverId, group) => tags.getRoleColorOverride(serverId, group.id, group.name) ?? roleColor(group, groups);
+assert.equal(shownColor('srv-a', groups[1]), roleColor(groups[1], groups));
+tags.setRoleColorOverride('srv-a', 7, '#abcdef');
+assert.equal(shownColor('srv-a', groups[1]), '#abcdef', 'an override wins over the generated colour');
+assert.equal(shownColor('srv-b', groups[1]), roleColor(groups[1], groups), 'overrides stay per server');
+tags.setRoleColorOverride('srv-a', 7, null);
 store.set('hamseda.roleColors', JSON.stringify({ Admin: '#00ff00' }));
 assert.equal(tags.getRoleColorOverride('srv-a', 7, 'Admin'), '#00ff00', 'legacy name override still works');
 tags.setRoleColorOverride('srv-a', 7, '#0000ff', 'Admin');

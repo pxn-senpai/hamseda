@@ -16,11 +16,13 @@ import { userNumber } from './ProfileCard';
 import { useSettings } from '../settings';
 import { buildRows } from '../lib/tree';
 import type { Channel, Client, Group, ServerState } from '../types';
-import { clientChannelRole, clientRoles, errorKey, formatNumber, roleColor, sortGroupsByRank, rankGroups, sortClientsByTalkPower, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
+import { clientChannelRole, clientRoles, errorKey, formatNumber, sortGroupsByRank, rankGroups, sortClientsByTalkPower, spacerAlign, spacerLabel, spacerRepeats, isArtLabel } from '../lib/util';
 import { ClientAvatar } from './ClientAvatar';
 import { TagEditor } from './TagEditor';
-import { getChannelTags, getRoleColorOverride, tagColor } from '../lib/tags';
-import { ChannelGroupBadge, RankBadges, TalkPowerFlags } from './RankBadges';
+import { getChannelTags, tagColor } from '../lib/tags';
+import { displayRoleColor, useRoleColors } from '../lib/roleColors';
+import { ChannelGroupBadge, RoleChips, TalkPowerFlags } from './RankBadges';
+import { Popover } from './Popover';
 
 import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
@@ -84,6 +86,7 @@ export function ChannelPane({
   const [queryOpen, setQueryOpen] = useState(false);
   const [mod, setMod] = useState<{ kind: ModKind; clientId?: number; name?: string } | null>(null);
   const { t, lang, uiStyle } = useSettings();
+  useRoleColors();
   const copyText = (value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
   };
@@ -150,10 +153,7 @@ export function ChannelPane({
   const sortedChannelGroups = useMemo(() => sortGroupsByRank(channelGroups), [channelGroups]);
   const channelGroupOf = (c: Client) => clientChannelRole(c.channelGroupId, sortedChannelGroups, defaultChannelGroup);
   const bestRoleOf = (c: Client) => clientRoles(c.groupIds, badgeGroups, defaultServerGroup)[0];
-  const roleTint = (c: Client) => {
-    const g = bestRoleOf(c);
-    return g ? getRoleColorOverride(serverId, g.id, g.name) ?? roleColor(g, sortedGroups) : undefined;
-  };
+  const roleTint = (c: Client) => displayRoleColor(serverId, bestRoleOf(c), sortedGroups);
 
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -333,9 +333,9 @@ export function ChannelPane({
               const ch = row.channel;
               const users = clientsByChannel.get(ch.id) ?? [];
               const hasSelf = users.some((u) => u.isSelf);
-              const crowded = uiStyle === 'neo' && !hasSelf && users.length > 4;
-              const shown = crowded ? users.slice(0, 3) : users;
-              const rest = crowded ? users.slice(3) : [];
+              const crowded = users.length > 4;
+              const shown = crowded ? users.slice(0, 4) : users;
+              const rest = crowded ? users.slice(4) : [];
               const showUsers = uiStyle === 'neo' || openUsers.has(ch.id);
               return (
                 <li key={row.key} className={`ch-item tone-${ch.id % 5}${uiStyle === 'neo' && users.some((u) => u.talking) ? ' live' : ''}${uiStyle === 'neo' && !hasSelf && row.category && rows.filter((r) => r.kind === 'channel' && r.category === row.category && !(clientsByChannel.get(r.channel.id) ?? []).some((u) => u.isSelf)).length === 1 ? ' solo' : ''}`} data-depth={row.depth}>
@@ -493,10 +493,21 @@ export function ChannelPane({
                         >
                           <ClientAvatar clientId={u.id} name={u.nickname} size={uiStyle === 'neo' ? 30 : 22} talking={u.talking} dim={u.away} />
                           <span className="u-main">
-                            <span className="u-name" style={!u.talking && roleTint(u) ? { color: roleTint(u) } : undefined}>
+                            <span className="u-name" style={roleTint(u) ? { color: roleTint(u) } : undefined}>
                               {u.nickname}
                             </span>
-                            <RankBadges groups={badgeGroups} groupIds={u.groupIds} defaultGroupId={defaultServerGroup} groupIcons={groupIcons} sortedGroups={sortedGroups} />
+                            <RoleChips
+                              groups={badgeGroups}
+                              groupIds={u.groupIds}
+                              defaultGroupId={defaultServerGroup}
+                              groupIcons={groupIcons}
+                              sortedGroups={sortedGroups}
+                              serverId={serverId}
+                              max={1}
+                              small
+                              ownerName={u.nickname}
+                              className="u-chips"
+                            />
                             <ChannelGroupBadge group={channelGroupOf(u)} groupIcons={groupIcons} sortedGroups={sortedChannelGroups} />
                             <TalkPowerFlags client={u} />
                             {u.talking && (
@@ -533,28 +544,7 @@ export function ChannelPane({
                         </li>
                       ))}
                       {rest.length > 0 && (
-                        <li className="more-users">
-                          <button type="button" className="more-btn" aria-haspopup="true">
-                            <span className="more-stack">
-                              {rest.slice(0, 3).map((u) => (
-                                <ClientAvatar key={u.id} clientId={u.id} name={u.nickname} size={20} />
-                              ))}
-                            </span>
-                            <span dir="ltr">+{formatNumber(rest.length, lang)}</span> {t('moreUsers')}
-                          </button>
-                          <div className="more-pop" role="menu">
-                            {rest.map((u) => (
-                              <div
-                                key={u.id}
-                                className={`more-row${u.talking ? ' talking' : ''}`}
-                                onClick={(e) => setVolOpen({ clientId: u.id, anchor: e.currentTarget.getBoundingClientRect() })}
-                              >
-                                <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
-                                <span>{u.nickname}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </li>
+                        <MoreUsers users={rest} onPick={(id, anchor) => setVolOpen({ clientId: id, anchor })} />
                       )}
                     </ul>
                   )}
@@ -662,5 +652,49 @@ export function ChannelPane({
         />
       )}
     </section>
+  );
+}
+
+/** The people a crowded channel does not show: "+N more" opens the rest of the list. */
+function MoreUsers({ users, onPick }: { users: Client[]; onPick: (clientId: number, anchor: DOMRect) => void }) {
+  const { t, lang } = useSettings();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <li className="more-users">
+      <button
+        type="button"
+        className="more-btn"
+        aria-haspopup="dialog"
+        aria-expanded={anchor !== null}
+        onClick={(e) => {
+          e.stopPropagation();
+          const el = e.currentTarget;
+          setAnchor((cur) => (cur ? null : el));
+        }}
+      >
+        <span dir="ltr">+{formatNumber(users.length, lang)}</span> {t('moreUsers')}
+      </button>
+      {anchor && (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} label={t('moreUsers')} className="more-users-pop">
+          <div className="pop-list">
+            {users.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                className={`pop-item${u.talking ? ' talking' : ''}`}
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setAnchor(null);
+                  onPick(u.id, rect);
+                }}
+              >
+                <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
+                <span className="nm">{u.nickname}</span>
+              </button>
+            ))}
+          </div>
+        </Popover>
+      )}
+    </li>
   );
 }

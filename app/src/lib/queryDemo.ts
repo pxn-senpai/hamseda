@@ -129,7 +129,7 @@ const serverInfo: QueryRow = {
   virtualserver_hostmessage: '',
   virtualserver_hostmessage_mode: '0',
   virtualserver_filebase: 'files',
-  virtualserver_default_server_group: '4',
+  virtualserver_default_server_group: '20',
   virtualserver_default_channel_group: '8',
   virtualserver_default_channel_admin_group: '5',
   virtualserver_hostbanner_url: '',
@@ -174,11 +174,14 @@ const serverInfo: QueryRow = {
   virtualserver_web_ssl_port: '0',
 };
 
+// Modeled on the user's TeaSpeak server: decorative group names, the default server group
+// (New Member, sort id 38) is not the lowest sort id, and every client also has it.
 const initialGroups = (): DemoGroup[] => [
-  { sgid: 1, name: 'مدیر', type: 1, iconid: 3001, savedb: 1, sortid: 1, namemode: 0, n_member_addp: 75, n_member_removep: 75, n_modifyp: 75 },
-  { sgid: 2, name: 'ناظر', type: 1, iconid: 3002, savedb: 1, sortid: 2, namemode: 0, n_member_addp: 60, n_member_removep: 60, n_modifyp: 60 },
-  { sgid: 3, name: 'عضو', type: 1, iconid: 0, savedb: 1, sortid: 3, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
-  { sgid: 4, name: 'مهمان', type: 1, iconid: 0, savedb: 1, sortid: 0, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
+  { sgid: 316, name: '┃● FOUNDER', type: 1, iconid: 3505838841, savedb: 1, sortid: 9, namemode: 0, n_member_addp: 75, n_member_removep: 75, n_modifyp: 75 },
+  { sgid: 15, name: '┃● MANAGEMENT', type: 1, iconid: 586481388, savedb: 1, sortid: 10, namemode: 0, n_member_addp: 60, n_member_removep: 60, n_modifyp: 60 },
+  { sgid: 341, name: '┃● MANAGER', type: 1, iconid: 1899213550, savedb: 1, sortid: 15, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
+  { sgid: 29, name: '┃● Member', type: 1, iconid: 0, savedb: 1, sortid: 38, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
+  { sgid: 20, name: '┃● New Member', type: 1, iconid: 0, savedb: 1, sortid: 38, namemode: 0, n_member_addp: 50, n_member_removep: 50, n_modifyp: 50 },
 ];
 
 const initialChannelGroups = (): DemoChannelGroup[] => [
@@ -202,15 +205,15 @@ const initialChannels = (): DemoChannel[] => [
 ];
 
 const initialClients = (): DemoClient[] => [
-  { clid: 11, cid: 2, cldbid: 101, nickname: 'Mira', uid: 'demo-Mira', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Linux', ip: '10.0.0.11', lastconnected: NOW - 1800, totalconnections: 42, inputMuted: false, outputMuted: false, channelGroupId: 5, iconId: 0, country: 'IR', created: NOW - 86_400 * 30, talkPower: 75, isTalker: true, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: true, groups: [1] },
-  { clid: 12, cid: 2, cldbid: 102, nickname: 'Kian', uid: 'demo-Kian', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Windows', ip: '10.0.0.12', lastconnected: NOW - 900, totalconnections: 18, inputMuted: false, outputMuted: false, channelGroupId: 6, iconId: 0, country: 'IR', created: NOW - 86_400 * 21, talkPower: 60, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [2] },
-  { clid: 13, cid: 3, cldbid: 103, nickname: 'Sara', uid: 'demo-Sara', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Linux', ip: '10.0.0.13', lastconnected: NOW - 3600, totalconnections: 31, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 14, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [3] },
-  { clid: 14, cid: 3, cldbid: 104, nickname: 'Dariush', uid: 'demo-Dariush', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'macOS', ip: '10.0.0.14', lastconnected: NOW - 2400, totalconnections: 9, inputMuted: true, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 7, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [3] },
-  { clid: 15, cid: 5, cldbid: 105, nickname: 'Nika', uid: 'demo-Nika', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Windows', ip: '10.0.0.15', lastconnected: NOW - 600, totalconnections: 12, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 5, talkPower: 20, isTalker: false, talkPowerRequest: true, talkPowerRequestMessage: 'برای صحبت در اتاق استراتژی اجازه می‌خواهم', isPrioritySpeaker: false, groups: [3] },
-  { clid: 16, cid: 5, cldbid: 106, nickname: 'Arman', uid: 'demo-Arman', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Linux', ip: '10.0.0.16', lastconnected: NOW - 4200, totalconnections: 27, inputMuted: false, outputMuted: true, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 11, talkPower: 60, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [2] },
-  { clid: 17, cid: 7, cldbid: 107, nickname: 'Leila', uid: 'demo-Leila', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Windows', ip: '10.0.0.17', lastconnected: NOW - 300, totalconnections: 6, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 3, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [3] },
-  { clid: 18, cid: 10, cldbid: 108, nickname: 'Bardia', uid: 'demo-Bardia', type: 0, away: true, awayMessage: 'brb', version: '3.6.2 [Build: 1690193193]', platform: 'Android', ip: '10.0.0.18', lastconnected: NOW - 7200, totalconnections: 15, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 2, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [3] },
-  { clid: 19, cid: 2, cldbid: 109, nickname: 'ServerQuery', uid: '', type: 1, away: false, awayMessage: '', version: '3.13.7 [Build: 1690193193]', platform: 'Linux', ip: '127.0.0.1', lastconnected: NOW - 60, totalconnections: 3, inputMuted: false, outputMuted: false, channelGroupId: 8, iconId: 0, country: '', created: NOW - 86_400, talkPower: 75, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [4] },
+  { clid: 11, cid: 2, cldbid: 101, nickname: 'Mira', uid: 'demo-Mira', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Linux', ip: '10.0.0.11', lastconnected: NOW - 1800, totalconnections: 42, inputMuted: false, outputMuted: false, channelGroupId: 5, iconId: 0, country: 'IR', created: NOW - 86_400 * 30, talkPower: 75, isTalker: true, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: true, groups: [316, 15, 29, 20] },
+  { clid: 12, cid: 2, cldbid: 102, nickname: 'Kian', uid: 'demo-Kian', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Windows', ip: '10.0.0.12', lastconnected: NOW - 900, totalconnections: 18, inputMuted: false, outputMuted: false, channelGroupId: 6, iconId: 0, country: 'IR', created: NOW - 86_400 * 21, talkPower: 60, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [341, 29, 20] },
+  { clid: 13, cid: 3, cldbid: 103, nickname: 'Sara', uid: 'demo-Sara', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Linux', ip: '10.0.0.13', lastconnected: NOW - 3600, totalconnections: 31, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 14, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [29, 20] },
+  { clid: 14, cid: 3, cldbid: 104, nickname: 'Dariush', uid: 'demo-Dariush', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'macOS', ip: '10.0.0.14', lastconnected: NOW - 2400, totalconnections: 9, inputMuted: true, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 7, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [29, 20] },
+  { clid: 15, cid: 5, cldbid: 105, nickname: 'Nika', uid: 'demo-Nika', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Windows', ip: '10.0.0.15', lastconnected: NOW - 600, totalconnections: 12, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 5, talkPower: 20, isTalker: false, talkPowerRequest: true, talkPowerRequestMessage: 'برای صحبت در اتاق استراتژی اجازه می‌خواهم', isPrioritySpeaker: false, groups: [29, 20] },
+  { clid: 16, cid: 5, cldbid: 106, nickname: 'Arman', uid: 'demo-Arman', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Linux', ip: '10.0.0.16', lastconnected: NOW - 4200, totalconnections: 27, inputMuted: false, outputMuted: true, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 11, talkPower: 60, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [15, 29, 20] },
+  { clid: 17, cid: 7, cldbid: 107, nickname: 'Leila', uid: 'demo-Leila', type: 0, away: false, awayMessage: '', version: '3.6.2 [Build: 1690193193]', platform: 'Windows', ip: '10.0.0.17', lastconnected: NOW - 300, totalconnections: 6, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 3, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [29, 20] },
+  { clid: 18, cid: 10, cldbid: 108, nickname: 'Bardia', uid: 'demo-Bardia', type: 0, away: true, awayMessage: 'brb', version: '3.6.2 [Build: 1690193193]', platform: 'Android', ip: '10.0.0.18', lastconnected: NOW - 7200, totalconnections: 15, inputMuted: false, outputMuted: false, channelGroupId: 7, iconId: 0, country: 'IR', created: NOW - 86_400 * 2, talkPower: 50, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [20] },
+  { clid: 19, cid: 2, cldbid: 109, nickname: 'ServerQuery', uid: '', type: 1, away: false, awayMessage: '', version: '3.13.7 [Build: 1690193193]', platform: 'Linux', ip: '127.0.0.1', lastconnected: NOW - 60, totalconnections: 3, inputMuted: false, outputMuted: false, channelGroupId: 8, iconId: 0, country: '', created: NOW - 86_400, talkPower: 75, isTalker: false, talkPowerRequest: false, talkPowerRequestMessage: '', isPrioritySpeaker: false, groups: [20] },
 ];
 
 const initialBans = (): DemoBan[] => [
@@ -223,7 +226,7 @@ const initialPerms = (): Record<number, DemoPerm[]> => {
   const make = (sgid: number, ids: [string, number][]): DemoPerm[] =>
     ids.map(([permsid, permvalue], i) => ({ permid: sgid * 100 + i + 1, permsid, permvalue, permnegated: 0, permskip: 0 }));
   return {
-    1: make(1, [
+    316: make(316, [
       ['b_virtualserver_info_view', 1],
       ['b_virtualserver_client_list', 1],
       ['b_virtualserver_channel_list', 1],
@@ -251,15 +254,15 @@ const initialPerms = (): Record<number, DemoPerm[]> => {
       ['i_client_ban_power', 75],
       ['i_client_talk_power', 75],
       ['i_client_poke_power', 50],
-      ['i_icon_id', 3001],
+      ['i_icon_id', 3505838841],
       ['i_max_icon_filesize', 8192],
-      ['i_group_sort_id', 1],
+      ['i_group_sort_id', 9],
       ['i_group_show_name_in_tree', 0],
       ['i_group_needed_modify_power', 75],
       ['i_group_needed_member_add_power', 75],
       ['i_group_needed_member_remove_power', 75],
     ]),
-    2: make(2, [
+    15: make(15, [
       ['b_virtualserver_info_view', 1],
       ['b_virtualserver_client_list', 1],
       ['b_virtualserver_channel_list', 1],
@@ -272,31 +275,43 @@ const initialPerms = (): Record<number, DemoPerm[]> => {
       ['i_client_needed_kick_from_channel_power', 50],
       ['i_client_poke_power', 50],
       ['i_client_talk_power', 60],
-      ['i_icon_id', 3002],
-      ['i_group_sort_id', 2],
+      ['i_icon_id', 586481388],
+      ['i_group_sort_id', 10],
       ['i_group_needed_modify_power', 60],
       ['i_group_needed_member_add_power', 60],
       ['i_group_needed_member_remove_power', 60],
     ]),
-    3: make(3, [
+    341: make(341, [
       ['b_virtualserver_info_view', 1],
       ['b_virtualserver_client_list', 1],
       ['b_virtualserver_channel_list', 1],
       ['b_client_channel_textmessage_send', 1],
       ['i_client_private_textmessage_power', 50],
       ['i_client_talk_power', 50],
-      ['i_group_sort_id', 3],
+      ['i_group_sort_id', 15],
       ['i_group_needed_modify_power', 50],
       ['i_group_needed_member_add_power', 50],
       ['i_group_needed_member_remove_power', 50],
     ]),
-    4: make(4, [
+    29: make(29, [
+      ['b_virtualserver_info_view', 1],
+      ['b_virtualserver_client_list', 1],
+      ['b_virtualserver_channel_list', 1],
+      ['b_client_channel_textmessage_send', 1],
+      ['i_client_private_textmessage_power', 50],
+      ['i_client_talk_power', 50],
+      ['i_group_sort_id', 38],
+      ['i_group_needed_modify_power', 50],
+      ['i_group_needed_member_add_power', 50],
+      ['i_group_needed_member_remove_power', 50],
+    ]),
+    20: make(20, [
       ['b_virtualserver_info_view', 1],
       ['b_virtualserver_client_list', 1],
       ['b_virtualserver_channel_list', 1],
       ['b_client_channel_textmessage_send', 1],
       ['i_client_talk_power', 0],
-      ['i_group_sort_id', 4],
+      ['i_group_sort_id', 38],
     ]),
   };
 };
@@ -616,7 +631,7 @@ function freshState(): DemoState {
     channelPerms: initialChannelPerms(),
     clientPerms: initialClientPerms(),
     info: { ...serverInfo },
-    nextGroupId: 5,
+    nextGroupId: 400,
     nextChannelGroupId: 9,
     nextBanId: 4,
     nextPermId: 900,
@@ -650,6 +665,16 @@ function numberArg(args: Record<string, string>, name: string, fallback?: number
 
 function hasOption(args: Record<string, string>, name: string): boolean {
   return Object.prototype.hasOwnProperty.call(args, name);
+}
+
+/** Group settings are stored as group permissions on TeamSpeak; keep the demo rows in step. */
+function applyGroupPerm(group: DemoGroup | DemoChannelGroup, permsid: string, value: number) {
+  if (permsid === 'i_group_sort_id') group.sortid = value;
+  else if (permsid === 'i_icon_id') group.iconid = value;
+  else if (permsid === 'i_group_show_name_in_tree') group.namemode = value;
+  else if (permsid === 'i_group_needed_modify_power') group.n_modifyp = value;
+  else if (permsid === 'i_group_needed_member_add_power') group.n_member_addp = value;
+  else if (permsid === 'i_group_needed_member_remove_power') group.n_member_removep = value;
 }
 
 function clientRow(client: DemoClient): QueryRow {
@@ -735,6 +760,7 @@ function groupRow(group: DemoGroup): QueryRow {
     n_member_addp: String(group.n_member_addp),
     n_member_removep: String(group.n_member_removep),
     n_modifyp: String(group.n_modifyp),
+    n_members: String(state.clients.filter((c) => c.groups.includes(group.sgid)).length),
   };
 }
 
@@ -951,8 +977,9 @@ export async function demoQuery(req: QueryRequest): Promise<QueryRow[]> {
       const permvalue = numberArg(args, 'permvalue');
       const permnegated = numberArg(args, 'permnegated', 0);
       const permskip = numberArg(args, 'permskip', 0);
-      findGroup(sgid);
+      const group = findGroup(sgid);
       upsertPerm((state.perms[sgid] ??= []), permsid, permvalue, permnegated, permskip);
+      applyGroupPerm(group, permsid, permvalue);
       return [];
     }
     case 'servergroupdelperm': {
@@ -968,8 +995,9 @@ export async function demoQuery(req: QueryRequest): Promise<QueryRow[]> {
       const permvalue = numberArg(args, 'permvalue');
       const permnegated = numberArg(args, 'permnegated', 0);
       const permskip = numberArg(args, 'permskip', 0);
-      findChannelGroup(cgid);
+      const group = findChannelGroup(cgid);
       upsertPerm((state.channelGroupPerms[cgid] ??= []), permsid, permvalue, permnegated, permskip);
+      applyGroupPerm(group, permsid, permvalue);
       return [];
     }
     case 'channelgroupdelperm': {
@@ -1023,7 +1051,7 @@ export async function demoQuery(req: QueryRequest): Promise<QueryRow[]> {
         type: numberArg(args, 'type', 1),
         iconid: 0,
         savedb: 1,
-        sortid: state.groups.length + 1,
+        sortid: Math.max(0, ...state.groups.map((g) => g.sortid)) + 1,
         namemode: 0,
         n_member_addp: 50,
         n_member_removep: 50,
@@ -1048,7 +1076,7 @@ export async function demoQuery(req: QueryRequest): Promise<QueryRow[]> {
       const source = findGroup(ssgid);
       if (state.groups.some((g) => g.name.toLowerCase() === name.toLowerCase())) throw new Error('group name already exists');
       const sgid = state.nextGroupId++;
-      state.groups.push({ ...source, sgid, name, type: numberArg(args, 'type', source.type), sortid: state.groups.length + 1 });
+      state.groups.push({ ...source, sgid, name, type: numberArg(args, 'type', source.type), sortid: Math.max(0, ...state.groups.map((g) => g.sortid)) + 1 });
       state.perms[sgid] = (state.perms[ssgid] ?? []).map((p) => ({ ...p, permid: state.nextPermId++ }));
       return [{ sgid: String(sgid) }];
     }

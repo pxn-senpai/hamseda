@@ -7,10 +7,14 @@ const DATASETS = [
     en: {
       name: 'Night Owls (demo)',
       welcome: 'Welcome to the demo server. Nothing here is real.',
+      // Shaped like the user's TeaSpeak server: decorative names, New Member is the default
+      // group with sort id 38, and every member also carries it.
       groups: [
-        { id: 1, name: 'Admin', sortId: 1 },
-        { id: 2, name: 'Moderator', sortId: 2 },
-        { id: 3, name: 'Member', sortId: 3 },
+        { id: 316, name: '┃● FOUNDER', sortId: 9, color: 'var(--role-4)' },
+        { id: 15, name: '┃● MANAGEMENT', sortId: 10, color: 'var(--role-1)' },
+        { id: 341, name: '┃● MANAGER', sortId: 15, color: 'var(--role-6)' },
+        { id: 29, name: '┃● Member', sortId: 38, color: 'var(--role-5)' },
+        { id: 20, name: '┃● New Member', sortId: 38, color: 'var(--role-3)' },
       ],
       // order = position among siblings (0 is first). parentId 0 = top level.
       channels: [
@@ -26,14 +30,19 @@ const DATASETS = [
         { id: 10, parentId: 0, order: 7, name: 'AFK' },
       ],
       clients: [
-        { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [1] },
-        { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [2] },
-        { id: 13, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [3] },
-        { id: 14, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [3], inputMuted: true },
-        { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [3] },
-        { id: 16, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [2], outputMuted: true },
-        { id: 17, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [3] },
-        { id: 18, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [3], away: true, awayMessage: 'brb' },
+        { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [316, 15, 29] },
+        { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [341, 29] },
+        { id: 13, channelId: 2, nickname: 'Am1Lone', avatarKey: 'demo-Am1Lone', groupIds: [15, 29], away: true, awayMessage: '' },
+        { id: 14, channelId: 2, nickname: 'GUTS', avatarKey: 'demo-GUTS', groupIds: [15, 29] },
+        { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [29] },
+        { id: 16, channelId: 2, nickname: 'MONKEY D LUFFY', avatarKey: 'demo-MONKEY', groupIds: [15, 29] },
+        { id: 17, channelId: 2, nickname: 'Parham', avatarKey: 'demo-Parham', groupIds: [15, 29], inputMuted: true },
+        { id: 18, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [29] },
+        { id: 19, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [29], inputMuted: true },
+        { id: 20, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [15, 29], outputMuted: true },
+        { id: 21, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [29] },
+        { id: 22, channelId: 5, nickname: 'Seyed', avatarKey: 'demo-Seyed', groupIds: [15, 29] },
+        { id: 23, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [20], away: true, awayMessage: 'brb' },
       ],
       chat: [
         { channelId: 2, from: 'Mira', text: 'Welcome everyone! Grab a room whenever you like.' },
@@ -45,9 +54,11 @@ const DATASETS = [
       name: 'جغدهای شب (دمو)',
       welcome: 'به سرور دمو خوش آمدید. هیچ‌چیز اینجا واقعی نیست.',
       groups: [
-        { id: 1, name: 'مدیر', sortId: 1 },
-        { id: 2, name: 'ناظر', sortId: 2 },
-        { id: 3, name: 'عضو', sortId: 3 },
+        { id: 316, name: '┃● FOUNDER', sortId: 9, color: 'var(--role-4)' },
+        { id: 15, name: '┃● MANAGEMENT', sortId: 10, color: 'var(--role-1)' },
+        { id: 341, name: '┃● MANAGER', sortId: 15, color: 'var(--role-6)' },
+        { id: 29, name: '┃● Member', sortId: 38, color: 'var(--role-5)' },
+        { id: 20, name: '┃● New Member', sortId: 38, color: 'var(--role-3)' },
       ],
       channels: [
         { id: 1, parentId: 0, order: 0, name: '[cspacer]خوش‌آمد', isSpacer: true },
@@ -62,14 +73,19 @@ const DATASETS = [
         { id: 10, parentId: 0, order: 7, name: 'غایب' },
       ],
       clients: [
-        { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [1] },
-        { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [2] },
-        { id: 13, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [3] },
-        { id: 14, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [3], inputMuted: true },
-        { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [3] },
-        { id: 16, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [2], outputMuted: true },
-        { id: 17, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [3] },
-        { id: 18, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [3], away: true, awayMessage: 'brb' },
+        { id: 11, channelId: 2, nickname: 'Mira', avatarKey: 'demo-Mira', groupIds: [316, 15, 29] },
+        { id: 12, channelId: 2, nickname: 'Kian', avatarKey: 'demo-Kian', groupIds: [341, 29] },
+        { id: 13, channelId: 2, nickname: 'Am1Lone', avatarKey: 'demo-Am1Lone', groupIds: [15, 29], away: true, awayMessage: '' },
+        { id: 14, channelId: 2, nickname: 'GUTS', avatarKey: 'demo-GUTS', groupIds: [15, 29] },
+        { id: 15, channelId: 5, nickname: 'Nika', avatarKey: 'demo-Nika', groupIds: [29] },
+        { id: 16, channelId: 2, nickname: 'MONKEY D LUFFY', avatarKey: 'demo-MONKEY', groupIds: [15, 29] },
+        { id: 17, channelId: 2, nickname: 'Parham', avatarKey: 'demo-Parham', groupIds: [15, 29], inputMuted: true },
+        { id: 18, channelId: 3, nickname: 'Sara', avatarKey: 'demo-Sara', groupIds: [29] },
+        { id: 19, channelId: 3, nickname: 'Dariush', avatarKey: 'demo-Dariush', groupIds: [29], inputMuted: true },
+        { id: 20, channelId: 5, nickname: 'Arman', avatarKey: 'demo-Arman', groupIds: [15, 29], outputMuted: true },
+        { id: 21, channelId: 7, nickname: 'Leila', avatarKey: 'demo-Leila', groupIds: [29] },
+        { id: 22, channelId: 5, nickname: 'Seyed', avatarKey: 'demo-Seyed', groupIds: [15, 29] },
+        { id: 23, channelId: 10, nickname: 'Bardia', avatarKey: 'demo-Bardia', groupIds: [20], away: true, awayMessage: 'brb' },
       ],
       chat: [
         { channelId: 2, from: 'Mira', text: 'خوش آمدید! هر وقت خواستید یک اتاق انتخاب کنید.' },
@@ -85,6 +101,7 @@ const DATASETS = [
       groups: [
         { id: 1, name: 'Teacher', sortId: 1 },
         { id: 2, name: 'Student', sortId: 2 },
+        { id: 20, name: 'Guest', sortId: 38 },
       ],
       channels: [
         { id: 1, parentId: 0, order: 0, name: 'Common Room', topic: 'Announcements and hellos' },
@@ -110,6 +127,7 @@ const DATASETS = [
       groups: [
         { id: 1, name: 'استاد', sortId: 1 },
         { id: 2, name: 'دانشجو', sortId: 2 },
+        { id: 20, name: 'مهمان', sortId: 38 },
       ],
       channels: [
         { id: 1, parentId: 0, order: 0, name: 'اتاق عمومی', topic: 'اطلاعیه‌ها و احوال‌پرسی' },
@@ -147,15 +165,10 @@ export function createDemoSession(opts, send) {
     encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f59e0b"/><path d="M5 17h14l-2-9-3.5 4L12 6l-1.5 6L7 8z" fill="#fff"/></svg>',
     );
-  // Like a real TeamSpeak server: every client is in the default server group (Guest), which
-  // has the lowest sort id, so it must never win over a client's explicit roles.
-  const DEFAULT_SERVER_GROUP = 4;
-  const VIP_GROUP = 9;
-  const groups = [
-    ...dataset.groups.map((g, i) => ({ ...g, iconId: i === 0 ? GROUP_ICON_ID : 0 })),
-    { id: DEFAULT_SERVER_GROUP, name: en ? 'Guest' : 'مهمان', sortId: 0, iconId: 0 },
-    { id: VIP_GROUP, name: en ? 'VIP' : 'وی‌آی‌پی', sortId: 4, iconId: 0 },
-  ];
+  // Like a real TeaSpeak server: every client is in the default server group (New Member,
+  // sort id 38), which must never outrank a client's explicit roles.
+  const DEFAULT_SERVER_GROUP = 20;
+  const groups = dataset.groups.map((g, i) => ({ ...g, iconId: i === 0 ? GROUP_ICON_ID : 0 }));
   const channelGroups = [
     { id: 5, name: en ? 'Channel Admin' : 'مدیر کانال', sortId: 0, iconId: 0 },
     { id: 6, name: 'Operator', sortId: 1, iconId: 0 },
@@ -185,10 +198,11 @@ export function createDemoSession(opts, send) {
     })),
     clients: dataset.clients.map((c, i) => ({
       ...c,
-      talking: false,
-      // The last person only has the default Guest role and the default channel group,
+      // One person is talking at the start, so the talking section is visible right away.
+      talking: i === 1,
+      // The last person only has the default server role and the default channel group,
       // to show a real guest next to members with explicit roles.
-      groupIds: i === guestOnly ? [DEFAULT_SERVER_GROUP] : [...c.groupIds, DEFAULT_SERVER_GROUP, ...(i === 0 ? [VIP_GROUP] : [])],
+      groupIds: i === guestOnly ? [DEFAULT_SERVER_GROUP] : [...c.groupIds, DEFAULT_SERVER_GROUP],
       databaseId: 100 + i,
       channelGroupId: i === 0 ? 5 : i === 1 ? 6 : i === guestOnly ? 8 : 7,
       talkPower: i === 0 ? 75 : i === 1 ? 60 : 50,
