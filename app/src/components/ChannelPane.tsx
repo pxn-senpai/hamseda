@@ -22,7 +22,6 @@ import { TagEditor } from './TagEditor';
 import { getChannelTags, tagColor } from '../lib/tags';
 import { displayRoleColor, useRoleColors } from '../lib/roleColors';
 import { ChannelGroupBadge, RoleChips, TalkPowerFlags } from './RankBadges';
-import { Popover } from './Popover';
 
 import { ClientVolume } from './ClientVolume';
 import { ModerateDialog, type ModKind } from './ModerateDialog';
@@ -333,9 +332,6 @@ export function ChannelPane({
               const ch = row.channel;
               const users = clientsByChannel.get(ch.id) ?? [];
               const hasSelf = users.some((u) => u.isSelf);
-              const crowded = users.length > 4;
-              const shown = crowded ? users.slice(0, 4) : users;
-              const rest = crowded ? users.slice(4) : [];
               const showUsers = uiStyle === 'neo' || openUsers.has(ch.id);
               return (
                 <li key={row.key} className={`ch-item tone-${ch.id % 5}${uiStyle === 'neo' && users.some((u) => u.talking) ? ' live' : ''}${uiStyle === 'neo' && !hasSelf && row.category && rows.filter((r) => r.kind === 'channel' && r.category === row.category && !(clientsByChannel.get(r.channel.id) ?? []).some((u) => u.isSelf)).length === 1 ? ' solo' : ''}`} data-depth={row.depth}>
@@ -429,7 +425,7 @@ export function ChannelPane({
                   )}
                   {users.length > 0 && showUsers && (
                     <ul className="channel-users" style={{ paddingInlineStart: 28 + row.depth * 16 }}>
-                      {shown.map((u) => (
+                      {users.map((u) => (
                         <li
                           key={u.id}
                           className={`${u.away ? 'away' : ''}${!u.isSelf ? ' can-adjust' : ''}`}
@@ -543,9 +539,6 @@ export function ChannelPane({
                           )}
                         </li>
                       ))}
-                      {rest.length > 0 && (
-                        <MoreUsers users={rest} onPick={(id, anchor) => setVolOpen({ clientId: id, anchor })} />
-                      )}
                     </ul>
                   )}
                   {uiStyle === 'neo' && !ch.isSpacer && !hasSelf && (
@@ -655,46 +648,3 @@ export function ChannelPane({
   );
 }
 
-/** The people a crowded channel does not show: "+N more" opens the rest of the list. */
-function MoreUsers({ users, onPick }: { users: Client[]; onPick: (clientId: number, anchor: DOMRect) => void }) {
-  const { t, lang } = useSettings();
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  return (
-    <li className="more-users">
-      <button
-        type="button"
-        className="more-btn"
-        aria-haspopup="dialog"
-        aria-expanded={anchor !== null}
-        onClick={(e) => {
-          e.stopPropagation();
-          const el = e.currentTarget;
-          setAnchor((cur) => (cur ? null : el));
-        }}
-      >
-        <span dir="ltr">+{formatNumber(users.length, lang)}</span> {t('moreUsers')}
-      </button>
-      {anchor && (
-        <Popover anchor={anchor} onClose={() => setAnchor(null)} label={t('moreUsers')} className="more-users-pop">
-          <div className="pop-list">
-            {users.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                className={`pop-item${u.talking ? ' talking' : ''}`}
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setAnchor(null);
-                  onPick(u.id, rect);
-                }}
-              >
-                <ClientAvatar clientId={u.id} name={u.nickname} size={22} talking={u.talking} dim={u.away} />
-                <span className="nm">{u.nickname}</span>
-              </button>
-            ))}
-          </div>
-        </Popover>
-      )}
-    </li>
-  );
-}

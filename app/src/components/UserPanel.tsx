@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Headphones, HeadphoneOff, Mic, MicOff, PhoneOff, Settings } from 'lucide-react';
+import { Headphones, HeadphoneOff, LocateFixed, Mic, MicOff, PhoneOff, Settings } from 'lucide-react';
 import { useSettings } from '../settings';
 import type { Client } from '../types';
 import { Avatar } from './Avatar';
@@ -17,9 +17,11 @@ interface Props {
   onLeave?: () => void;
   /** Extra button among the actions, e.g. screen sharing. */
   shareSlot?: ReactNode;
+  /** Jumps back to the channel you are connected to. Shown only when you are viewing another channel. */
+  onReturnToVoice?: () => void;
 }
 
-export function UserPanel({ nickname, self, connected = true, channelName, onToggleMic, onToggleDeaf, onSettings, onLeave, shareSlot }: Props) {
+export function UserPanel({ nickname, self, connected = true, channelName, onToggleMic, onToggleDeaf, onSettings, onLeave, shareSlot, onReturnToVoice }: Props) {
   const { t, status } = useSettings();
   const statusLabel = {
     online: t('statusOnline'),
@@ -65,6 +67,16 @@ export function UserPanel({ nickname, self, connected = true, channelName, onTog
         >
           {deaf ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
         </button>
+        {onReturnToVoice && (
+          <button
+            className="icon-btn return-voice"
+            onClick={onReturnToVoice}
+            title={t('returnToVoice')}
+            aria-label={t('returnToVoice')}
+          >
+            <LocateFixed size={18} />
+          </button>
+        )}
         {shareSlot}
         <button className="icon-btn" onClick={onSettings} title={t('settings')} aria-label={t('settings')}>
           <Settings size={18} />

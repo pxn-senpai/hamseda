@@ -842,6 +842,11 @@ export function App() {
                 onToggleMic={toggleMic}
                 onToggleDeaf={toggleDeaf}
                 onSettings={() => setDialog({ kind: 'settings' })}
+                onReturnToVoice={
+                  active.status === 'connected' && self && channelId !== null && self.channelId !== channelId
+                    ? () => setSelectedChannel((prev) => ({ ...prev, [active.config.id]: self.channelId }))
+                    : undefined
+                }
                 shareSlot={
                   ts6Enabled ? (
                     <Ts6ShareButton share={ts6} available={shareHere} />
