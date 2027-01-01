@@ -1,6 +1,20 @@
 // What changed in each release, shown once to users after they update.
 // Add an entry for every new version before publishing it.
 export const CHANGELOG: Record<string, { fa: string[]; en: string[] }> = {
+  '0.2.125': {
+    fa: [
+      'حالت کلاسیک: پنل‌ها، منوها و صفحه تنظیمات توپر شدند و دیگر شیشه‌ای و نیمه‌شفاف نیستند',
+      'فهرست اعضا مرتب‌تر شد: فاصله‌ها، اندازه‌ی برچسب قدرت صحبت و نوار جستجو و فیلتر بهتر چیده شده',
+      'کارت پروفایل با نقش‌های زیاد داخل صفحه می‌ماند و بخشش قابل اسکرول است',
+      'صفحه تنظیمات در صفحه‌های کوتاه بیرون نمی‌زند',
+    ],
+    en: [
+      'Classic look: panels, menus and the settings window are solid now, no more glass or see-through',
+      'Tidier member list: better spacing, talk power badges, and search and filter toolbar layout',
+      'Profile card stays on screen with many roles and scrolls its content',
+      'Settings window fits short screens without overflowing',
+    ],
+  },
   '0.2.124': {
     fa: [
       'طراحی جدید رنک و رول: چیپ نقش‌ها با نام و آیکون در فهرست اعضا، کارت کانال و کارت پروفایل؛ نقش‌های بیشتر پشت دکمه‌ی +N',
