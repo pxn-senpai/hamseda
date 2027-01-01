@@ -25,7 +25,7 @@ source=(
   "ava-launcher.sh"
 )
 sha256sums=(
-  'e7540f3a3dbab71d90967b2f6dc1941c0d9bad0c132ed4cd75ea9543e9807d69'
+  '58eb35e5fadfba11ec96cbe1b1710f3336bbb5c6c35035850b71b8fe72e34831'
   'SKIP'
   'SKIP'
   'SKIP'
