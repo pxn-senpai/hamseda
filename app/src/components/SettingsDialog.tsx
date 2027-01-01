@@ -260,7 +260,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
           )}
 
           {section === 'appearance' && (
-            <>
+            <div className="st-appearance">
               <div className="field">
                 <span>{t('uiStyle')}</span>
                 <div className="segmented wrap" role="radiogroup" aria-label={t('uiStyle')}>
@@ -452,7 +452,7 @@ export function SettingsDialog({ onClose, onClearPrivate }: { onClose: () => voi
                   <p className="hint">{t('trayNote')}</p>
                 </div>
               )}
-            </>
+            </div>
           )}
 
           {section === 'input' && (

@@ -1276,3 +1276,17 @@
   :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .leave-label { display: none; }
   :root[data-ui='neo']:not([data-chat='closed']) .left-col > .user-panel .avatar { width: 38px !important; height: 38px !important; }
 }
+
+/* Appearance settings page (neo): card sections, clearer theme grid, larger touch targets. */
+:root[data-ui='neo'][data-theme] .st-appearance { display: flex; flex-direction: column; gap: 20px; }
+:root[data-ui='neo'][data-theme] .st-appearance .field { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 22px; padding: 20px 22px; }
+:root[data-ui='neo'][data-theme] .st-appearance .field > span:first-child { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+:root[data-ui='neo'][data-theme] .st-appearance .field small,
+:root[data-ui='neo'][data-theme] .st-appearance .hint { font-size: 13px; line-height: 1.6; }
+:root[data-ui='neo'][data-theme] .st-appearance .segmented button { min-height: 44px; font-size: 15px; font-weight: 700; }
+:root[data-ui='neo'][data-theme] .st-appearance .select-row { min-height: 44px; }
+:root[data-ui='neo'][data-theme] .st-appearance .theme-grid .theme-group { font-size: 13px; font-weight: 700; color: var(--text); opacity: 0.8; margin: 14px 0 8px; letter-spacing: 0; }
+:root[data-ui='neo'][data-theme] .st-appearance .theme-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
+:root[data-ui='neo'][data-theme] .st-appearance .theme-item { min-height: 44px; border-radius: 18px; }
+:root[data-ui='neo'][data-theme] .st-appearance .theme-name { font-size: 13px; white-space: nowrap; }
+:root[data-ui='neo'][data-theme] .st-appearance .theme-foot { font-size: 13px; color: var(--text-muted); }
