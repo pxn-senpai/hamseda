@@ -1,0 +1,74 @@
+/* Classic look: solid panels instead of glass, and a tidier members list.
+   Everything here is scoped to classic (:root:not([data-ui='neo'])) so neo is unchanged. */
+
+/* Solid panels in classic: no blur, no see-through backgrounds.
+   When a background picture is set (html.has-bg) the panels keep their see-through look. */
+:root:not([data-ui='neo']) *,
+:root:not([data-ui='neo']) *::before,
+:root:not([data-ui='neo']) *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root:not([data-ui='neo']):not(.has-bg) :is(.modal, .modal-glass, .mp, .chat-with-share, .left-col, .rail, .srv-home, .srv-card, .up, .user-panel, [class*='glass']) {
+  background-color: var(--bg-panel) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Profile card: stays inside the screen and scrolls when it has many roles. */
+:root:not([data-ui='neo']) .profile-card {
+  max-height: min(640px, calc(100vh - 24px));
+  display: flex;
+  flex-direction: column;
+}
+:root:not([data-ui='neo']) .profile-card .profile-body {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  scrollbar-width: thin;
+}
+
+/* Members list: spacing and size. Role chips stay visible (they hold the +N role list). */
+:root:not([data-ui='neo']) .mem-list .tp-pill {
+  min-height: 24px;
+  font-size: 11px;
+  padding: 2px 8px;
+  opacity: 0.85;
+}
+:root:not([data-ui='neo']) .mp-search,
+:root:not([data-ui='neo']) .mem-search {
+  margin-bottom: 12px;
+}
+:root:not([data-ui='neo']) .mem-toolbar {
+  padding-inline: 12px;
+  flex-wrap: nowrap;
+  margin: 0 0 16px;
+  gap: 8px;
+}
+:root:not([data-ui='neo']) .mem-list li {
+  padding: 6px 8px;
+  margin: 0;
+  border-radius: 12px;
+}
+:root:not([data-ui='neo']) .mem-sec-h {
+  padding: 12px 8px 6px;
+  margin: 0;
+}
+:root:not([data-ui='neo']) .mem-list {
+  padding: 0 4px 12px;
+  gap: 0;
+}
+
+/* Neo settings dialog: never taller than the screen; its body scrolls instead. */
+:root[data-ui='neo'] .modal.modal-glass {
+  max-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:root[data-ui='neo'] .modal.modal-glass .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
